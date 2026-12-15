@@ -1,5 +1,5 @@
 {
-  "name": "unienabler",
+  "name": "unienable-duplicate",
   "version": "0.1.0",
   "private": true,
   "workspaces": [
@@ -11,11 +11,11 @@
   },
   "scripts": {
     "dev": "concurrently -k -n API,APP \"npm:dev:api\" \"npm:web\"",
-    "dev:api": "npm run dev --workspace @unienabler/api",
-    "dev:mobile": "npm run start --workspace @unienabler/mobile",
-    "web": "npm run web --workspace @unienabler/mobile",
-    "test": "npm run test --workspace @unienabler/api && npm run test:plan --workspace @unienabler/mobile",
-    "typecheck": "npm run typecheck --workspace @unienabler/mobile",
+    "dev:api": "npm run dev --workspace @unienable-duplicate/api",
+    "dev:mobile": "npm run start --workspace @unienable-duplicate/mobile",
+    "web": "npm run web --workspace @unienable-duplicate/mobile",
+    "test": "npm run test --workspace @unienable-duplicate/api && npm run test:plan --workspace @unienable-duplicate/mobile",
+    "typecheck": "npm run typecheck --workspace @unienable-duplicate/mobile",
     "check": "npm run test && npm run typecheck"
   },
   "devDependencies": {

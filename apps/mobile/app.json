@@ -1,13 +1,13 @@
 {
   "expo": {
-    "name": "UniEnabler",
-    "slug": "unienabler",
+    "name": "UniEnable-Duplicate",
+    "slug": "unienable-duplicate",
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "icon": "./assets/icon.png",
     "web": {
-      "name": "UniEnabler",
+      "name": "UniEnable-Duplicate",
       "bundler": "metro",
       "favicon": "./assets/favicon.png"
     },

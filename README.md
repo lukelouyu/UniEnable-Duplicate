@@ -1,4 +1,4 @@
-# UniEnabler 2.0
+# UniEnable-Duplicate
 
 An accessible app for university students, built with **React Native (Expo)** and a small **Node.js** API.
 

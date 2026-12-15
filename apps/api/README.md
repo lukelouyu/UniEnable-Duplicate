@@ -1,4 +1,4 @@
-# UniEnabler API
+# UniEnable-Duplicate API
 
 A small Node.js API. **Luke owns it.** If you need a new endpoint or a change, ask him.
 
