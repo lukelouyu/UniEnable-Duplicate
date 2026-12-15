@@ -1,5 +1,5 @@
 // PRACTICE DAY for the planner. Run it with:  npm run try:plan   (inside apps/mobile)
-// Change the tasks, run it again, and guess the result first: docs/PLANNER_ALGORITHM.md, section 5.
+// Change the tasks, run it again, and guess the result first: startingkit/PLANNER_ALGORITHM.md, section 5.
 
 import { optimizeDay, time, type Task } from '../src/scheduler.ts';
 

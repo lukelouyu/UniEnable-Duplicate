@@ -1,14 +1,19 @@
 {
   "expo": {
-    "name": "UniEnabler 2.0 Demo",
-    "slug": "unienabler-2-demo",
-    "scheme": "unienablerdemo",
+    "name": "UniEnabler",
+    "slug": "unienabler",
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "plugins": ["expo-notifications"],
-    "ios": { "supportsTablet": true },
-    "android": { "package": "org.example.unienablerdemo" },
-    "web": { "name": "UniEnabler 2.0 Demo", "bundler": "metro" }
+    "icon": "./assets/icon.png",
+    "web": {
+      "name": "UniEnabler",
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-font",
+      "expo-notifications"
+    ]
   }
 }

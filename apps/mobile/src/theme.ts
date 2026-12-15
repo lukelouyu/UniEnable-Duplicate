@@ -1,31 +1,105 @@
+// UniEnabler theme, measured from the Figma file "UniEnabler 2.0 · Home explorations" (v12).
+// Use these colours (C), fonts (F), sizes (SIZE) and styles (S) on every screen,
+// so the app looks like the design. See startingkit/design/README.md, section 7.
 import { StyleSheet } from 'react-native';
-export const C = {
-  ink: '#142C3C', muted: '#526778', primary: '#0C6A61', primaryLight: '#E7F5F1',
-  blue: '#285AC5', blueLight: '#EAF0FE', amber: '#995511', amberLight: '#FFF3DE',
-  purple: '#6144A5', purpleLight: '#F0EAFA', background: '#F5F7FA', paper: '#FFFFFF',
-  border: '#D9E2E8', danger: '#AC3544', success: '#247C55'
+
+// ---------- Fonts ----------
+// Figma uses Atkinson Hyperlegible, a font made to be easy to read for people with low vision.
+// In React Native, each weight is its own font file, so use F.bold or F.regular
+// instead of fontWeight.
+export const F = {
+  regular: 'AtkinsonHyperlegible_400Regular',
+  bold: 'AtkinsonHyperlegible_700Bold'
 };
+
+// ---------- Colours ----------
+// Every text colour here passes WCAG AA contrast on its background (checked).
+export const C = {
+  ink: '#10233F',          // main text, headings
+  muted: '#475970',        // second-line text (times, places, "Must do · Due today")
+  primary: '#194BBD',      // main buttons, links, selected things, icons
+  primaryLight: '#E1EBFF', // light blue buttons ("Open chat"), selected tab, selected chip
+  background: '#F6F9FF',   // the screen behind everything
+  paper: '#FFFFFF',        // cards, the bottom tab bar
+  border: '#CEDCF1',       // card outlines
+  chipBorder: '#C9D7ED',   // outline of a chip that is NOT selected
+  inputBorder: '#687B94',  // outline of text boxes (darker, so people can find them)
+  success: '#07594D',      // "On", "Open now", "Quiet"
+  successLight: '#D7F6ED',
+  warning: '#714400',      // "Moderate"
+  warningLight: '#FFF0CD',
+  danger: '#8C3027',       // "Loud", "Closed", errors
+  dangerLight: '#FCE1DE',
+  logoBlue: '#215FC1',     // logo only
+  logoTeal: '#5ED2B7',     // logo only
+  // Old names, kept so the old screens still work. They now point at Figma colours.
+  blue: '#194BBD', blueLight: '#E1EBFF',
+  purple: '#194BBD', purpleLight: '#E1EBFF',
+  amber: '#714400', amberLight: '#FFF0CD'
+};
+
+// ---------- Sizes ----------
+export const SIZE = {
+  screenPadding: 20,  // space at the left and right of every screen
+  gap: 12,            // space between cards
+  tapMin: 48,         // nothing you can tap is shorter than this
+  tabBarHeight: 82,
+  tabIcon: 26,
+  phraseIcon: 74
+};
+
+// ---------- Ready-made styles ----------
 export const S = StyleSheet.create({
   flex: { flex: 1 },
   screen: { flex: 1, backgroundColor: C.background },
-  scroll: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 28, gap: 16 },
-  eyebrow: { fontSize: 12, letterSpacing: 1.3, textTransform: 'uppercase', color: C.primary, fontWeight: '800' },
-  h1: { fontSize: 27, lineHeight: 33, fontWeight: '800', color: C.ink },
-  h2: { fontSize: 19, fontWeight: '800', color: C.ink },
-  h3: { fontSize: 16, fontWeight: '700', color: C.ink },
-  body: { fontSize: 15, lineHeight: 22, color: C.ink },
-  muted: { fontSize: 14, lineHeight: 20, color: C.muted },
-  small: { fontSize: 12, lineHeight: 18, color: C.muted },
-  card: { backgroundColor: C.paper, borderRadius: 18, padding: 18, borderWidth: 1, borderColor: C.border, gap: 10 },
+  scroll: { paddingHorizontal: SIZE.screenPadding, paddingTop: 16, paddingBottom: 28, gap: 16 },
+
+  // Text
+  h1: { fontFamily: F.bold, fontSize: 30, lineHeight: 38, color: C.ink },      // screen title: "Talk", "Today's Plan"
+  h2: { fontFamily: F.bold, fontSize: 24, lineHeight: 30, color: C.ink },      // section: "Do next"
+  h3: { fontFamily: F.bold, fontSize: 20, lineHeight: 26, color: C.ink },      // card title: "Study session"
+  body: { fontFamily: F.regular, fontSize: 18, lineHeight: 26, color: C.ink },
+  muted: { fontFamily: F.regular, fontSize: 16, lineHeight: 22, color: C.muted }, // "Must do · Due today"
+  small: { fontFamily: F.regular, fontSize: 15, lineHeight: 20, color: C.muted },
+  eyebrow: { fontFamily: F.bold, fontSize: 16, lineHeight: 20, color: C.primary },
+  label: { fontFamily: F.bold, fontSize: 18, lineHeight: 24, color: C.ink },
+  bigMessage: { fontFamily: F.bold, fontSize: 40, lineHeight: 48, color: C.ink }, // "I need assistance." full screen
+
+  // Boxes
+  card: { backgroundColor: C.paper, borderRadius: 16, padding: 16, gap: 6, minHeight: 74 },
+  phraseCard: {
+    backgroundColor: C.paper, borderRadius: 20, borderWidth: 1.5, borderColor: C.border,
+    minHeight: 188, padding: 12, alignItems: 'center', justifyContent: 'center', gap: 10
+  },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   divider: { height: 1, backgroundColor: C.border },
-  field: { minHeight: 50, borderRadius: 11, borderWidth: 1, borderColor: C.border, backgroundColor: C.paper, paddingHorizontal: 13, paddingVertical: 12, color: C.ink, fontSize: 16 },
-  label: { color: C.ink, fontSize: 14, fontWeight: '700' },
-  button: { minHeight: 48, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
-  buttonText: { fontSize: 15, fontWeight: '800' },
-  chip: { minHeight: 44, paddingVertical: 10, paddingHorizontal: 13, borderWidth: 1, borderColor: C.border, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: C.paper },
-  chipText: { fontSize: 13, fontWeight: '700', color: C.ink },
-  banner: { borderWidth: 1, borderColor: '#E6C68F', backgroundColor: C.amberLight, borderRadius: 12, padding: 12, gap: 4 },
-  bannerText: { fontSize: 13, lineHeight: 19, color: '#70400C' }
+  field: {
+    minHeight: 52, borderRadius: 12, borderWidth: 1.5, borderColor: C.inputBorder, backgroundColor: C.paper,
+    paddingHorizontal: 14, paddingVertical: 12, color: C.ink, fontFamily: F.regular, fontSize: 18
+  },
+
+  // Buttons
+  button: { minHeight: 54, paddingHorizontal: 18, borderRadius: 16, justifyContent: 'center', alignItems: 'center', backgroundColor: C.primary },
+  buttonText: { fontFamily: F.bold, fontSize: 20, color: '#FFFFFF' },
+  buttonSoft: { minHeight: 48, paddingHorizontal: 16, borderRadius: 14, justifyContent: 'center', alignItems: 'center', backgroundColor: C.primaryLight },
+  buttonSoftText: { fontFamily: F.bold, fontSize: 18, color: C.primary },
+  textButton: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 8 },
+  textButtonText: { fontFamily: F.bold, fontSize: 18, color: C.primary },
+
+  // Chips (Today / Tomorrow / 7 days)
+  chip: { minHeight: 49, paddingHorizontal: 16, borderRadius: 13, borderWidth: 2, borderColor: C.chipBorder, backgroundColor: C.paper, alignItems: 'center', justifyContent: 'center' },
+  chipSelected: { borderColor: C.primary, backgroundColor: C.primaryLight },
+  chipText: { fontFamily: F.bold, fontSize: 17, color: C.primary },
+
+  // Bottom tab bar
+  tabBar: { height: SIZE.tabBarHeight, backgroundColor: C.paper, flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', paddingHorizontal: 4 },
+  tab: { width: 92, height: 68, borderRadius: 17, alignItems: 'center', justifyContent: 'center', gap: 4 },
+  tabSelected: { backgroundColor: C.primaryLight },
+  tabText: { fontFamily: F.bold, fontSize: 16, color: C.ink },
+  tabTextSelected: { color: C.primary },
+
+  // Notices
+  banner: { borderRadius: 12, padding: 12, gap: 4, backgroundColor: C.warningLight },
+  bannerText: { fontFamily: F.regular, fontSize: 16, lineHeight: 22, color: C.warning }
 });

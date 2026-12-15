@@ -16,9 +16,7 @@ This folder holds everything you need to make the app **look like the Figma desi
    - [3.6 Ask questions in Figma](#36-ask-questions-in-figma)
 - [4. Pick a screen and cut it into blocks](#4-pick-a-screen-and-cut-it-into-blocks)
 - [5. Learn the translation dictionary](#5-learn-the-translation-dictionary)
-- [6. One-time setup: font and icons](#6-one-time-setup-font-and-icons)
-   - [6.1 Load the font when the app starts](#61-load-the-font-when-the-app-starts)
-   - [6.2 Put on the Figma paint](#62-put-on-the-figma-paint)
+- [6. Font, icons and theme: already set up](#6-font-icons-and-theme-already-set-up)
 - [7. Your colour and style box](#7-your-colour-and-style-box)
 - [8. Build a block: the phrase card](#8-build-a-block-the-phrase-card)
 - [9. Build a block: the bottom tab bar](#9-build-a-block-the-bottom-tab-bar)
@@ -36,9 +34,8 @@ This folder holds everything you need to make the app **look like the Figma desi
 ## 1. What's in the box
 
 ```
-design/resources/
+startingkit/design/
   README.md          ← you are here
-  theme.figma.ts     ← 🎨 all the colours, fonts and sizes from Figma, ready to paste into the code
   phrases.json       ← 💬 the words and emoji on every Talk card
   logo/
     logo.svg         ← the logo (the sharpest version)
@@ -248,47 +245,19 @@ Figma and React Native use different words for the same things. This is your dic
 
 ---
 
-## 6. One-time setup: font and icons
+## 6. Font, icons and theme: already set up
 
-You only do this once.
+Good news: **this is already done for you** in the code. Just know where things are:
 
-The design uses a special font and a set of icons. Install them once, on a new branch (`git checkout -b app/design-setup`).
+| What | Where | What it is |
+|---|---|---|
+| The font **Atkinson Hyperlegible** | loaded in `apps/mobile/App.tsx` (`useFonts`) | A font made to be easy to read for people with low vision. That's why we use it. |
+| The **Phosphor** icons | `import { CalendarBlank } from 'phosphor-react-native'` | The icon set used in Figma. Icon layers in Figma have names like `calendar-blank`, and in code that's `CalendarBlank`. |
+| The **Figma theme** | `apps/mobile/src/theme.ts` | All the colours, fonts, sizes and ready-made styles, measured from Figma ([section 7](#7-your-colour-and-style-box)). |
 
-In the VS Code terminal:
+✅ **Check:** run the app (`npm run dev`). The text uses the Atkinson font, and the colours are the Figma blues.
 
-```powershell
-cd apps/mobile
-npx expo install expo-font @expo-google-fonts/atkinson-hyperlegible react-native-svg phosphor-react-native
-cd ../..
-```
-
-- **Atkinson Hyperlegible** is a font designed to be easy to read for people with low vision. That's why we use it.
-- **Phosphor** is the icon set used in Figma. In Figma, the icon layers have names like `calendar-blank` or `chats-circle`. Those are Phosphor icon names.
-
-### 6.1 Load the font when the app starts
-
-Open `apps/mobile/App.tsx`. At the top, add:
-
-```tsx
-import { useFonts, AtkinsonHyperlegible_400Regular, AtkinsonHyperlegible_700Bold } from '@expo-google-fonts/atkinson-hyperlegible';
-```
-
-Then, as the **first lines inside** the `App` function (before anything else), add:
-
-```tsx
-const [fontsLoaded] = useFonts({ AtkinsonHyperlegible_400Regular, AtkinsonHyperlegible_700Bold });
-if (!fontsLoaded) return null; // wait a moment until the font is ready
-```
-
-### 6.2 Put on the Figma paint
-
-1. Open `design/resources/theme.figma.ts`, select everything (Ctrl + A) and copy it (Ctrl + C).
-2. Open `apps/mobile/src/theme.ts`, select everything, and paste (Ctrl + V). Save.
-3. Run the app (`npm run dev`).
-
-✅ **Check:** the app is now blue, with the new font. The old screens still work, because the new theme kept all the old names. They just look like Figma now.
-
-Then run `npm run typecheck`, commit, and open a pull request. 🎉 That's your first design PR.
+> If you ever write a **new** `App.tsx` (like in M1), keep the two `useFonts` lines at the top of the `App` function, or the font disappears.
 
 <sub>[↑ Back to contents](#contents)</sub>
 
@@ -431,17 +400,15 @@ function Tab({ label, Icon, selected, onPress }) {
 
 ## 10. Use the logo
 
+✅ **The app icon is already set:** `apps/mobile/assets/icon.png` (the phone\'s home screen) and `assets/favicon.png` (the browser tab), both made from this logo.
+
 **Inside the app** (e.g. on an About screen, or at the top of a screen):
-1. Copy `design/resources/logo/logo-512.png` to `apps/mobile/assets/logo.png`. (Make the `assets` folder if it doesn't exist.)
+1. Copy `startingkit/design/logo/logo-512.png` to `apps/mobile/assets/logo.png`.
 2. Use it in code:
    ```tsx
    <Image source={require('../../assets/logo.png')} style={{ width: 40, height: 40 }} accessibilityLabel="UniEnabler" />
    ```
    Change the number of `../` so the path is right from where your file is.
-
-**As the app icon on the phone:**
-1. Copy `logo/app-icon-1024.png` to `apps/mobile/assets/icon.png`.
-2. In `apps/mobile/app.json`, inside `"expo": { ... }`, add or set: `"icon": "./assets/icon.png"`.
 
 Don't change the logo's colours or squash it. If you need another size, ask Luke.
 
@@ -456,7 +423,7 @@ Do this before every pull request.
 Put your phone next to the Figma screen and tick these:
 
 - [ ] Same **blocks**, in the same **order**
-- [ ] Same **words**, exactly. Copy text from Figma; don't retype it. **Except:** if the [glossary](../../docs/WORKFLOW.md#9-words-to-use-glossary) says a different word (e.g. "Plan my day", not "Optimize my plan"), use the glossary word
+- [ ] Same **words**, exactly. Copy text from Figma; don't retype it. **Except:** if the [glossary](../WORKFLOW.md#9-words-to-use-glossary) says a different word (e.g. "Plan my day", not "Optimize my plan"), use the glossary word
 - [ ] Same **colours**, all from `C.` names, no `#` codes in screens
 - [ ] Same **roundness** and **outlines**
 - [ ] **Space** looks the same (20 at the screen edges, about 12 between cards)

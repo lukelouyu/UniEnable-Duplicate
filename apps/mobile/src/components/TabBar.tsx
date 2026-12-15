@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────
 // STARTER FILE: the bottom tab bar (block G)
-// 👉 Your job: follow docs/M1_FIRST_STEP.md, section 6 (Build the tab bar).
+// 👉 Your job: follow startingkit/M1_FIRST_STEP.md, section 6 (Build the tab bar).
 //    Delete everything in this file and paste in the code from the guide.
 // This placeholder only exists so the folder is ready and the app still builds.
 // ─────────────────────────────────────────────────────────────

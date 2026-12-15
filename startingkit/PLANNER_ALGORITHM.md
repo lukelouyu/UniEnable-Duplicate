@@ -311,7 +311,7 @@ Node runs our test and practice files directly, so the app's type check should s
 
 ```ts
 // PRACTICE DAY for the planner. Run it with:  npm run try:plan   (inside apps/mobile)
-// Change the tasks, run it again, and guess the result first: docs/PLANNER_ALGORITHM.md, section 5.
+// Change the tasks, run it again, and guess the result first: startingkit/PLANNER_ALGORITHM.md, section 5.
 
 import { optimizeDay, time, type Task } from '../src/scheduler.ts';
 
@@ -364,7 +364,7 @@ A **test** is a small piece of code that runs the planner and checks the answer.
 
 ```ts
 // The planner's SAFETY NET. Run it with:  npm run test:plan   (inside apps/mobile)
-// Explained step by step in docs/PLANNER_ALGORITHM.md, section 6.
+// Explained step by step in startingkit/PLANNER_ALGORITHM.md, section 6.
 // If you change scheduler.ts and a test here goes red, read section 8.4 before you "fix" the test.
 
 import test from 'node:test';
@@ -480,7 +480,7 @@ import assert from 'node:assert/strict';
 import { ratingsFromWords } from './quickAdd.ts';
 import { priority, type Task } from './scheduler.ts';
 
-// EXERCISE 1 (docs/PLANNER_ALGORITHM.md, section 7.2).
+// EXERCISE 1 (startingkit/PLANNER_ALGORITHM.md, section 7.2).
 // These tests are switched OFF for now. When you start the exercise, change true to false.
 const SKIP = true;
 

@@ -3,7 +3,7 @@
 This page tells you **which screen to start with, what comes next, and how to finish each one**. Keep it open every week.
 
 - How to set up and code → [TEAMMATE_GUIDE.md](TEAMMATE_GUIDE.md)
-- How to turn Figma into code → [design/resources/README.md](../design/resources/README.md)
+- How to turn Figma into code → [startingkit/design/README.md](design/README.md)
 
 ## Contents
 
@@ -95,28 +95,28 @@ Tasks come second, because they need the API to save data, and the API is being 
 
 | # | Milestone | Figma (page "01 · UniEnable screens") | Picture | Data |
 |---|---|---|---|---|
-| **M0** | **Set up and learn.** Install, run the app, do the tutorials, and switch on the Figma theme and font | — | — | — |
+| **M0** | **Set up and learn.** Install, run the app and do the tutorials. (The Figma theme, font and icons are already switched on.) | — | — | — |
 | **M1** | **App frame + Today screen.** Bottom tab bar with **Today** and **Talk**. The app opens on the **Today** screen, built with fake data ([tutorial](M1_FIRST_STEP.md)) | section **06**: `Today · Do next`, and the *Navigation* bar at the bottom | `mvp/04-…png` (1st phone) | fake data in the code |
 | **M2** | **Talk · All phrases.** Grid of 9 phrase cards | section **03**: `Talk · All phrases` | `mvp/01-…png` (1st phone) | `phrases.json` (a local file for now) |
 | **M3** | **Show phrase + Speak.** Tap a card → big text → **Speak** reads it aloud. Then add **Flip to show them** | section **03**: `Show phrase · 0`, plus the frames `Speaking 0` and `Flipped phrase 0` | `mvp/01-…png` (3rd phone) | same |
 
 **How to do each one:**
-- **M0:** [TEAMMATE_GUIDE sections 1–4](TEAMMATE_GUIDE.md#1-install-the-tools), then [design guide section 6](../design/resources/README.md#6-one-time-setup-font-and-icons).
-- **M1:** 👉 **Follow the step-by-step tutorial with all the code: [M1_FIRST_STEP.md](M1_FIRST_STEP.md).** In short: today the app has 5 tabs in `App.tsx` and opens on Home. Change it to the 2 MVP tabs, and make **Today** the first screen (in `App.tsx`, the starting tab is set by `useState<Tab>('home')`). Use the tab bar example in [design guide section 9](../design/resources/README.md#9-build-a-block-the-bottom-tab-bar). Pair with Luke on this one, because it changes how the whole app is put together.
-- **M2:** follow [design guide section 8](../design/resources/README.md#8-build-a-block-the-phrase-card).
+- **M0:** [TEAMMATE_GUIDE sections 1–4](TEAMMATE_GUIDE.md#1-install-the-tools), then [design guide section 6](design/README.md#6-font-icons-and-theme-already-set-up) to see where the font, icons and theme are.
+- **M1:** 👉 **Follow the step-by-step tutorial with all the code: [M1_FIRST_STEP.md](M1_FIRST_STEP.md).** In short: the starter `App.tsx` switches between Today and Talk with two plain buttons. You build the real tab bar and the Today screen, then replace `App.tsx`. Use the tab bar example in [design guide section 9](design/README.md#9-build-a-block-the-bottom-tab-bar).
+- **M2:** follow [design guide section 8](design/README.md#8-build-a-block-the-phrase-card).
 - **M3:** follow [TEAMMATE_GUIDE section 4.11](TEAMMATE_GUIDE.md#411-your-first-real-task-make-a-phrase-card-speak).
 
 📷 **This week's screens:**
 
 **M1: Today** (Figma 06 · What to do next): **1** Today · **2** Tomorrow · **3** Next seven days
 
-![What to do next: three phone screens. 1, Today. 2, Tomorrow. 3, Next seven days.](../design/resources/screens/mvp/04-tasks-what-to-do-next.png)
+![What to do next: three phone screens. 1, Today. 2, Tomorrow. 3, Next seven days.](design/screens/mvp/04-tasks-what-to-do-next.png)
 
 🔗 **[Open in Figma: 06 · What to do next](https://www.figma.com/design/H7TOp3wny83NYOjbw2dPJX/?node-id=31-50)**
 
 **M2–M3: phrase cards and Speak (phone 2 is later)** (Figma 03 · Show or speak a phrase): **1** Choose a phrase · **2** Add a personal phrase · **3** Speak or flip the screen
 
-![Show or speak a phrase: three phone screens. 1, Choose a phrase. 2, Add a personal phrase. 3, Speak or flip the screen.](../design/resources/screens/mvp/01-talk-show-or-speak-a-phrase.png)
+![Show or speak a phrase: three phone screens. 1, Choose a phrase. 2, Add a personal phrase. 3, Speak or flip the screen.](design/screens/mvp/01-talk-show-or-speak-a-phrase.png)
 
 🔗 **[Open in Figma: 03 · Show or speak a phrase](https://www.figma.com/design/H7TOp3wny83NYOjbw2dPJX/?node-id=31-26)**
 
@@ -139,13 +139,13 @@ Tasks come second, because they need the API to save data, and the API is being 
 
 **M5: chat (phones 2 and 3; phone 1 is later)** (Figma 04 · Shared conversation): **1** Voice conversation · **2** Me (typing) · **3** Them (speaking)
 
-![Shared conversation: three phone screens. 1, Voice conversation. 2, Me (typing). 3, Them (speaking).](../design/resources/screens/mvp/02-talk-shared-conversation-me-them.png)
+![Shared conversation: three phone screens. 1, Voice conversation. 2, Me (typing). 3, Them (speaking).](design/screens/mvp/02-talk-shared-conversation-me-them.png)
 
 🔗 **[Open in Figma: 04 · Shared conversation](https://www.figma.com/design/H7TOp3wny83NYOjbw2dPJX/?node-id=31-34)**
 
 **M6: Today with real tasks (the same screen as M1)** (Figma 06 · What to do next): **1** Today · **2** Tomorrow · **3** Next seven days
 
-![What to do next: three phone screens. 1, Today. 2, Tomorrow. 3, Next seven days.](../design/resources/screens/mvp/04-tasks-what-to-do-next.png)
+![What to do next: three phone screens. 1, Today. 2, Tomorrow. 3, Next seven days.](design/screens/mvp/04-tasks-what-to-do-next.png)
 
 🔗 **[Open in Figma: 06 · What to do next](https://www.figma.com/design/H7TOp3wny83NYOjbw2dPJX/?node-id=31-50)**
 
@@ -176,25 +176,25 @@ Also this week: **switch to Luke's real API link** ([TEAMMATE_GUIDE section 7.2]
 
 **M7: add a task (phone 1)** (Figma 10 · Add a task by name): **1** Set a due date · **2** Add optional details · **3** Review the task
 
-![Add a task by name: three phone screens. 1, Set a due date. 2, Add optional details. 3, Review the task.](../design/resources/screens/mvp/05-tasks-add-a-task-by-name.png)
+![Add a task by name: three phone screens. 1, Set a due date. 2, Add optional details. 3, Review the task.](design/screens/mvp/05-tasks-add-a-task-by-name.png)
 
 🔗 **[Open in Figma: 10 · Add a task by name](https://www.figma.com/design/H7TOp3wny83NYOjbw2dPJX/?node-id=31-82)**
 
 **M8: task details (phones 1 and 3)** (Figma 08 · Edit or complete a task): **1** View task details · **2** Change the duration · **3** Reopen a completed task
 
-![Edit or complete a task: three phone screens. 1, View task details. 2, Change the duration. 3, Reopen a completed task.](../design/resources/screens/mvp/06-tasks-edit-or-complete.png)
+![Edit or complete a task: three phone screens. 1, View task details. 2, Change the duration. 3, Reopen a completed task.](design/screens/mvp/06-tasks-edit-or-complete.png)
 
 🔗 **[Open in Figma: 08 · Edit or complete a task](https://www.figma.com/design/H7TOp3wny83NYOjbw2dPJX/?node-id=31-66)**
 
 **M9: delete safely (phones 1 and 2)** (Figma 09 · Delete a task safely): **1** Confirm or cancel · **2** Undo within five seconds · **3** Recover a draft
 
-![Delete a task safely: three phone screens. 1, Confirm or cancel. 2, Undo within five seconds. 3, Recover a draft.](../design/resources/screens/mvp/07-tasks-delete-safely.png)
+![Delete a task safely: three phone screens. 1, Confirm or cancel. 2, Undo within five seconds. 3, Recover a draft.](design/screens/mvp/07-tasks-delete-safely.png)
 
 🔗 **[Open in Figma: 09 · Delete a task safely](https://www.figma.com/design/H7TOp3wny83NYOjbw2dPJX/?node-id=31-74)**
 
 **M10: Plan my day (phone 2)** (Figma 21 · Review the proposed schedule): **1** Check the energy budget · **2** See why a task comes first · **3** Adjust preferences
 
-![Review the proposed schedule: three phone screens. 1, Check the energy budget. 2, See why a task comes first. 3, Adjust preferences.](../design/resources/screens/mvp/08-plan-my-day-review-the-plan.png)
+![Review the proposed schedule: three phone screens. 1, Check the energy budget. 2, See why a task comes first. 3, Adjust preferences.](design/screens/mvp/08-plan-my-day-review-the-plan.png)
 
 🔗 **[Open in Figma: 21 · Review the proposed schedule](https://www.figma.com/design/H7TOp3wny83NYOjbw2dPJX/?node-id=31-170)**
 
@@ -244,9 +244,9 @@ Every milestone goes around the same loop. Do every step, every time:
 | Step | Where it's explained |
 |---|---|
 | ③ Branch, ⑦ PR | [TEAMMATE_GUIDE section 6](TEAMMATE_GUIDE.md#6-save-and-share-your-work) |
-| ④ Build blocks | [design guide sections 3–5](../design/resources/README.md#3-open-the-design-and-learn-to-look) |
+| ④ Build blocks | [design guide sections 3–5](design/README.md#3-open-the-design-and-learn-to-look) |
 | ⑤ Data | [TEAMMATE_GUIDE section 7](TEAMMATE_GUIDE.md#7-get-data-from-the-api-link) |
-| ⑥ Check | [design guide section 11](../design/resources/README.md#11-the-spot-the-difference-check) |
+| ⑥ Check | [design guide section 11](design/README.md#11-the-spot-the-difference-check) |
 
 **One milestone = one branch = one pull request.** If a milestone feels too big, split it, e.g. *M10a the plan screen with fake data* and *M10b connect it to the API*.
 
@@ -302,7 +302,7 @@ Drop things **in this order** (drop the first one first):
 
 ## 8. Not in the MVP (don't build these yet)
 
-These are in Figma, but they come **after 10 Jan**. If a card for one of these appears, ask Luke first. Pictures of all of them are in the [design guide's screen gallery](../design/resources/README.md#152-after-the-mvp).
+These are in Figma, but they come **after 10 Jan**. If a card for one of these appears, ask Luke first. Pictures of all of them are in the [design guide's screen gallery](design/README.md#152-after-the-mvp).
 
 | Figma section | Feature |
 |---|---|

@@ -1,5 +1,5 @@
 // The planner's SAFETY NET. Run it with:  npm run test:plan   (inside apps/mobile)
-// Explained step by step in docs/PLANNER_ALGORITHM.md, section 6.
+// Explained step by step in startingkit/PLANNER_ALGORITHM.md, section 6.
 // If you change scheduler.ts and a test here goes red, read section 8.4 before you "fix" the test.
 
 import test from 'node:test';

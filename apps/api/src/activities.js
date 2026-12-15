@@ -1,4 +1,4 @@
-/** Ported BEHAVIOUR (not source code) from the supplied Java CLI's Activity model. */
+// Tasks ("activities"): their priority, their order, and checking new ones.
 export const demands = new Set(['LOW', 'MEDIUM', 'HIGH']);
 export function priorityScore(activity) {
   const { importance, urgency, commitment } = activity;

@@ -10,7 +10,7 @@ If you are stuck for more than 30 minutes on one step, message Luke with a scree
 
 **Working on "Plan my day" (the task optimisation algorithm)?** Follow [PLANNER_ALGORITHM.md](PLANNER_ALGORITHM.md): how it works, with a real example, and two practice changes with tests.
 
-**Building screens from the Figma design?** Use the design resources folder and its step-by-step guide: [design/resources/README.md](../design/resources/README.md). It has the colours, fonts, icons, logo and pictures of every screen.
+**Building screens from the Figma design?** Use the design kit and its step-by-step guide: [design/README.md](design/README.md). It has the colours, fonts, icons, logo and pictures of every screen.
 
 ## Contents
 
@@ -206,23 +206,26 @@ You've finished forking and cloning. You never need to do 2.1–2.3 again.
 
 ```
 unienabler/
+  startingkit/           ← 👉 START HERE: all the guides, the design kit and pictures
+    README.md            ← the list of guides, in the order to read them
+    design/              ← Figma file, slides, screen pictures, logo, phrases
   apps/
     mobile/              ← YOUR AREA: the React Native (Expo) app
-      App.tsx            ← the app's starting point and its tabs
+      App.tsx            ← STARTER: switches between Today and Talk (M1 replaces it)
+      assets/            ← the app icon
       src/README.md      ← a map of every file in src/: read it first
       src/screens/       ← one file per screen
-        TodayScreen.tsx, TalkScreen.tsx  ← STARTER files for M1, ready for you to fill in
+        TodayScreen.tsx, TalkScreen.tsx  ← STARTER files for M1
       src/components/    ← blocks used on many screens
-        UI.tsx           ← reusable buttons, cards etc.
+        UI.tsx           ← ready-made buttons, chips, messages
         TabBar.tsx, TaskCard.tsx         ← STARTER files for M1
       src/api.ts         ← the ONE place that talks to the API
-      src/theme.ts       ← colours, font sizes, spacing (from Figma)
-      src/scheduler.ts   ← the "Plan my day" algorithm (Luke's; see [PLANNER_ALGORITHM.md](PLANNER_ALGORITHM.md))
+      src/theme.ts       ← the Figma colours, font and styles
+      src/scheduler.ts   ← the "Plan my day" algorithm (Luke's, see PLANNER_ALGORITHM.md)
       src/*.test.ts      ← tests: npm run test:plan
       scripts/try-plan.ts  ← a practice day for the planner: npm run try:plan
-    api/                 ← Luke's area: the server
-  design/resources/      ← the design kit: Figma file, slides, screen pictures, logo, theme
-  docs/                  ← guides, including this one, and API.md (the list of endpoints)
+    api/                 ← Luke's area: the API. Its README lists the endpoints
+  README.md              ← what the project is, and the quick start
   CLAUDE.md, AGENTS.md   ← rules the AI helpers read automatically
 ```
 
@@ -256,7 +259,7 @@ This starts two things:
 - a **local copy of the API** on your computer, at http://127.0.0.1:3001, with fake sample data;
 - the **app in your web browser**, at http://localhost:8081.
 
-**✅ Check:** open http://localhost:8081. You should see the UniEnabler app with tabs at the bottom. Open http://127.0.0.1:3001/api/phrases. You should see some JSON text.
+**✅ Check:** open http://localhost:8081. You should see the starter app: the words *TODO: Today screen*, and **Today** and **Talk** at the bottom. Open http://127.0.0.1:3001/api/phrases. You should see some JSON text.
 
 To stop everything, click the terminal and press **Ctrl + C**.
 
@@ -451,7 +454,7 @@ Do these after 4.1–4.9.
 
 Pair with Luke on this over screen-share. It's the "Speak" button on the Talk screen: the **third phone** in this picture.
 
-![Show or speak a phrase: three phone screens. 1, Choose a phrase. 2, Add a personal phrase. 3, Speak or flip the screen.](../design/resources/screens/mvp/01-talk-show-or-speak-a-phrase.png)
+![Show or speak a phrase: three phone screens. 1, Choose a phrase. 2, Add a personal phrase. 3, Speak or flip the screen.](design/screens/mvp/01-talk-show-or-speak-a-phrase.png)
 
 🔗 **[Open in Figma: 03 · Show or speak a phrase](https://www.figma.com/design/H7TOp3wny83NYOjbw2dPJX/?node-id=31-26)**
 
@@ -462,31 +465,40 @@ Pair with Luke on this over screen-share. It's the "Speak" button on the Talk sc
    npx expo install expo-speech
    cd ../..
    ```
-3. Open `apps/mobile/src/screens/CommunicateScreen.tsx`. At the top, add:
+3. Open `apps/mobile/src/screens/TalkScreen.tsx` (a starter file). **Delete everything in it**, and paste:
    ```tsx
+   import React from 'react';
+   import { ScrollView, Text } from 'react-native';
    import * as Speech from 'expo-speech';
+   import { PrimaryButton } from '../components/UI';
+   import { S } from '../theme';
+
+   // Practice: one phrase, and a button that says it out loud.
+   const PHRASE = 'I need assistance.';
+
+   export function TalkScreen() {
+     return (
+       <ScrollView contentContainerStyle={S.scroll}>
+         <Text accessibilityRole="header" style={S.h1}>Talk</Text>
+         <Text style={S.bigMessage}>{PHRASE}</Text>
+         <PrimaryButton title="Speak" onPress={() => Speech.speak(PHRASE)} />
+       </ScrollView>
+     );
+   }
    ```
-4. Find the placeholder button near the bottom:
-   ```tsx
-   <PrimaryButton title="Speak this message (placeholder)" onPress={()=>{}} variant="quiet" disabled/>
-   ```
-   and change it to:
-   ```tsx
-   <PrimaryButton
-     title="Speak this message"
-     onPress={() => { if (selected) Speech.speak(selected.text); }}
-     disabled={!selected}
-   />
-   ```
-5. Remove the `InfoBanner` that says voice playback is planned, because it now works.
-6. Run `npm run dev:mobile`, open it on your phone, pick a card and press **Speak**. Turn the phone's sound up.
+4. Read it line by line:
+   - `import * as Speech from 'expo-speech'` brings in the speech library.
+   - `PHRASE` is the sentence. Try changing it.
+   - `onPress={() => Speech.speak(PHRASE)}` means: when the button is pressed, say the phrase out loud.
+5. Save. The app reloads by itself.
+6. Run `npm run dev:mobile`, open it on your phone, tap **Talk** at the bottom, and press **Speak**. Turn the phone's sound up.
 7. Run `npm run typecheck`, then commit and open a pull request ([section 6](#6-save-and-share-your-work)).
 
-What you just practised: importing a library, reading state (`selected`), a conditional (`if (selected)`), a prop (`disabled`), and the full Git flow.
+What you just practised: installing and importing a library, a component (`PrimaryButton`), a prop (`onPress`), using the theme (`S`), and the full Git flow.
 
 ### 4.12 How to work on any new screen
 
-1. **Look at the Figma frame** marked *Ready for dev*. Write down the parts: heading, list, button, empty message, error message. The step-by-step design guide is in [design/resources/README.md](../design/resources/README.md).
+1. **Look at the Figma frame** marked *Ready for dev*. Write down the parts: heading, list, button, empty message, error message. The step-by-step design guide is in [startingkit/design/README.md](design/README.md).
 2. **Find the closest existing screen** in `src/screens/` and copy its structure.
 3. **Build it with fake data first**, e.g. `const tasks = [{ id: '1', name: 'Test' }]`, until it looks right.
 4. **Then connect the real data** from the API ([section 7](#7-get-data-from-the-api-link)).
@@ -538,7 +550,7 @@ The repo already includes `CLAUDE.md` (read by Claude) and `AGENTS.md` (read by 
 Be specific, name the file, and ask for small steps. Good examples:
 
 - *"Explain what `apps/mobile/src/api.ts` does, line by line, for a React Native beginner."*
-- *"In `CommunicateScreen.tsx`, make each phrase card speak its text with expo-speech when pressed. Keep the accessibility labels. Explain each change."*
+- *"In `TalkScreen.tsx`, make each phrase card speak its text with expo-speech when pressed. Keep the accessibility labels. Explain each change."*
 - *"I get this error when I run `npm run dev:mobile`: [paste the error]. What does it mean, and how do I fix it?"*
 - *"Does this screen match these rules: every button has accessibilityRole and accessibilityLabel, and is at least 48 tall? List what's missing."*
 
@@ -719,7 +731,7 @@ Now start the next piece of work with [section 6.1](#61-every-time-you-start-a-n
 
 ## 7. Get data from the API link
 
-Luke runs the API (the server). You only need two things from him: **the base link** (e.g. `https://unienabler-api.example.com`) and **the list of endpoints** (in `docs/API.md`).
+Luke runs the API (the server). You only need two things from him: **the base link** (e.g. `https://unienabler-api.example.com`) and **the list of endpoints** (in `apps/api/README.md`).
 
 ### 7.1 Look at the data in your browser first
 
@@ -788,9 +800,9 @@ export function PhraseList() {
 
 This shows the three states every screen needs: **loading**, **error** (in plain words) and **data**.
 
-**Adding a new endpoint** (when Luke adds one to `docs/API.md`):
+**Adding a new endpoint** (when Luke adds one to `apps/api/README.md`):
 
-1. Add its data shape to `apps/mobile/src/types.ts`. Copy the field names exactly from `docs/API.md`.
+1. Add its data shape to `apps/mobile/src/types.ts`. Copy the field names exactly from `apps/api/README.md`.
 2. Add one line to the `api` object in `api.ts`, following the others. For example:
    ```ts
    tasks: () => request<{ items: Task[] }>('/api/tasks'),
@@ -819,8 +831,8 @@ So in the app:
 
 | Luke (backend) | You (app) |
 |---|---|
-| Builds the endpoints that save data, e.g. `POST /api/activities`, and lists them in `docs/API.md` | Builds the screens, and calls the `api.ts` functions |
-| Decides what each endpoint needs and sends back | Copies the field names exactly from `docs/API.md` into `types.ts` |
+| Builds the endpoints that save data, e.g. `POST /api/activities`, and lists them in `apps/api/README.md` | Builds the screens, and calls the `api.ts` functions |
+| Decides what each endpoint needs and sends back | Copies the field names exactly from `apps/api/README.md` into `types.ts` |
 | Tells you when an endpoint is ready | Shows **loading**, **error** and **saved** states |
 
 **You can start before Luke's part is ready.** Build every screen in two stages:
@@ -857,7 +869,7 @@ export function AddTaskBox() {
 ```
 
 **Stage 2: save on the server (when Luke says the endpoint is ready).**
-1. Check the endpoint is in `docs/API.md`, and that `api.ts` has a function for it (here `api.createActivity`). If it doesn't, add one ([section 7.3](#73-how-the-code-fetches-data)).
+1. Check the endpoint is in `apps/api/README.md`, and that `api.ts` has a function for it (here `api.createActivity`). If it doesn't, add one ([section 7.3](#73-how-the-code-fetches-data)).
 2. In your screen, replace the `TODO(API)` line with the API call.
 3. Show what the **server** sends back (`item`), not what you typed. Then the screen always matches what's really saved.
 4. Add the **saving** and **error** states. If saving fails, **keep what the student typed** and say so in plain words, so they can try again.
@@ -906,7 +918,7 @@ export function AddTaskBox() {
 }
 ```
 
-Which fields a quick-add sends (here a default time and "no ratings yet") is **Luke's decision**. Ask him, and follow `docs/API.md`.
+Which fields a quick-add sends (here a default time and "no ratings yet") is **Luke's decision**. Ask him, and follow `apps/api/README.md`.
 
 **✅ Check:** with `npm run dev` running, add a task, then **reload the app** (press `r` in the Expo terminal). The task is still there, because it came back from the server. Then stop the API (Ctrl + C) and try to add one: you see the plain error message, and your text is still in the box.
 

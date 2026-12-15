@@ -1,14 +1,34 @@
-export type Tab = 'home' | 'map' | 'plan' | 'communicate' | 'sensors';
+// The shapes of the data that comes from the API.
+// Field names must match apps/api/README.md exactly.
+
 export type Demand = 'LOW' | 'MEDIUM' | 'HIGH';
+
+// A task. The API calls tasks "activities".
 export interface Activity {
-  id: string; name: string; date: string; startTime: string; endTime: string;
-  demand: Demand; importance: number | null; urgency: number | null;
-  commitment: number | null; completed: boolean; priorityScore?: number | null; durationMin?: number; sensory?: number; energy?: number;
+  id: string;
+  name: string;
+  date: string;       // YYYY-MM-DD
+  startTime: string;  // HH:mm
+  endTime: string;    // HH:mm
+  demand: Demand;
+  importance: number | null; // 1–5, or null if the student didn't say
+  urgency: number | null;
+  commitment: number | null;
+  completed: boolean;
+  priorityScore?: number | null;
+  durationMin?: number;
+  energy?: number;    // shown as "Effort"
+  sensory?: number;   // shown as "Busy-ness"
 }
+
+// What you send to add a task: the API adds id, completed and priorityScore.
 export type NewActivity = Omit<Activity, 'id' | 'completed' | 'priorityScore'>;
-export interface Feature { type: string; status: 'YES' | 'NO' | 'UNKNOWN'; }
-export interface Facility { id: string; name: string; description: string; evidenceStatus: string; features: Feature[]; }
-export interface RouteResult { found: boolean; demo: boolean; nodes?: string[]; distanceMetres?: number; reason?: string; warning: string; }
-export interface Phrase { id: string; label: string; text: string; icon: string; }
-export interface Reading { id: string; sensorType: string; value: number; timestamp: string; source: 'simulator' | 'device'; }
-export interface Summary { sensorType: string; count: number; average: number; minimum: number; maximum: number; ewma: number; lastTimestamp: string; demo: boolean; }
+
+// A Talk phrase card.
+export interface Phrase {
+  id: string;
+  group: string; // Help, Talking or Breaks
+  icon: string;  // an emoji
+  label: string; // the short words on the card
+  text: string;  // the full sentence, shown big and spoken aloud
+}

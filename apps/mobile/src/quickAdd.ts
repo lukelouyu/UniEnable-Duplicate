@@ -1,5 +1,5 @@
 // EXERCISE 1: turn the words from "Add a task" into the 1–5 ratings the planner uses.
-// 👉 Follow docs/PLANNER_ALGORITHM.md, section 7.
+// 👉 Follow startingkit/PLANNER_ALGORITHM.md, section 7.
 //    Right now this function gives 3 for everything. Your job is to make it use the tables.
 // The numbers are a team decision: agree them with Luke before you change them.
 

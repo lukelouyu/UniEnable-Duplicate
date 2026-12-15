@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ratingsFromWords } from './quickAdd.ts';
 import { priority, type Task } from './scheduler.ts';
 
-// EXERCISE 1 (docs/PLANNER_ALGORITHM.md, section 7.2).
+// EXERCISE 1 (startingkit/PLANNER_ALGORITHM.md, section 7.2).
 // These tests are switched OFF for now. When you start the exercise, change true to false.
 const SKIP = true;
 

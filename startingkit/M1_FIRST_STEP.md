@@ -18,8 +18,8 @@ Do the sections in order: each one is one step. Type the code yourself instead o
    - [3.1 Look at the design](#31-look-at-the-design)
    - [3.2 Cut it into blocks](#32-cut-it-into-blocks)
    - [3.3 Make a branch](#33-make-a-branch)
-- [4. Install the font and icons](#4-install-the-font-and-icons)
-- [5. Put on the Figma theme](#5-put-on-the-figma-theme)
+- [4. The font and icons: already installed](#4-the-font-and-icons-already-installed)
+- [5. The Figma theme: already on](#5-the-figma-theme-already-on)
 - [6. Build the tab bar (block G)](#6-build-the-tab-bar-block-g)
 - [7. Build the task card (the block used in D and E)](#7-build-the-task-card-the-block-used-in-d-and-e)
 - [8. Build the Today screen (blocks A–F)](#8-build-the-today-screen-blocks-af)
@@ -66,11 +66,8 @@ The finished screen is **not 100% the same as Figma**, and that's on purpose:
 
 ```
 apps/mobile/
-  App.tsx                      ← REPLACE: the app's starting point (section 9)
-  app.json                     ← changes by itself in section 4 (that's OK)
-  package.json                 ← changes by itself in section 4 (that's OK)
+  App.tsx                      ← REPLACE: the starter App.tsx becomes the real one (section 9)
   src/
-    theme.ts                   ← REPLACE with the Figma theme (section 5)
     components/
       TabBar.tsx               ← STARTER: the bottom tab bar (section 6)
       TaskCard.tsx             ← STARTER: one white task card (section 7)
@@ -81,7 +78,7 @@ apps/mobile/
 
 **STARTER** means the file is already in the repo, with a placeholder and a TODO note, so you don't need to create it. You replace what's inside. (A map of every file is in `apps/mobile/src/README.md`.)
 
-The old screens (`HomeScreen`, `MapScreen`, `PlanScreen`, `CommunicateScreen`, `SensorsScreen`) **stay in the folder**. We just stop showing them. **Don't delete them**, because we'll reuse parts later.
+You **don't** need to touch `theme.ts`, `app.json` or `package.json`: the Figma theme, the font and the icons are already set up ([sections 4 and 5](#4-the-font-and-icons-already-installed)).
 
 <sub>[↑ Back to contents](#contents)</sub>
 
@@ -92,9 +89,9 @@ The old screens (`HomeScreen`, `MapScreen`, `PlanScreen`, `CommunicateScreen`, `
 ### 3.1 Look at the design
 
 1. Open the Figma file. Find the section **06 · What to do next**, then the frame **Today · Do next**.
-2. Also look at the picture below (it's `design/resources/screens/mvp/04-tasks-what-to-do-next.png`). The **first phone** is the one you build in M1.
+2. Also look at the picture below (it's `startingkit/design/screens/mvp/04-tasks-what-to-do-next.png`). The **first phone** is the one you build in M1.
 
-   ![What to do next: three phone screens. 1, Today. 2, Tomorrow. 3, Next seven days.](../design/resources/screens/mvp/04-tasks-what-to-do-next.png)
+   ![What to do next: three phone screens. 1, Today. 2, Tomorrow. 3, Next seven days.](design/screens/mvp/04-tasks-what-to-do-next.png)
 
    🔗 **[Open in Figma: 06 · What to do next](https://www.figma.com/design/H7TOp3wny83NYOjbw2dPJX/?node-id=31-50)**
 
@@ -139,13 +136,9 @@ This gets Luke's latest code onto your computer and your fork, then makes your b
 
 ---
 
-## 4. Install the font and icons
+## 4. The font and icons: already installed
 
-```powershell
-cd apps/mobile
-npx expo install expo-font @expo-google-fonts/atkinson-hyperlegible react-native-svg phosphor-react-native
-cd ../..
-```
+✅ **Nothing to do here.** These are already in the project:
 
 | Package | What it gives us |
 |---|---|
@@ -153,25 +146,20 @@ cd ../..
 | `react-native-svg` | lets the phone draw icons |
 | `phosphor-react-native` | the Phosphor icons from Figma (`calendar-blank`, `chats-circle`…) |
 
-This **changes 3 files by itself**: `package.json`, `package-lock.json` (in the root) and `app.json` (it adds `"expo-font"` to `"plugins"`). That's expected. Commit them with your work.
-
-> You may see a warning that ends with `npm audit fix`. **Ignore it. Don't run `npm audit fix --force`**, because it can break the Expo versions.
+Later, when you need a **new** Expo library, install it with `npx expo install <name>` inside `apps/mobile` (not `npm install`), so you get the version that matches our Expo.
 
 <sub>[↑ Back to contents](#contents)</sub>
 
 ---
 
-## 5. Put on the Figma theme
+## 5. The Figma theme: already on
 
-1. Open `design/resources/theme.figma.ts`, select everything, and copy it.
-2. Open `apps/mobile/src/theme.ts`, select everything, and paste over it. Save.
-
-That gives you:
+✅ **Nothing to do here either.** `apps/mobile/src/theme.ts` already holds the Figma theme. Open it and have a look. It gives you:
 - `C`, the colours: `C.primary` (blue), `C.ink` (dark text), `C.muted` (grey text)…
 - `S`, the ready-made styles: `S.h1`, `S.card`, `S.chip`, `S.tabBar`…
 - `F`, the font names, and `SIZE`, the standard sizes.
 
-The full list is in [design guide section 7](../design/resources/README.md#7-your-colour-and-style-box).
+The full list is in [design guide section 7](design/README.md#7-your-colour-and-style-box).
 
 <sub>[↑ Back to contents](#contents)</sub>
 
@@ -404,6 +392,8 @@ export function TodayScreen() {
 
 ### 9.1 The Talk placeholder
 
+> Did you already make the **Speak** button in [TEAMMATE_GUIDE section 4.11](TEAMMATE_GUIDE.md#411-your-first-real-task-make-a-phrase-card-speak)? Then **keep your `TalkScreen.tsx`** and skip to 9.2.
+
 Open the starter file `apps/mobile/src/screens/TalkScreen.tsx`. It's already there, with a TODO note at the top. **Delete everything in it**, then paste this:
 
 ```tsx
@@ -501,7 +491,7 @@ Open http://localhost:8081, or scan the QR code with `npm run dev:mobile` on you
 
 ## 11. Spot the difference and accessibility
 
-**Compare with Figma.** Put your screen next to `screens/mvp/04-tasks-what-to-do-next.png` and go through the [spot-the-difference list](../design/resources/README.md#11-the-spot-the-difference-check). The only differences should be the ones in the table in [section 1](#1-what-youll-build).
+**Compare with Figma.** Put your screen next to `screens/mvp/04-tasks-what-to-do-next.png` and go through the [spot-the-difference list](design/README.md#11-the-spot-the-difference-check). The only differences should be the ones in the table in [section 1](#1-what-youll-build).
 
 **Accessibility check on your phone:**
 - [ ] **Biggest text:** phone Settings → Display / Accessibility → font size to the maximum. Does everything still fit? (The chips may move to two lines. That's OK.)
@@ -523,11 +513,11 @@ It should finish with **no errors**. Then:
 ```powershell
 git add apps/mobile package-lock.json
 git status
-git commit -m "M1: Today screen with fake data, Today/Talk tab bar, Figma theme and font"
+git commit -m "M1: Today screen with fake data and the Today/Talk tab bar"
 git push -u origin app/m1-today-and-tabs
 ```
 
-Run `git status` before you commit, to check the list is what you expect: the 4 starter files you filled in, `App.tsx`, `theme.ts`, `app.json`, `package.json` and `package-lock.json`.
+Run `git status` before you commit, to check the list is what you expect: the 4 starter files you filled in, and `App.tsx`.ts`, `app.json`, `package.json` and `package-lock.json`.
 
 This uploads your branch to **your fork**. Now open the pull request, step by step, like in [TEAMMATE_GUIDE section 6.3](TEAMMATE_GUIDE.md#63-when-its-ready-for-review-push-and-open-a-pull-request) (Step C):
 
@@ -551,11 +541,11 @@ Move the M1 card to **Review** on the board. 🎉
 
 | You see | Fix |
 |---|---|
-| `Unable to resolve module phosphor-react-native` (or `@expo-google-fonts/…`) | You ran the install outside `apps/mobile`, or Expo was already running. Do [section 4](#4-install-the-font-and-icons) again, then `npx expo start -c` |
+| `Unable to resolve module phosphor-react-native` (or `@expo-google-fonts/…`) | The libraries aren't downloaded. In the main folder run `npm install`, then `npx expo start -c` inside `apps/mobile` |
 | The text is in the normal phone font, not Atkinson | Check the names in `useFonts({ … })` in `App.tsx`. They must match `F` in `theme.ts` exactly: `AtkinsonHyperlegible_400Regular` and `AtkinsonHyperlegible_700Bold` |
 | A blank white screen | The font is still loading, or there's an error. Look at the terminal for red text |
 | `Text strings must be rendered within a <Text> component` | Some words are directly inside a `<View>` or `<Pressable>`. Wrap them in `<Text>` |
-| Red underline: `Property 'tabBar' does not exist` | `theme.ts` is still the old one. Do [section 5](#5-put-on-the-figma-theme) |
+| Red underline: `Property 'tabBar' does not exist` | `theme.ts` was changed. Get it back with `git checkout main -- apps/mobile/src/theme.ts` |
 | Red underline on `'tody'` or another tab name | A typo. The allowed names are in `TabId` |
 | "✓ Tomorrow" breaks onto two lines | The chip has `flex: 1`. Remove it, because chips should be as wide as their words |
 
@@ -571,6 +561,6 @@ You used: **components** (`TabBar`, `TaskCard`), **props**, **state** (`useState
 
 **About saving:** M1 saves nothing, on purpose. In this app, saved information always lives on **Luke's server**, never on the phone. Later, when tasks really get saved (M7–M10), you'll first build each screen without saving and then connect it to the API: [TEAMMATE_GUIDE section 7.5](TEAMMATE_GUIDE.md#75-saving-always-on-lukes-server-never-on-the-phone).
 
-**Next: M2, the Talk phrase cards.** You'll replace `TalkScreen.tsx` with a grid of 9 phrase cards. Follow [design guide section 8](../design/resources/README.md#8-build-a-block-the-phrase-card), with the words from `design/resources/phrases.json`. It works exactly like `TaskCard`: build one card, then `.map` it.
+**Next: M2, the Talk phrase cards.** You'll replace `TalkScreen.tsx` with a grid of 9 phrase cards. Follow [design guide section 8](design/README.md#8-build-a-block-the-phrase-card), with the words from `startingkit/design/phrases.json`. It works exactly like `TaskCard`: build one card, then `.map` it.
 
 <sub>[↑ Back to contents](#contents)</sub>

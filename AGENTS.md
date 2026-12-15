@@ -1,32 +1,18 @@
-# Agent instructions — UniEnabler 2.0
+# Rules for AI helpers (Claude Code, Codex)
 
-You are editing a **React Native/Expo mobile app + Node.js server skeleton**. Do not migrate it back to Java or build a browser-only replacement. Keep it easy for student contributors to review.
+This is **UniEnabler 2.0**: a React Native (Expo) app in `apps/mobile` and a Node.js API in `apps/api`. The people working here are learning, so keep changes **small** and **explain them**.
 
-## Mandatory first steps
+## Before you change anything
+1. Read `README.md`, `startingkit/WORKFLOW.md` and `apps/api/README.md`.
+2. Read the files you will change, and say which files you plan to change.
+3. After changing code, run `npm run typecheck` and `npm test`.
 
-1. Read `README.md`, `docs/ARCHITECTURE.md`, `docs/CLI_MAPPING.md`, `docs/API.md` and `docs/SENSOR_HANDOFF.md`.
-2. Inspect existing code before modifying, then describe files you plan to change.
-3. Preserve the existing API contract unless your PR documents and tests a migration.
-4. Run `npm test`; after installing dependencies, run `npm run typecheck` and any Expo doctor checks.
-
-## Correctness contracts
-
-- Activity priority = `urgency ** 2 * (importance + commitment)`; missing values -> null; ratings 1–5.
-- Demand LOW/MEDIUM/HIGH is separate from numeric priority.
-- Routes must **fail closed**: UNKNOWN, unreviewed or invalid edges may not become real travel advice. `demo=true` is a labelled synthetic-only mode.
-- Do not invent or label actual NUS accessibility features as verified without evidence.
-- The web/Expo app must maintain larger touch controls, legible text, text alternatives and usable keyboard/screen-reader flows.
-- Keep sensor code modular: physical sensor adapters and algorithms must be independently testable.
-- Never collect private/identifiable sensor data or deploy an unauthenticated API to the public internet.
-
-## Style and workflow
-
-- One feature per PR; small pure functions; tests for boundary and failure cases.
-- Keep data contracts in docs and mobile TS interfaces synchronized.
-- Use fictional sample names and `demo` labels for all examples.
-- All future hardware/speech/location integrations must use actual permissions, error handling and opt-out, not fake success.
-- No secret keys, phone numbers, user identifiers, participant data or images in Git.
-
-## First reasonable PR
-
-Implement just one requested feature from `docs/NEXT_TASKS.md`, prove it with tests and a brief manual accessibility checklist. Do **not** remove the incomplete-feature warnings to make the app appear more mature.
+## Rules
+- **One feature per change.** Don't change files that the task doesn't need.
+- **Saved data goes to the API, never the phone.** No `AsyncStorage`, files or a phone database for the student's data. Screens call functions in `apps/mobile/src/api.ts`; only `api.ts` calls `fetch`.
+- **Don't change `apps/api/`** or `apps/mobile/src/scheduler.ts` unless Luke asked for it. Luke owns the API and the planner.
+- **Accessibility:** every button has `accessibilityRole` and `accessibilityLabel` and is at least 48 tall; text works at the largest size; errors are shown in plain words.
+- **Use the glossary words on screen** (`startingkit/WORKFLOW.md` section 9): "Plan my day", "Effort", "Busy-ness", "Me / Them".
+- **Follow the Figma design** in `startingkit/design/`. Use colours and styles from `apps/mobile/src/theme.ts`.
+- **Fake data only.** No real names, phone numbers, student data or secrets in Git. The API has no login: never put it on the public internet.
+- Priority of a task = `urgency² × (importance + commitment)`, ratings 1–5. If any rating is missing, the API returns `null`.

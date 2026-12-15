@@ -1,5 +1,5 @@
 {
-  "name": "unienabler-2-starter",
+  "name": "unienabler",
   "version": "0.1.0",
   "private": true,
   "workspaces": [
@@ -10,18 +10,15 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "dev": "concurrently -k -n API,WEB \"npm:dev:api\" \"npm:web\"",
+    "dev": "concurrently -k -n API,APP \"npm:dev:api\" \"npm:web\"",
     "dev:api": "npm run dev --workspace @unienabler/api",
-    "start:api": "npm run start --workspace @unienabler/api",
     "dev:mobile": "npm run start --workspace @unienabler/mobile",
     "web": "npm run web --workspace @unienabler/mobile",
-    "test": "npm run test --workspace @unienabler/api",
+    "test": "npm run test --workspace @unienabler/api && npm run test:plan --workspace @unienabler/mobile",
     "typecheck": "npm run typecheck --workspace @unienabler/mobile",
     "check": "npm run test && npm run typecheck"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.14.0",
-    "concurrently": "^10.0.7",
-    "playwright": "^1.65.1"
+    "concurrently": "^10.0.7"
   }
 }
