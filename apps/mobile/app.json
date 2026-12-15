@@ -6,7 +6,7 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "newArchEnabled": true,
+    "plugins": ["expo-notifications"],
     "ios": { "supportsTablet": true },
     "android": { "package": "org.example.unienablerdemo" },
     "web": { "name": "UniEnabler 2.0 Demo", "bundler": "metro" }

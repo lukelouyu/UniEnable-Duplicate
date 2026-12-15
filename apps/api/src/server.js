@@ -42,7 +42,7 @@ export function createServer() {
         const input = await bodyOf(req);
         const error = validateActivity(input);
         if (error) return respond(res, 400, { error });
-        const activity = { id: randomUUID(), name: input.name.trim(), date: input.date, startTime: input.startTime, endTime: input.endTime, demand: input.demand, importance: input.importance ?? null, urgency: input.urgency ?? null, commitment: input.commitment ?? null, completed: false };
+        const activity = { id: randomUUID(), name: input.name.trim(), date: input.date, startTime: input.startTime, endTime: input.endTime, demand: input.demand, importance: input.importance ?? null, urgency: input.urgency ?? null, commitment: input.commitment ?? null, durationMin: input.durationMin, energy: input.energy, sensory: input.sensory, completed: false };
         mutateDb((db) => db.activities.push(activity));
         return respond(res, 201, { item: activity, demo: true });
       }

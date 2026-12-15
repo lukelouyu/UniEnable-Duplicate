@@ -1,0 +1,14 @@
+{
+  "_about": "The Talk phrase cards, copied from the Figma frame 'Talk · All phrases'. label = the short words on the card. text = the full sentence shown big and spoken aloud. icon = the emoji on the card (Figma draws them with Twemoji pictures).",
+  "items": [
+    { "id": "help",      "group": "Help",    "icon": "🙋", "label": "I need help",                  "text": "I need assistance." },
+    { "id": "entrance",  "group": "Help",    "icon": "♿", "label": "Accessible entrance?",          "text": "Where is the accessible entrance?" },
+    { "id": "hello",     "group": "Talking", "icon": "👋", "label": "Hello!",                       "text": "Hello!" },
+    { "id": "wait",      "group": "Talking", "icon": "⏳", "label": "Please wait, I’m typing",      "text": "Please wait, I’m typing." },
+    { "id": "cant-talk", "group": "Talking", "icon": "🤐", "label": "I understand, but can’t talk", "text": "I can’t talk right now, but I understand." },
+    { "id": "type",      "group": "Talking", "icon": "⌨️", "label": "Please type your reply",       "text": "Please type your reply." },
+    { "id": "repeat",    "group": "Talking", "icon": "🔁", "label": "Please repeat",                "text": "Could you repeat that?" },
+    { "id": "quiet",     "group": "Breaks",  "icon": "🔇", "label": "Quiet room",                   "text": "I need a quiet space." },
+    { "id": "break",     "group": "Breaks",  "icon": "☕", "label": "I need a break",               "text": "I need a break." }
+  ]
+}

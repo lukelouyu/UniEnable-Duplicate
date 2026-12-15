@@ -3,7 +3,7 @@ export type Demand = 'LOW' | 'MEDIUM' | 'HIGH';
 export interface Activity {
   id: string; name: string; date: string; startTime: string; endTime: string;
   demand: Demand; importance: number | null; urgency: number | null;
-  commitment: number | null; completed: boolean; priorityScore?: number | null;
+  commitment: number | null; completed: boolean; priorityScore?: number | null; durationMin?: number; sensory?: number; energy?: number;
 }
 export type NewActivity = Omit<Activity, 'id' | 'completed' | 'priorityScore'>;
 export interface Feature { type: string; status: 'YES' | 'NO' | 'UNKNOWN'; }

@@ -21,6 +21,12 @@ export function validateActivity(payload) {
   if (![payload.startTime, payload.endTime].every((s) => typeof s === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s))) return 'Times must be HH:mm';
   if (payload.endTime <= payload.startTime) return 'End time must be after start time';
   if (!demands.has(payload.demand)) return 'Demand must be LOW, MEDIUM or HIGH';
+  const minutes = s => Number(s.slice(0,2))*60 + Number(s.slice(3));
+  if (payload.durationMin !== undefined && (!Number.isInteger(payload.durationMin) || payload.durationMin < 1 ||
+      payload.durationMin > minutes(payload.endTime)-minutes(payload.startTime))) return 'Duration must fit the available window';
+  for (const key of ['energy','sensory']) {
+    if (payload[key] !== undefined && (!Number.isInteger(payload[key]) || payload[key]<1 || payload[key]>5)) return key+' must be 1–5';
+  }
   for (const key of ['importance', 'urgency', 'commitment']) {
     const n = payload[key];
     if (n != null && (!Number.isInteger(n) || n < 1 || n > 5)) return `${key} must be 1–5 or null`;

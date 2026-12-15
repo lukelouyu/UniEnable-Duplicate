@@ -6,6 +6,7 @@ import { previewActivities, previewFacilities, previewPhrases } from './src/fall
 import { AppHeader, PrimaryButton } from './src/components/UI';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { MapScreen } from './src/screens/MapScreen';
+import { FocusProvider } from './src/FocusTimer';
 import { PlanScreen } from './src/screens/PlanScreen';
 import { CommunicateScreen } from './src/screens/CommunicateScreen';
 import { SensorsScreen } from './src/screens/SensorsScreen';
@@ -89,7 +90,7 @@ function AppBody() {
 
   return <SafeAreaView style={S.screen} edges={['top','bottom']}>
     <StatusBar barStyle="dark-content"/><AppHeader/>
-    <View role="main" style={{ flex:1 }}>
+    <FocusProvider><View role="main" style={{ flex:1 }}>
       <ScrollView key={tab} contentContainerStyle={S.scroll} keyboardShouldPersistTaps="handled">
         {loading && <Text accessibilityLiveRegion="polite" style={S.muted}>Loading data from the local server…</Text>}
         {!loading && !online && <View style={S.banner}>
@@ -102,7 +103,7 @@ function AppBody() {
         {tab==='communicate' && <CommunicateScreen phrases={phrases}/>}
         {tab==='sensors' && <SensorsScreen summaries={summaries} readings={readings} online={online} onSend={onSend} onRefresh={refresh}/>}
       </ScrollView>
-    </View>
+    </View></FocusProvider>
     <View accessibilityRole="tablist" accessibilityLabel="Application screens" style={{flexDirection:'row',backgroundColor:C.paper,borderTopColor:C.border,borderTopWidth:1,paddingHorizontal:8,paddingTop:6,paddingBottom:7}}>
       {tabs.map((item)=><Pressable key={item.id} accessibilityRole="tab" accessibilityState={{selected:tab===item.id}} accessibilityLabel={item.label}
         onPress={()=>setTab(item.id)} style={({pressed})=>({flex:1,alignItems:'center',justifyContent:'center',minHeight:58,borderRadius:10,backgroundColor:tab===item.id?C.primaryLight:'transparent',opacity:pressed?0.55:1})}>

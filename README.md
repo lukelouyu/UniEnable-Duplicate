@@ -4,6 +4,14 @@
 
 This GitHub-ready monorepo is an original TypeScript/JavaScript starter built with the user's Java UniEnable CLI repositories and the NUS Enablers programme proposal as **behavioural references**. It does **not** copy the Java sources or claim that any campus facility, ramp, lift, or route has been surveyed.
 
+> **New to the project or to React Native?** Start with [docs/TEAMMATE_GUIDE.md](docs/TEAMMATE_GUIDE.md): setup, React Native basics, AI helpers, Git, and connecting to the API.
+
+> **What to build next?** The MVP build order and the screen-by-screen workflow are in [docs/WORKFLOW.md](docs/WORKFLOW.md).
+
+> **Building the UI?** Colours, fonts, icons, logo and screen pictures from Figma are in [design/resources/](design/resources/README.md).
+
+> **Working on "Plan my day"?** How the task optimisation algorithm works, and how to change it safely with tests: [docs/PLANNER_ALGORITHM.md](docs/PLANNER_ALGORITHM.md).
+
 ## What you get
 
 - **Mobile:** React Native + Expo SDK 58 + TypeScript. Five navigable, Figma-ready sample screens: Home, Map/Facilities, Plan/Activities, Communication cards, Sensor data lab.
