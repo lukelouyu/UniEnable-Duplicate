@@ -7,6 +7,7 @@ import {
 } from 'react-native';
 import { todaySections } from '../activityOrder';
 import { describeActivity } from '../activityText';
+import { ApiRequestError } from '../apiErrors';
 import { TaskCard } from '../components/TaskCard';
 import { Chip, InlineError, PrimaryButton } from '../components/UI';
 import { rangeFor, toIsoDate, type DateRangeId } from '../dates';
@@ -37,7 +38,7 @@ const RANGES: readonly RangeDefinition[] = [
 /** What the screen knows about its tasks right now. */
 type LoadState =
   | { status: 'loading' }
-  | { status: 'error' }
+  | { status: 'error'; message: string }
   | { status: 'ready'; items: Activity[] };
 
 /** Props of TodayScreen. */
@@ -46,6 +47,17 @@ export interface TodayScreenProps {
   today?: string;
   /** What pressing a task does. Without it, cards can't be pressed (task details come in M8). */
   onOpenTask?: (task: Activity) => void;
+}
+
+/**
+ * Plain words for a failed load. api.ts errors add what happened (offline, too slow, too many
+ * requests, phone not identified); anything else gets the general advice.
+ * @param error - What list() rejected with.
+ * @returns The sentence.
+ */
+function loadErrorMessage(error: unknown): string {
+  const base = 'Couldn’t load your tasks.';
+  return error instanceof ApiRequestError ? `${base} ${error.message}` : `${base} Check your connection, then try again.`;
 }
 
 /**
@@ -68,7 +80,9 @@ function useActivities(from: string, to: string): { state: LoadState; retry: () 
     latest.current = key;
     activities.list({ from, to, order: 'priority' }).then(
       (items) => { if (latest.current === key) setAnswer({ key, state: { status: 'ready', items } }); },
-      () => { if (latest.current === key) setAnswer({ key, state: { status: 'error' } }); },
+      (error: unknown) => {
+        if (latest.current === key) setAnswer({ key, state: { status: 'error', message: loadErrorMessage(error) } });
+      },
     );
   }, [activities, from, to, key]);
 
@@ -114,9 +128,13 @@ export function TodayScreen({ today: givenToday, onOpenTask }: TodayScreenProps 
 
       {state.status === 'error' && (
         <View style={{ gap: 12 }}>
-          <InlineError>Couldn&apos;t load your tasks. Check your connection, then try again.</InlineError>
+          <InlineError>{state.message}</InlineError>
           <PrimaryButton title="Try again" variant="outline" onPress={retry} />
         </View>
+      )}
+
+      {state.status === 'ready' && (
+        <PrimaryButton title="Refresh" variant="quiet" onPress={retry} />
       )}
 
       {state.status === 'ready' && state.items.length === 0 && <Text style={S.body}>{range.empty}</Text>}

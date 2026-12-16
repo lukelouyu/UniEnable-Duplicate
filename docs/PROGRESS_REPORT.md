@@ -14,7 +14,8 @@ A live log, updated after every step. The formal record (evidence, decisions, ap
 | M1d Today | ✅ VERIFIED, waiting for approval |
 | M2 Talk grid · M3a Show Phrase · M3b Speech and Flip · M5 Chat | ✅ VERIFIED (mocks/local), branch `milestone-m2-talk`, uncommitted |
 | M4 Phrase API | ✅ VERIFIED live (16 Dec 2026, Luke's OK), uncommitted |
-| M6 onwards | ⏸ NOT STARTED (needs the device-ID switch approval; M1c BLOCKED) |
+| M6 Today live (guest mode) | ✅ VERIFIED guest mode, branch `milestone-m6-today-live`, uncommitted. Signed-in mode deferred (D-C exception extended) |
+| M7 onwards | ⏸ NOT STARTED |
 
 ---
 
@@ -132,7 +133,13 @@ Sources (online):
   - **Browser check (web export):** nine cards in three groups, each ≥ 180 px; card → big sentence; Flip → rotated 180°; Speak → the browser's speech engine received "I need assistance." with no error; Open chat → Send → "Me: Where is the nearest lift?" shown; no browser storage, no console errors.
   - **Not verified:** real audio on a phone or speakers (no audio here); TalkBack/VoiceOver; landscape. One browser screenshot of the chat looked stale, so the chat check relies on the page's own element positions and colours.
   - Mistake on the way: two M2 files were first written into `startingkit/design/src/` by a wrong working folder; moved to `apps/mobile/src/` and the stray folders removed.
-- [ ] M6 onwards: stop here. M6 needs the `deviceId.ts` → `DeviceIdentityService` switch (AGENTS.md protects `deviceId.ts`) and, by the roadmap, verified account scope (M1c is BLOCKED).
+- [x] **M6, guest mode** (16 Dec 2026). Luke's decisions: (1) extend the D-C exception to M6, guest reads only, signed-in reads tested when M1c is unblocked (an exception, not verified); (2) **approved switching the app from `deviceId.ts` to the fail-closed `DeviceIdentityService`**; (3) allowed live reads and fake writes under made-up IDs only. `npm run check` exit 0, Jest **475/475**.
+  - `appDeviceIdentity.ts` (AsyncStorage adapter, same key `unienabler.deviceId`); `api.ts` default client uses it. `deviceId.ts` unchanged but unused. Storage failure or a corrupt value → no task request is sent (T-DEV-04); old IDs are kept (T-DEV-02).
+  - `remoteActivityService.ts`: `list()` via `GET /api/activities`; create/complete/update/delete say "isn't ready yet" until M7–M9. `createAppServices(client = api)`; demo tasks now only in tests.
+  - Today: Refresh button; errors add api.ts's plain words (offline, 429, phone not identified).
+  - **Live check** (fresh made-up IDs `m6-check-a-…`, `m6-check-b-…`): both empty at start; no header → 400; one fake task each → each ID saw only its own; B deleting A's task → 404; both deleted, 0 left. CORS `*`. Browser: Today sent the scoped read with the header and showed "Nothing planned for today."
+  - Not verified: signed-in mode (M1c BLOCKED); a native phone (AsyncStorage on device); Render's deployed commit.
+- [ ] M7 onwards: not started. M6 needs the `deviceId.ts` → `DeviceIdentityService` switch (AGENTS.md protects `deviceId.ts`) and, by the roadmap, verified account scope (M1c is BLOCKED).
 
 
 ## M1b: Today dashboard with mock activities (🔄 in progress)

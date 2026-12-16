@@ -2,6 +2,7 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { API_MESSAGES, ApiError } from '../../src/apiErrors';
 import { createAppServices } from '../../src/services/appServices';
+import { fakeApiClient } from '../mocks/fakeApiClient';
 import { createMockAuthService } from '../../src/services/mockAuthService';
 import { ServiceNotReadyError } from '../../src/services/notReady';
 
@@ -76,10 +77,11 @@ describe('mock sign-in service', () => {
     await expect(after.signIn(NEW)).rejects.toBeInstanceOf(ApiError);
   });
 
-  it('T-MAUTH-08 app services: mock sign-in and demo tasks; the rest are honest not-ready stand-ins', async () => {
-    const s = createAppServices('2026-12-16', { phrases: async () => ({ items: [] }) });
+  it('T-MAUTH-08 app services: mock sign-in, API tasks and phrases; the rest are honest not-ready stand-ins', async () => {
+    const s = createAppServices(fakeApiClient());
     expect(s.auth.getState().status).toBe('initialising');
-    expect((await s.activities.list()).length).toBeGreaterThan(0); // demo tasks (M1d)
+    expect(await s.activities.list()).toEqual([]); // from the (fake) API since M6
+    await expect(s.activities.create({} as never)).rejects.toBeInstanceOf(ServiceNotReadyError); // M7
     expect(await s.phrases.list()).toEqual([]); // from the (fake) API since M4
     expect(s.speech.getStatus()).toBe('idle');
     expect(s.chat.list()).toEqual([]);

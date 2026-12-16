@@ -17,7 +17,6 @@ import { RegisterScreen } from './src/screens/RegisterScreen';
 import { TodayScreen } from './src/screens/TodayScreen';
 import { TalkFlow } from './src/screens/TalkFlow';
 import type { Phrase } from './src/types';
-import { toIsoDate } from './src/dates';
 import { createAppServices } from './src/services/appServices';
 import { ServiceProvider, type Services, useServices } from './src/services/ServiceContext';
 import { C, S } from './src/theme';
@@ -45,7 +44,7 @@ export interface AppProps {
  */
 export function AppRoot({ services }: AppProps): React.JSX.Element {
   const [fontsLoaded, fontError] = useFonts({ AtkinsonHyperlegible_400Regular, AtkinsonHyperlegible_700Bold });
-  const [appServices] = useState(() => services ?? createAppServices(toIsoDate()));
+  const [appServices] = useState(() => services ?? createAppServices());
 
   if (!fontsLoaded && !fontError) {
     return (

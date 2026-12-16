@@ -10,7 +10,7 @@
 // - Every answer is checked against types.ts at runtime (apiValidation.ts).
 // - Nothing is retried automatically. Adding, changing, deleting and adopting a plan are not
 //   safe to send twice; the caller decides what to do (see the error's `kind`).
-import { getDeviceId } from './deviceId';
+import { appDeviceIdentity } from './services/appDeviceIdentity';
 import { normalizeApiBaseUrl, resolveApiBaseUrl } from './apiConfig';
 import {
   API_MESSAGES,
@@ -280,5 +280,8 @@ export function createApiClient(options: ApiClientOptions) {
 /** An API client: what createApiClient gives back. */
 export type ApiClient = ReturnType<typeof createApiClient>;
 
-/** The app's API client: Luke's API (or EXPO_PUBLIC_API_URL), with this phone's device ID from deviceId.ts. */
-export const api: ApiClient = createApiClient({ baseUrl: API_BASE, getDeviceId });
+/**
+ * The app's API client: Luke's API (or EXPO_PUBLIC_API_URL), with this phone's device ID from the
+ * fail-closed DeviceIdentityService (M6; same storage key as the old deviceId.ts).
+ */
+export const api: ApiClient = createApiClient({ baseUrl: API_BASE, getDeviceId: () => appDeviceIdentity.getDeviceId() });

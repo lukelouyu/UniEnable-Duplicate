@@ -3,6 +3,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { addDays } from '../../src/dates';
 import { createAppServices } from '../../src/services/appServices';
+import { fakeApiClient } from '../mocks/fakeApiClient';
 import {
   createMockActivityService, demoActivities, priorityScoreOf,
 } from '../../src/services/mockActivityService';
@@ -63,10 +64,11 @@ describe('mock activity service', () => {
 });
 
 describe('demo services', () => {
-  const services = createAppServices(TODAY, { phrases: async () => ({ items: [] }) });
+  const services = createAppServices(fakeApiClient());
 
-  it('T-MOCK-06 activities serve the demo tasks', async () => {
-    expect(await services.activities.list({ from: TODAY, to: TODAY })).toHaveLength(6);
+  it('T-MOCK-06 the demo tasks: 6 for today (used by tests since M6; the app reads the API)', async () => {
+    expect(await createMockActivityService(demoActivities(TODAY)).list({ from: TODAY, to: TODAY })).toHaveLength(6);
+    expect(await services.activities.list()).toEqual([]); // app services: from the (fake) API
   });
 
   it('T-MOCK-07 services not built yet fail loudly and say so', async () => {
