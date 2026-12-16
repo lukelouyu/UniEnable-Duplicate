@@ -12,8 +12,9 @@
     "dev": "npm run web --workspace @unienable-duplicate/mobile",
     "dev:mobile": "npm run start --workspace @unienable-duplicate/mobile",
     "web": "npm run web --workspace @unienable-duplicate/mobile",
-    "test": "npm run test:plan --workspace @unienable-duplicate/mobile",
+    "test": "npm run test --workspace @unienable-duplicate/mobile",
     "typecheck": "npm run typecheck --workspace @unienable-duplicate/mobile",
-    "check": "npm run test && npm run typecheck"
+    "check": "npm run test && npm run typecheck && npm run lint",
+    "lint": "npm run lint --workspace @unienable-duplicate/mobile"
   }
 }

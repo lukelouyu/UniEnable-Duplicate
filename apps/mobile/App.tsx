@@ -1,48 +1,114 @@
-// ─────────────────────────────────────────────────────────────
-// STARTER App.tsx: loads the font and switches between Today and Talk
-// with two plain buttons.
-// 👉 In M1 you replace this whole file with the real tab bar:
-//    startingkit/M1_FIRST_STEP.md, section 9.2.
-// ─────────────────────────────────────────────────────────────
-import React, { useState } from 'react';
-import { Pressable, StatusBar, Text, View } from 'react-native';
+// The app frame: loads the Figma font, keeps content inside the safe area (away from notches and
+// the home indicator), and switches between the Today and Talk tabs. The app opens on Today.
+// Based on startingkit/M1_FIRST_STEP.md section 9.2.
+// Auth addendum: services come from a ServiceProvider, the app starts as a guest, a header
+// "Account" button opens the Account screen, and the screen guard can never block Today or Talk.
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, StatusBar, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { useFonts, AtkinsonHyperlegible_400Regular, AtkinsonHyperlegible_700Bold } from '@expo-google-fonts/atkinson-hyperlegible';
+import { canOpenScreen, type ScreenId } from './src/auth/screenAccess';
+import { useAuthState } from './src/auth/useAuthState';
+import { AppHeader } from './src/components/AppHeader';
+import { TabBar, type TabId } from './src/components/TabBar';
+import { AccountScreen } from './src/screens/AccountScreen';
+import { LoginScreen } from './src/screens/LoginScreen';
+import { RegisterScreen } from './src/screens/RegisterScreen';
 import { TodayScreen } from './src/screens/TodayScreen';
 import { TalkScreen } from './src/screens/TalkScreen';
+import { toIsoDate } from './src/dates';
+import { createAppServices } from './src/services/appServices';
+import { ServiceProvider, type Services, useServices } from './src/services/ServiceContext';
 import { C, S } from './src/theme';
 
-type Tab = 'today' | 'talk';
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'today', label: 'Today' },
-  { id: 'talk', label: 'Talk' }
-];
+/**
+ * The app as Expo starts it: with its own services.
+ * @returns The app.
+ */
+export default function App(): React.JSX.Element {
+  return <AppRoot />;
+}
 
-export default function App() {
-  const [tab, setTab] = useState<Tab>('today');
-  const [fontsLoaded] = useFonts({ AtkinsonHyperlegible_400Regular, AtkinsonHyperlegible_700Bold });
-  if (!fontsLoaded) return null;
+/** Props of AppRoot. */
+export interface AppProps {
+  /** The services to use. Tests pass fakes; the real app makes its own once. */
+  services?: Services;
+}
+
+/**
+ * The root of the app, with services that tests can replace.
+ * - While the font loads: a plain screen with a busy spinner (no text, since the font isn't ready).
+ * - If the font fails to load: the app still opens, with the phone's own font, so the student is
+ *   never left with a blank screen.
+ * @returns The app.
+ */
+export function AppRoot({ services }: AppProps): React.JSX.Element {
+  const [fontsLoaded, fontError] = useFonts({ AtkinsonHyperlegible_400Regular, AtkinsonHyperlegible_700Bold });
+  const [appServices] = useState(() => services ?? createAppServices(toIsoDate()));
+
+  if (!fontsLoaded && !fontError) {
+    return (
+      <View
+        style={[S.screen, { alignItems: 'center', justifyContent: 'center' }]}
+        accessibilityLabel="Loading UniEnable"
+        accessibilityState={{ busy: true }}
+      >
+        <ActivityIndicator color={C.primary} size="large" />
+      </View>
+    );
+  }
 
   return (
-    <SafeAreaProvider>
-      <SafeAreaView style={[S.flex, { backgroundColor: C.background }]}>
-        <StatusBar barStyle="dark-content" />
-        <View style={S.flex}>{tab === 'today' ? <TodayScreen /> : <TalkScreen />}</View>
-        <View style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: C.border, backgroundColor: C.paper }}>
-          {TABS.map((t) => (
-            <Pressable
-              key={t.id}
-              onPress={() => setTab(t.id)}
-              accessibilityRole="tab"
-              accessibilityLabel={t.label}
-              accessibilityState={{ selected: tab === t.id }}
-              style={{ flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center' }}
-            >
-              <Text style={[S.body, { color: tab === t.id ? C.primary : C.muted }]}>{t.label}</Text>
-            </Pressable>
-          ))}
-        </View>
-      </SafeAreaView>
-    </SafeAreaProvider>
+    <ServiceProvider services={appServices}>
+      <SafeAreaProvider>
+        <SafeAreaView style={S.screen} edges={['top', 'bottom', 'left', 'right']}>
+          <StatusBar barStyle="dark-content" />
+          <AppFrame />
+        </SafeAreaView>
+      </SafeAreaProvider>
+    </ServiceProvider>
+  );
+}
+
+/**
+ * The tabs, header and Account screen. Restores the sign-in state once at start; whatever the
+ * result (guest, signed in or a startup error), Today and Talk stay open.
+ * @returns The frame.
+ */
+function AppFrame(): React.JSX.Element {
+  const { auth } = useServices();
+  const authState = useAuthState();
+  const [tab, setTab] = useState<TabId>('today');
+  /** An account screen shown over the tabs, or null for the tab itself. */
+  const [overlay, setOverlay] = useState<Exclude<ScreenId, TabId> | null>(null);
+  /** The email typed so far, kept between Sign in and Create an account (WCAG 3.3.7). */
+  const [email, setEmail] = useState('');
+
+  useEffect(() => { void auth.restore(); }, [auth]); // never rejects (AuthService contract)
+
+  const shown = overlay && canOpenScreen(overlay, authState) ? overlay : null;
+  const chooseTab = (next: TabId) => { setOverlay(null); setTab(next); };
+  const goTo = (screen: Exclude<ScreenId, TabId>, typed = email) => { setEmail(typed); setOverlay(screen); };
+
+  return (
+    <>
+      {!shown && <AppHeader onAccount={() => setOverlay('account')} />}
+      <View style={S.flex}>
+        {shown === 'account' && (
+          <AccountScreen onBack={() => setOverlay(null)} onSignIn={() => goTo('login')} onRegister={() => goTo('register')} />
+        )}
+        {shown === 'login' && (
+          <LoginScreen initialEmail={email} onDone={() => goTo('account', '')}
+            onRegister={(typed) => goTo('register', typed)} onBack={() => setOverlay('account')} />
+        )}
+        {shown === 'register' && (
+          <RegisterScreen initialEmail={email} onDone={() => goTo('account', '')}
+            onSignIn={(typed) => goTo('login', typed)} onBack={() => setOverlay('account')} />
+        )}
+        {!shown && tab === 'today' && <TodayScreen />}
+        {!shown && tab === 'talk' && <TalkScreen />}
+      </View>
+      <TabBar current={shown ? null : tab} onChange={chooseTab} />
+    </>
   );
 }
