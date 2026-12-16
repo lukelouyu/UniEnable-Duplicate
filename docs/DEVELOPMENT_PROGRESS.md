@@ -1,0 +1,184 @@
+# UniEnable 2.0: development progress
+
+Roadmap: `UniEnable_2.0_Claude_Master_Prompt_Backend_Aligned.md` (kept outside the repo). One sub-milestone at a time; each needs Luke's explicit approval before the next starts.
+
+| Milestone | Status | Approval | Branch |
+|---|---|---|---|
+| M0: Engineering foundation | **APPROVED** | Luke, 16 Dec 2026 ("Approve, start M1a") | `milestone-m0-foundation` (uncommitted) |
+| M1a: App shell and accessible TabBar | **APPROVED** | Luke, 16 Dec 2026 ("Approve, start M1b") | same branch (uncommitted) |
+| M1b: Today dashboard with mock activities | IN PROGRESS | — | same branch (M0, M1a not yet committed) |
+| M2 … M14 | NOT STARTED | — | — |
+
+Status words: NOT STARTED · IN PROGRESS · BLOCKED · VERIFIED (all checks passed with evidence) · APPROVED (VERIFIED + Luke's approval; Claude can't approve its own work).
+
+---
+
+## M0: Engineering foundation (16 Dec 2026)
+
+**Objective:** a reliable development and verification environment, without building any interface.
+
+Requirements, acceptance criteria and test design: [M0_REQUIREMENTS_AND_TESTS.md](M0_REQUIREMENTS_AND_TESTS.md). Architecture: [ARCHITECTURE.md](ARCHITECTURE.md).
+
+### Baseline (before any change, `main` at `31004e2`, clean tree)
+
+| Check | Command | Exit | Result |
+|---|---|---|---|
+| Install | `npm ci` | 0 | 593 packages |
+| Planner tests | `npm test` (then: Node runner only) | 0 | 11 tests: 8 pass, 0 fail, **3 skipped** (quick-add Exercise 1, switched off on purpose with `SKIP = true`: pre-existing) |
+| Typecheck | `npm run typecheck` | 0 | no errors |
+| Lint / Jest | — | — | did not exist |
+
+Runtime: Node 24.14.0, npm 11.9.0, Expo SDK 58.1.3, React 19.3.0, React Native 0.88.2, TypeScript 6.0.3. Matches README (Node 24) and CI (`node-version: '24'`).
+
+### Backend (`unienabler-backend`, read-only)
+
+- Checked-out commit `0f3d0b70b3443897f2064e294556d22b2f366817`, clean tree: **the same commit as the audited archive.**
+- Run on a `git archive` copy in a temp folder, with the repo's own `.venv` (Python 3.13.5, Django 5.2.20, Ninja 1.8.0, pytest 9.2.0, pytest-django 4.14.0), `DATABASE_URL` and `RENDER` unset, so settings use local SQLite. Settings don't load `.env.local`, so Neon was never reachable.
+
+| Check | Command | Exit | Result |
+|---|---|---|---|
+| Migrations | `python manage.py makemigrations --check --dry-run` | 0 | No changes detected |
+| Test suite | `python -m pytest -q -p no:cacheprovider -rs` | 0 | **355 passed**, 0 skipped, 2.10 s |
+| Parity freshness | `node tools/make_parity_cases.mjs <current scheduler.ts>` then compare | 0 | 301 regenerated cases are **identical** (JSON-equal) to the stored `planner_cases.json`; only line endings differ |
+
+**Not verified (no production contact in M0):** the deployed Render commit, URL, applied migrations, Neon connection, CORS preflight and live behaviour. Source-verified ≠ deployed-verified.
+
+### Contract check: §2 of the roadmap vs backend source
+
+Handlers (`core/api.py`), validation/serialisation (`core/activities.py`), planning (`core/plans.py`), middleware and phrase seed migration were read. All routes, status codes, field rules, device-ID regex, PATCH semantics, plan/adopt shapes, 409 messages, 413 limit and 429/Retry-After match §2. Observations (backend NOT changed; for Luke to decide):
+
+| # | Observation | Where | Impact |
+|---|---|---|---|
+| B1 | A non-hashable `demand` (e.g. a list) raises `TypeError` in `payload.get("demand") not in DEMANDS` → generic **500**, not 400 | `core/activities.py` validate_activity | Client sends only typed enum values; M12 handles 500 generically |
+| B2 | `Retry-After` is not in `CORS_EXPOSE_HEADERS`, so web browsers can't read it cross-origin | `config/settings.py` | App uses a bounded 60 s fallback (T-API-35) |
+| B3 | Settings comment says 0 switches each rate limit off; only the overall limit works that way (write limit 0 rejects the first write) | `config/settings.py`, `core/middleware.py` | None for the app; doc/behaviour mismatch |
+| B4 | PATCH reads and checks the body before the device header, so a bad body without a header gives the body error first | `core/api.py` update_activity | Tests use one fault at a time |
+| B5 | Backend README lists errors as 400/404/413/500 only (409 and 429 exist) and still says it replaces `apps/api` | backend `README.md` | Docs only |
+
+### What M0 changed
+
+| File | Change | Why |
+|---|---|---|
+| `apps/mobile/src/api.ts` | Rebuilt around `createApiClient({ baseUrl, getDeviceId, fetch?, timeoutMs? })`; `api` is the default client. Same exports and function names. | Injection seam for tests; header/timeout/error/validation rules in one place |
+| `apps/mobile/src/apiConfig.ts` (new) | Normalise/reject `EXPO_PUBLIC_API_URL` | M0-FR04 |
+| `apps/mobile/src/apiErrors.ts` (new) | Error classes + `kind`, `status`, `retryAfterSeconds`; Retry-After parsing | M0-FR05 |
+| `apps/mobile/src/apiValidation.ts` (new) | Runtime readers for every answer | M0-FR06 |
+| `apps/mobile/src/types.ts` | Separate read (`Activity`), create (`NewActivity`) and patch (`ActivityChanges`) types; `priorityScore` always present; plan request types | §2.2: no planned times in create/edit types |
+| `apps/mobile/src/services/contracts.ts` (new) | 7 service contracts | M0-FR08 |
+| `apps/mobile/src/services/deviceIdentity.ts` (new) | Fail-closed identity service + storage interface (not used by the app yet) | M0-FR07 |
+| `apps/mobile/src/services/ServiceContext.tsx` (new) | `ServiceProvider` / `useServices` (not mounted yet) | M0-FR09 |
+| `apps/mobile/jest.config.js`, `jest.setup.ts` (new) | Jest Expo; only `tests/**`; network blocked; AsyncStorage mock | NFR02, NFR03 |
+| `apps/mobile/eslint.config.js` (new) | Expo config + HTTP-only-in-api.ts rule + Airbnb-style rules for new code | NFR04, NFR05 |
+| `apps/mobile/tests/**` (new) | 8 suites, fixtures, fakes | Test evidence |
+| `apps/mobile/package.json`, root `package.json`, `package-lock.json` | devDependencies; scripts `test` (Node + Jest), `test:jest`, `test:coverage`, `lint`; root `check` = test + typecheck + lint | NFR01, NFR09 (CI runs `npm run check`, so it now lints too) |
+| `apps/mobile/tsconfig.json` | Exclude only `src/**/*.test.ts` (Node-runner files), so Jest tests are typechecked | NFR05 |
+| `docs/*` (new), `README.md`, `apps/mobile/src/README.md`, `apps/mobile/.env.example` | Documentation | §9 |
+
+**Preserved, not touched:** `deviceId.ts`, `scheduler.ts`, `API.md` (protected by AGENTS.md), `App.tsx`, all screens/components, `Planner.tsx`, `FocusTimer.tsx`, `quickAdd*`, `scheduler.test.ts`, CI workflow file, the backend repo.
+
+**Behaviour changes in `api.ts` (not a pure refactor).** No screen calls `api.ts` yet, so none is visible to students:
+1. `phrases()` no longer sends `X-Device-Id` (public route; §2.3).
+2. Answers are validated; a bad 2xx answer now rejects with `ApiResponseError` instead of returning unchecked data (before: non-JSON 2xx was `ApiUnavailableError`).
+3. Errors carry `kind`, `status` and, for 429, `retryAfterSeconds`; timeout and offline are told apart.
+4. A scoped request with no valid device ID rejects with `ApiIdentityError` and sends nothing.
+5. `activities()` also accepts `order`. `Accept: application/json` is sent.
+6. An invalid `EXPO_PUBLIC_API_URL` (e.g. ending in `/api`) now stops the app at start with a message saying how to fix it, instead of building wrong URLs.
+
+New devDependencies (no runtime dependencies added): `jest` ^30.5.2, `jest-expo` ~58.0.16 (SDK-matched), `@react-native/jest-preset` ^0.88.2 (RN-matched), `@jest/globals` ^30.5.2, `@testing-library/react-native` ^14.1.1, `test-renderer` ^1.3.3, `eslint` ^9.39.5, `eslint-config-expo` ~58.0.4 (SDK-matched).
+
+### Lint deviations (documented, not hidden)
+
+- **Airbnb packages not used:** `eslint-config-airbnb` 19 supports ESLint ≤8 and `eslint-config-airbnb-typescript` 18 needs typescript-eslint 7; this stack is ESLint 9 flat config + typescript-eslint 8 + TS 6. Instead, Airbnb-equivalent rules are listed in `eslint.config.js` (quotes, semi, trailing commas, eqeqeq, no-param-reassign, no-nested-ternary, no-plusplus, no-console, no-explicit-any, no-non-null-assertion, ban-ts-comment, self-closing JSX, no index keys, …). Not full Airbnb conformance. Not enforced: `indent` (unreliable with TS), import ordering.
+- Airbnb-style rules apply to code written from M0 on. Older prototype files (`scheduler.ts`, `Planner.tsx`, `FocusTimer.tsx`, starter screens) get Expo's rules + the HTTP rule only, to avoid rewriting Luke's code outside scope.
+- `import/namespace` is off for TS files: TypeScript already checks namespace members, and the rule falsely flagged `Notifications.AndroidImportance` (a real export through `export *`).
+- **ESLint 9 is end-of-life upstream** (npm deprecation notice). Kept because `eslint-plugin-react` and `eslint-plugin-import` (via eslint-config-expo 58) declare support up to ESLint 9 only. Revisit when Expo's config supports ESLint 10.
+
+### M0 checks after the change
+
+| Purpose | Command (repo root unless noted) | Exit | Result |
+|---|---|---|---|
+| Reproducible install | `npm ci` | 0 | from lockfile |
+| Everything CI runs | `CI=true npm run check` | 0 | see the next three rows |
+| · Planner regression (Node runner) | `npm run test:plan` | 0 | 11 tests: **8 pass, 0 fail, 3 skipped (pre-existing)** |
+| · Jest (unit, contract, component) | `npm run test:jest` | 0 | **8 suites, 240 tests, 240 pass, 0 fail, 0 skipped** |
+| · Typecheck (strict, now incl. `tests/`) | `npm run typecheck` | 0 | 0 errors |
+| · Lint | `npm run lint` | 0 | **0 errors, 1 warning** (pre-existing: `FocusTimer.tsx:79` `react-hooks/exhaustive-deps`) |
+| Coverage of new code | `npx jest --coverage` (apps/mobile) | 0 | statements 98.29 %, branches 97.11 %, functions 100 %, lines 99.62 % (Istanbul; not condition coverage). Uncovered: `api.ts:124` bad-path invariant (not reachable through the public functions); `apiValidation.ts` some per-field `return null` branches in plan sub-readers |
+| HTTP boundary rule fires | temporary `src/zz_lint_probe.ts` using `fetch`, `globalThis.fetch`, `XMLHttpRequest`; `npx eslint` | 1 (expected) | 3 errors, one per form; probe file deleted |
+| App still bundles | `npx expo export --platform web --output-dir <temp>` (apps/mobile) | 0 | 229 modules, 427 KB JS bundle. UI unchanged, so no visual checks needed |
+| Dependency audit | `npm audit` | 1 | **25 moderate, 0 high/critical.** Baseline `main` had 6 moderate (expo/css-what/minimatch, shipped deps). The 19 new ones are all in the Jest dev-tool chain (glob/minimatch advisories). `npm audit fix --force` NOT run (forces breaking upgrades) |
+
+Test isolation evidence: `jest.setup.ts` replaces global `fetch` and `XMLHttpRequest` before every test; T-NET-01…04 prove the default `api` client fails without reaching any server.
+
+### Known limitations
+
+- `DeviceIdentityService` exists and is tested, but **the app still uses `deviceId.ts`**, which on storage failure quietly uses a per-session random ID (fail-open). Switching is M6 scope and touches a protected file.
+- No real storage adapter (AsyncStorage / web) for `DeviceIdentityService` yet: M6.
+- `ServiceProvider` is not mounted in `App.tsx`: moved to M1b (see M1a).
+- Test doubles don't repeat all server validation (stated in `tests/mocks/fakeServices.ts`).
+- No live/deployed checks were run. No native (iOS/Android) runs: not needed for M0, nothing on screen changed.
+
+### Decisions needed from Luke
+
+1. **`deviceId.ts` fail-open fallback.** AGENTS.md says only Luke changes it. For M6, approve replacing its use with the fail-closed `DeviceIdentityService` (same storage key, so existing IDs are kept)?
+2. **Default API URL.** The app falls back to the production Render URL when `EXPO_PUBLIC_API_URL` is empty (documented in README/AGENTS.md, so kept). The roadmap prefers an explicit configuration error. Keep the default for teammates, or require `.env.local`?
+3. **`API.md` wording.** It says the device ID is sent "with every request"; after M0 the phrase route doesn't send it (matches the backend README). `API.md` is protected: update it?
+4. **Roadmap vs team guides.** `startingkit/WORKFLOW.md` numbers milestones differently (its M0 = setup, M1 = frame + Today; M9 Undo = "POST it again"), and `TabBar.tsx`, `TaskCard.tsx`, `TodayScreen.tsx`, `TalkScreen.tsx` are STARTER files meant for teammates to build from `M1_FIRST_STEP.md`. Should Claude implement M1a/M1b, or leave them for teammates?
+5. **Legacy `apps/api`** no longer exists (removed in `20430b3`), so there are no legacy API contract tests to run and M14's cleanup is mostly done; `.gitignore` still lists `apps/api/data/`.
+6. Backend observations B1–B5 above: any backend change needs separate authorisation.
+
+### Retrospective note (process, not scope)
+
+RNTL 14 made `render` and `fireEvent` async; tests in later milestones must `await` them. TypeScript 6 no longer loads `@types/*` automatically, so tests import Jest APIs from `@jest/globals`.
+
+**Approval:** Luke approved M0 and asked to start M1a (16 Dec 2026). That also answers decision 4: Claude builds M1a. Decisions 1–3, 5 and 6 are still open.
+
+---
+
+## M1a: App shell and accessible TabBar (16 Dec 2026)
+
+Requirements, acceptance criteria, test design and traceability: [M1A_REQUIREMENTS_AND_TESTS.md](M1A_REQUIREMENTS_AND_TESTS.md).
+
+### What M1a changed
+
+| File | Change |
+|---|---|
+| `App.tsx` | Replaces the starter. Busy loading view while the font loads; **opens with the phone font if the font fails** (the guide's `return null` would leave a blank app forever); safe area on all 4 edges; opens on Today. |
+| `src/components/TabBar.tsx` | Replaces the starter. `tablist` + 2 `tab`s with name and selected state; `aria-selected` for web; filled icon + background + bold word for the open tab; Space key handling (`pressOnSpace`); icons imported one file each. |
+| `src/screens/TodayScreen.tsx`, `TalkScreen.tsx` | Placeholders: a heading and one line. No requests. |
+| `src/theme.ts` | `S.tabBar` / `S.tab`: fixed `height` / `width` → `minHeight` / `minWidth` (same look at normal text size; grows with large text). |
+| `tsconfig.json`, `jest.config.js` | Map the per-icon imports to the package's compiled types / CommonJS copies. |
+| `jest.setup.ts` | Safe-area library mock (its `default` export). |
+| `eslint.config.js` | `App.tsx`, `TabBar.tsx` and both screens added to the strict new-code rules. |
+| `tests/components/TabBar.test.tsx`, `tests/screens/App.test.tsx` | 21 new tests (T-TAB-01…07, T-APP-01…07). |
+| `apps/mobile/src/README.md`, `docs/` | File map, this section, the M1a requirements file, `PROGRESS_REPORT.md`. |
+| `.claude/launch.json` | Local static server for the browser check (127.0.0.1:8093, serves the scratchpad export). Not app code. |
+
+### Problems found and fixed during M1a
+
+1. **Web bundle 6.3 MB.** `import { … } from 'phosphor-react-native'` pulled in every icon (3,288 modules). Per-icon imports, an official export of the package, brought it to **507 KB / 267 modules**. (M0's export was 427 KB with no icons.)
+2. **Web screen readers couldn't hear which tab is open.** react-native-web ignores `accessibilityState.selected`, so `aria-selected` was `null` on both tabs. Added `aria-selected`; the browser now shows `true`/`false`. The native test renderer doesn't keep `aria-selected`, so this is verified in the browser, not in Jest.
+3. **Space didn't press a tab on web.** react-native-web 0.21.4 lets Space press only `button`/`menuitem` roles (`PressResponder.js:250`). Added `pressOnSpace`; Enter is still Pressable's own, so no double press.
+
+### M1a checks
+
+| Check | Command / method | Exit | Result |
+|---|---|---|---|
+| Full gate | `CI=true npm run check` | 0 | Planner 8 pass / 3 old skips; **Jest 10 suites, 260/260**; typecheck 0 errors; lint 0 errors, 1 old warning (`FocusTimer.tsx:79`) |
+| M1a coverage | `jest --coverage` (App, TabBar, screens) | 0 | 100 % statements, functions, lines; 95.45 % branches (the 0.7 opacity while a tab is held down is not covered) |
+| Web build | `npx expo export --platform web` | 0 | 267 modules, 507 KB |
+| 8 sizes | Browser, geometry script, static export | — | All 8 sizes: no horizontal overflow, bar inside view, content above bar, heading visible, tabs 92×68 (≥ 48), no overlap, no clipped text, `aria-selected` Today:true/Talk:false |
+| Zoom | 640×400 (200 % of 1280×800), 320×256 (WCAG reflow) | — | Same checks all pass |
+| Large text | 320×568, every text doubled (heading 30→60 px) | — | Bar grew 82→96 px, tabs 113×82 / 92×82, no clipping or overlap |
+| Keyboard | Real key presses | — | Tab → Today → Talk with amber focus ring; Space → Talk; Shift+Tab, Enter → Today; Space on open tab → no change; no page scroll |
+| Accessibility tree | Browser | — | heading "Today", tablist, tab "Today", tab "Talk" |
+
+### Deviations and limits
+
+- **Arrow keys** don't move between tabs (the full WAI-ARIA tabs pattern). Both tabs are reachable with Tab, and Enter and Space work. Two tabs make this a small cost; it can be added later if wanted.
+- **`ServiceProvider` is not mounted yet.** No real services exist and the placeholders need none. M1b mounts it with the real activity service.
+- **Safe areas are not proven.** Insets are 0 on web and in the Jest mock, so only a phone or simulator run shows the notch/home-indicator padding. **No native (iOS/Android) run was done.**
+- **Large text was simulated in the browser** by doubling font sizes. The phone's own font-scale setting was not tested on a device.
+- Screen reader output (VoiceOver/TalkBack/NVDA) was not listened to. The roles, names and states in the accessibility tree were checked.
+
+**Approval:** Luke approved M1a and asked to start M1b (16 Dec 2026).

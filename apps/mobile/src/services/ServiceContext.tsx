@@ -1,0 +1,50 @@
+// Hands services to screens without screens creating them.
+// The app (from M1a) wraps everything in <ServiceProvider services={...}>; a test wraps a
+// screen in one with fake services. A screen then calls useServices() and never imports
+// api.ts, storage or the planner directly.
+import React, { createContext, useContext } from 'react';
+import type {
+  ActivityService, ChatService, NotificationService, PhraseService, PlanningService, SpeechService,
+} from './contracts';
+
+/** Every service a screen may use. (The device ID is only used inside api.ts, so it isn't here.) */
+export interface Services {
+  activities: ActivityService;
+  phrases: PhraseService;
+  speech: SpeechService;
+  chat: ChatService;
+  notifications: NotificationService;
+  planning: PlanningService;
+}
+
+const ServiceContext = createContext<Services | null>(null);
+
+/** Props of ServiceProvider. */
+export interface ServiceProviderProps {
+  /** The services to hand down. Keep the same object between renders. */
+  services: Services;
+  /** The screens that use them. */
+  children: React.ReactNode;
+}
+
+/**
+ * Makes `services` available to everything inside it through useServices().
+ * @param props - The services and the children.
+ * @returns The children, with the services available.
+ */
+export function ServiceProvider({ services, children }: ServiceProviderProps): React.JSX.Element {
+  return <ServiceContext.Provider value={services}>{children}</ServiceContext.Provider>;
+}
+
+/**
+ * Gets the services from the nearest ServiceProvider.
+ * @returns The services.
+ * @throws Error if there is no ServiceProvider above: a programming mistake.
+ */
+export function useServices(): Services {
+  const services = useContext(ServiceContext);
+  if (!services) {
+    throw new Error('useServices() needs a <ServiceProvider> above it.');
+  }
+  return services;
+}

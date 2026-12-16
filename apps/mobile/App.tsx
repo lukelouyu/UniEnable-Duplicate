@@ -1,47 +1,47 @@
-// ─────────────────────────────────────────────────────────────
-// STARTER App.tsx: loads the font and switches between Today and Talk
-// with two plain buttons.
-// 👉 In M1 you replace this whole file with the real tab bar:
-//    startingkit/M1_FIRST_STEP.md, section 9.2.
-// ─────────────────────────────────────────────────────────────
+// The app frame: loads the Figma font, keeps content inside the safe area (away from notches and
+// the home indicator), and switches between the Today and Talk tabs. The app opens on Today.
+// Based on startingkit/M1_FIRST_STEP.md section 9.2.
 import React, { useState } from 'react';
-import { Pressable, StatusBar, Text, View } from 'react-native';
+import { ActivityIndicator, StatusBar, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { useFonts, AtkinsonHyperlegible_400Regular, AtkinsonHyperlegible_700Bold } from '@expo-google-fonts/atkinson-hyperlegible';
+import { TabBar, type TabId } from './src/components/TabBar';
 import { TodayScreen } from './src/screens/TodayScreen';
 import { TalkScreen } from './src/screens/TalkScreen';
 import { C, S } from './src/theme';
 
-type Tab = 'today' | 'talk';
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'today', label: 'Today' },
-  { id: 'talk', label: 'Talk' }
-];
+/**
+ * The root of the app.
+ * - While the font loads: a plain screen with a busy spinner (no text, since the font isn't ready).
+ * - If the font fails to load: the app still opens, with the phone's own font, so the student is
+ *   never left with a blank screen.
+ * @returns The app.
+ */
+export default function App(): React.JSX.Element {
+  const [fontsLoaded, fontError] = useFonts({ AtkinsonHyperlegible_400Regular, AtkinsonHyperlegible_700Bold });
+  const [tab, setTab] = useState<TabId>('today');
 
-export default function App() {
-  const [tab, setTab] = useState<Tab>('today');
-  const [fontsLoaded] = useFonts({ AtkinsonHyperlegible_400Regular, AtkinsonHyperlegible_700Bold });
-  if (!fontsLoaded) return null;
+  if (!fontsLoaded && !fontError) {
+    return (
+      <View
+        style={[S.screen, { alignItems: 'center', justifyContent: 'center' }]}
+        accessibilityLabel="Loading UniEnable"
+        accessibilityState={{ busy: true }}
+      >
+        <ActivityIndicator color={C.primary} size="large" />
+      </View>
+    );
+  }
 
   return (
     <SafeAreaProvider>
-      <SafeAreaView style={[S.flex, { backgroundColor: C.background }]}>
+      <SafeAreaView style={S.screen} edges={['top', 'bottom', 'left', 'right']}>
         <StatusBar barStyle="dark-content" />
-        <View style={S.flex}>{tab === 'today' ? <TodayScreen /> : <TalkScreen />}</View>
-        <View style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: C.border, backgroundColor: C.paper }}>
-          {TABS.map((t) => (
-            <Pressable
-              key={t.id}
-              onPress={() => setTab(t.id)}
-              accessibilityRole="tab"
-              accessibilityLabel={t.label}
-              accessibilityState={{ selected: tab === t.id }}
-              style={{ flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center' }}
-            >
-              <Text style={[S.body, { color: tab === t.id ? C.primary : C.muted }]}>{t.label}</Text>
-            </Pressable>
-          ))}
+        <View style={S.flex}>
+          {tab === 'today' && <TodayScreen />}
+          {tab === 'talk' && <TalkScreen />}
         </View>
+        <TabBar current={tab} onChange={setTab} />
       </SafeAreaView>
     </SafeAreaProvider>
   );

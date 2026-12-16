@@ -1,12 +1,17 @@
-// ─────────────────────────────────────────────────────────────
-// STARTER FILE: the Today screen (blocks A–F)
-// 👉 Your job: follow startingkit/M1_FIRST_STEP.md, section 8 (Build the Today screen).
-//    Delete everything in this file and paste in the code from the guide.
-// This placeholder only exists so the folder is ready and the app still builds.
-// ─────────────────────────────────────────────────────────────
+// The Today tab: a placeholder until M1b (the "Do next" dashboard with fake tasks).
 import React from 'react';
-import { Text, View } from 'react-native';
+import { ScrollView, Text } from 'react-native';
+import { S } from '../theme';
 
-export function TodayScreen() {
-  return <View><Text>TODO: Today screen</Text></View>;
+/**
+ * Placeholder for the Today tab. Makes no requests.
+ * @returns A heading and a short note.
+ */
+export function TodayScreen(): React.JSX.Element {
+  return (
+    <ScrollView contentContainerStyle={S.scroll}>
+      <Text accessibilityRole="header" style={S.h1}>Today</Text>
+      <Text style={S.body}>Your tasks for today will be shown here.</Text>
+    </ScrollView>
+  );
 }

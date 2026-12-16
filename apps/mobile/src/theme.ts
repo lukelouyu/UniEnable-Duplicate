@@ -92,9 +92,9 @@ export const S = StyleSheet.create({
   chipSelected: { borderColor: C.primary, backgroundColor: C.primaryLight },
   chipText: { fontFamily: F.bold, fontSize: 17, color: C.primary },
 
-  // Bottom tab bar
-  tabBar: { height: SIZE.tabBarHeight, backgroundColor: C.paper, flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', paddingHorizontal: 4 },
-  tab: { width: 92, height: 68, borderRadius: 17, alignItems: 'center', justifyContent: 'center', gap: 4 },
+  // Bottom tab bar. min sizes, not fixed ones, so the bar grows with the largest text instead of cutting it off.
+  tabBar: { minHeight: SIZE.tabBarHeight, backgroundColor: C.paper, flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', paddingHorizontal: 4, paddingVertical: 7 },
+  tab: { minWidth: 92, minHeight: 68, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 17, alignItems: 'center', justifyContent: 'center', gap: 4 },
   tabSelected: { backgroundColor: C.primaryLight },
   tabText: { fontFamily: F.bold, fontSize: 16, color: C.ink },
   tabTextSelected: { color: C.primary },

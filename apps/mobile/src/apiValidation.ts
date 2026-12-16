@@ -1,0 +1,250 @@
+// Checks that what the API sent back really has the shape in types.ts.
+// TypeScript types don't check anything at runtime, so api.ts runs every answer through these.
+//
+// Each reader takes `unknown` JSON and gives back a NEW, clean object, or null if the JSON
+// doesn't match. Unknown extra fields are dropped. Only api.ts uses this file.
+//
+// One deliberate leniency: the API leaves an empty optional field out (durationMin, energy,
+// sensory, plannedStart/plannedEnd). If one arrives as null instead, it is treated as left out.
+import type {
+  Activity, Demand, Phrase, Plan, PlanItem, PlanMissed, PlanRound,
+} from './types';
+
+type JsonObject = Record<string, unknown>;
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const DEMANDS: readonly Demand[] = ['LOW', 'MEDIUM', 'HIGH'];
+
+/**
+ * @param value - Any JSON value.
+ * @returns True for a plain JSON object (not null, not an array).
+ */
+export function isJsonObject(value: unknown): value is JsonObject {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+const isString = (v: unknown): v is string => typeof v === 'string';
+const isNonEmptyString = (v: unknown): v is string => isString(v) && v.length > 0;
+const isTime = (v: unknown): v is string => isString(v) && TIME.test(v);
+const isDate = (v: unknown): v is string => isString(v) && DATE.test(v);
+const isInteger = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);
+const isRating = (v: unknown): v is number => isInteger(v) && v >= 1 && v <= 5;
+const isFiniteNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isDemand = (v: unknown): v is Demand => DEMANDS.some((d) => d === v);
+
+/**
+ * Reads an optional field that the API leaves out when empty.
+ * @returns `{ ok: true, value }` (value undefined when left out or null), or `{ ok: false }` when it has the wrong type.
+ */
+function optional<T>(obj: JsonObject, key: string, check: (v: unknown) => v is T): { ok: true; value?: T } | { ok: false } {
+  const v = obj[key];
+  if (v === undefined || v === null) {
+    return { ok: true };
+  }
+  return check(v) ? { ok: true, value: v } : { ok: false };
+}
+
+/**
+ * Reads a rating field that must be present: 1–5 or null.
+ * @returns The rating, null, or undefined when it is missing or invalid.
+ */
+function requiredRating(obj: JsonObject, key: string): number | null | undefined {
+  if (!(key in obj)) {
+    return undefined;
+  }
+  const v = obj[key];
+  if (v === null) {
+    return null;
+  }
+  return isRating(v) ? v : undefined;
+}
+
+/**
+ * Reads one task as the API sends it.
+ * @param value - Any JSON value.
+ * @returns A clean Activity, or null if a required field is missing or any field has the wrong type.
+ */
+export function readActivity(value: unknown): Activity | null {
+  if (!isJsonObject(value)) {
+    return null;
+  }
+  const {
+    id, name, date, startTime, endTime, demand, completed, priorityScore,
+  } = value;
+  if (!isNonEmptyString(id) || !isString(name) || !isDate(date) || !isTime(startTime) || !isTime(endTime)) {
+    return null;
+  }
+  if (!isDemand(demand) || typeof completed !== 'boolean') {
+    return null;
+  }
+  if (!('priorityScore' in value) || (priorityScore !== null && !isFiniteNumber(priorityScore))) {
+    return null;
+  }
+  const importance = requiredRating(value, 'importance');
+  const urgency = requiredRating(value, 'urgency');
+  const commitment = requiredRating(value, 'commitment');
+  if (importance === undefined || urgency === undefined || commitment === undefined) {
+    return null;
+  }
+  const durationMin = optional(value, 'durationMin', (v): v is number => isInteger(v) && v >= 1);
+  const energy = optional(value, 'energy', isRating);
+  const sensory = optional(value, 'sensory', isRating);
+  const plannedStart = optional(value, 'plannedStart', isTime);
+  const plannedEnd = optional(value, 'plannedEnd', isTime);
+  if (!durationMin.ok || !energy.ok || !sensory.ok || !plannedStart.ok || !plannedEnd.ok) {
+    return null;
+  }
+  if ((plannedStart.value === undefined) !== (plannedEnd.value === undefined)) {
+    return null; // planned times always come as a pair
+  }
+
+  const activity: Activity = {
+    id,
+    name,
+    date,
+    startTime,
+    endTime,
+    demand,
+    importance,
+    urgency,
+    commitment,
+    completed,
+    priorityScore,
+  };
+  if (durationMin.value !== undefined) activity.durationMin = durationMin.value;
+  if (energy.value !== undefined) activity.energy = energy.value;
+  if (sensory.value !== undefined) activity.sensory = sensory.value;
+  if (plannedStart.value !== undefined && plannedEnd.value !== undefined) {
+    activity.plannedStart = plannedStart.value;
+    activity.plannedEnd = plannedEnd.value;
+  }
+  return activity;
+}
+
+/**
+ * Reads one phrase card.
+ * @param value - Any JSON value.
+ * @returns A clean Phrase, or null if a field is missing or not a string (id must not be empty).
+ */
+export function readPhrase(value: unknown): Phrase | null {
+  if (!isJsonObject(value)) {
+    return null;
+  }
+  const {
+    id, group, icon, label, text,
+  } = value;
+  if (!isNonEmptyString(id) || !isString(group) || !isString(icon) || !isString(label) || !isString(text)) {
+    return null;
+  }
+  return {
+    id, group, icon, label, text,
+  };
+}
+
+/**
+ * Reads every entry of a list with the same reader. Order is kept. An empty list is valid.
+ * @param value - Any JSON value.
+ * @param read - The reader for one entry.
+ * @returns The clean list, or null if value isn't an array or any entry is invalid.
+ */
+export function readList<T>(value: unknown, read: (entry: unknown) => T | null): T[] | null {
+  if (!Array.isArray(value)) {
+    return null;
+  }
+  const result: T[] = [];
+  for (const entry of value) {
+    const item = read(entry);
+    if (item === null) {
+      return null;
+    }
+    result.push(item);
+  }
+  return result;
+}
+
+/**
+ * Reads `{ "items": [...] }`, the wrapper of every list answer.
+ * @param body - The parsed response body.
+ * @param read - The reader for one item.
+ * @returns The items, or null if the wrapper or any item is invalid.
+ */
+export function readItems<T>(body: unknown, read: (entry: unknown) => T | null): T[] | null {
+  return isJsonObject(body) ? readList(body.items, read) : null;
+}
+
+/**
+ * Reads `{ "item": {...} }`, the answer of creating or changing a task.
+ * @param body - The parsed response body.
+ * @returns The task, or null if invalid.
+ */
+export function readItem(body: unknown): Activity | null {
+  return isJsonObject(body) ? readActivity(body.item) : null;
+}
+
+/**
+ * Reads `{ "deleted": true }`, the answer of deleting a task.
+ * @param body - The parsed response body.
+ * @returns True only for exactly `deleted: true`.
+ */
+export function readDeleted(body: unknown): boolean {
+  return isJsonObject(body) && body.deleted === true;
+}
+
+function readPlanItem(value: unknown): PlanItem | null {
+  if (!isJsonObject(value)) return null;
+  const {
+    id, name, start, end, reason,
+  } = value;
+  if (!isNonEmptyString(id) || !isString(name) || !isTime(start) || !isTime(end) || !isString(reason)) return null;
+  return {
+    id, name, start, end, reason,
+  };
+}
+
+function readPlanMissed(value: unknown): PlanMissed | null {
+  if (!isJsonObject(value)) return null;
+  const { id, name, reason } = value;
+  if (!isNonEmptyString(id) || !isString(name) || !isString(reason)) return null;
+  return { id, name, reason };
+}
+
+function readPlanRound(value: unknown): PlanRound | null {
+  if (!isJsonObject(value)) return null;
+  const {
+    id, name, start, minutes, breakMinutes,
+  } = value;
+  if (!isNonEmptyString(id) || !isString(name) || !isTime(start) || !isInteger(minutes) || !isInteger(breakMinutes)) return null;
+  return {
+    id, name, start, minutes, breakMinutes,
+  };
+}
+
+/**
+ * Reads the answer of POST /api/plan. It is NOT wrapped in `{ items }`.
+ * @param body - The parsed response body.
+ * @returns A clean Plan, or null if any field is missing or has the wrong type.
+ */
+export function readPlan(body: unknown): Plan | null {
+  if (!isJsonObject(body)) {
+    return null;
+  }
+  const {
+    date, energyBudget, energy, overBudget, sensoryClose,
+  } = body;
+  if (!isDate(date) || !isInteger(energyBudget) || !isFiniteNumber(energy)) {
+    return null;
+  }
+  if (typeof overBudget !== 'boolean' || typeof sensoryClose !== 'boolean') {
+    return null;
+  }
+  const items = readList(body.items, readPlanItem);
+  const missed = readList(body.missed, readPlanMissed);
+  const rounds = readList(body.rounds, readPlanRound);
+  if (!items || !missed || !rounds) {
+    return null;
+  }
+  return {
+    date, energyBudget, energy, overBudget, sensoryClose, items, missed, rounds,
+  };
+}

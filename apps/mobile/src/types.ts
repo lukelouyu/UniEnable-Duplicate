@@ -1,41 +1,107 @@
 // The shapes of the data that comes from the API.
 // Field names must match API.md exactly.
+//
+// There are three different shapes for a task, on purpose:
+// - Activity:        what the API SENDS BACK (read). Some fields are left out when empty.
+// - NewActivity:     what the app SENDS to add a task (create).
+// - ActivityChanges: what the app SENDS to change a task (patch).
+// The API sets id, completed (on create), priorityScore, plannedStart and plannedEnd itself,
+// so they are not in NewActivity or ActivityChanges.
 
+/** How demanding a task is. Not the same as Must / Should / Nice. */
 export type Demand = 'LOW' | 'MEDIUM' | 'HIGH';
 
-// A task. The API calls tasks "activities".
+/** The orders GET /api/activities supports. `chronological` is the API's default. */
+export type ActivityOrder = 'chronological' | 'priority' | 'demand';
+
+/** A task as the API sends it back. The API calls tasks "activities". */
 export interface Activity {
+  /** UUID set by the API. */
   id: string;
+  /** 1–120 characters, already trimmed by the API. */
   name: string;
-  date: string;       // YYYY-MM-DD
-  startTime: string;  // HH:mm
-  endTime: string;    // HH:mm
+  /** YYYY-MM-DD. */
+  date: string;
+  /** HH:mm, 24-hour. The start of the task's window. */
+  startTime: string;
+  /** HH:mm, 24-hour, after startTime on the same day. */
+  endTime: string;
   demand: Demand;
-  importance: number | null; // 1–5, or null if the student didn't say
+  /** 1–5, or null if the student didn't say. Always present. */
+  importance: number | null;
+  /** 1–5, or null if the student didn't say. Always present. */
   urgency: number | null;
+  /** 1–5, or null if the student didn't say. Always present. */
   commitment: number | null;
   completed: boolean;
-  priorityScore?: number | null;
+  /** urgency² × (importance + commitment), worked out by the API. null if a rating is missing. Always present. */
+  priorityScore: number | null;
+  /** Minutes of work. Left out for a fixed event (a task with set times). */
   durationMin?: number;
-  energy?: number;    // shown as "Effort"
-  sensory?: number;   // shown as "Busy-ness"
-  plannedStart?: string; // HH:mm, set by "Use this plan"
+  /** Effort, 1–5. Left out when not set. */
+  energy?: number;
+  /** Busy-ness, 1–5. Left out when not set. */
+  sensory?: number;
+  /** HH:mm, set by "Use this plan". Comes as a pair with plannedEnd, or not at all. */
+  plannedStart?: string;
+  /** HH:mm, set by "Use this plan". Comes as a pair with plannedStart, or not at all. */
   plannedEnd?: string;
 }
 
-// What you send to add a task: the API adds id, completed and priorityScore.
-export type NewActivity = Omit<Activity, 'id' | 'completed' | 'priorityScore' | 'plannedStart' | 'plannedEnd'>;
-
-// What you send to change a task: only the fields that change. null clears a rating or durationMin.
-export type ActivityChanges = Partial<Omit<NewActivity, 'durationMin' | 'energy' | 'sensory'>> & {
+/** What you send to add a task (POST /api/activities). Leave a field out, or send null, when the student didn't say. */
+export interface NewActivity {
+  name: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  demand: Demand;
+  importance?: number | null;
+  urgency?: number | null;
+  commitment?: number | null;
+  /** Leave out or null for a fixed event. */
   durationMin?: number | null;
   energy?: number | null;
   sensory?: number | null;
-  completed?: boolean;
-};
+}
 
-// Plan my day (POST /api/plan). Nothing is saved until "Use this plan".
+/**
+ * What you send to change a task (PATCH /api/activities/:id): only the fields that change.
+ * null clears a rating, durationMin, energy or sensory. Must not be empty.
+ * Changing date, startTime, endTime or durationMin clears plannedStart/plannedEnd on the API.
+ */
+export interface ActivityChanges {
+  name?: string;
+  date?: string;
+  startTime?: string;
+  endTime?: string;
+  demand?: Demand;
+  importance?: number | null;
+  urgency?: number | null;
+  commitment?: number | null;
+  durationMin?: number | null;
+  energy?: number | null;
+  sensory?: number | null;
+  /** Sets done (true) or not done (false). It is a set, not a toggle. */
+  completed?: boolean;
+}
+
+/** Optional filters for GET /api/activities. from/to are inclusive YYYY-MM-DD dates. */
+export interface ActivityQuery {
+  from?: string;
+  to?: string;
+  order?: ActivityOrder;
+}
+
+// ---------- Plan my day ----------
+
+/** A suggested time for a flexible task (POST /api/plan). */
 export interface PlanItem { id: string; name: string; start: string; end: string; reason: string }
+/** A flexible task that didn't fit, and why. */
+export interface PlanMissed { id: string; name: string; reason: string }
+/** One focus round of a planned task. */
+export interface PlanRound { id: string; name: string; start: string; minutes: number; breakMinutes: number }
+
+/** The answer of POST /api/plan. Nothing is saved until "Use this plan". */
 export interface Plan {
   date: string;          // YYYY-MM-DD
   energyBudget: number;
@@ -43,12 +109,25 @@ export interface Plan {
   overBudget: boolean;   // energy > energyBudget
   sensoryClose: boolean; // two high Busy-ness things less than 30 minutes apart
   items: PlanItem[];     // the suggested order, with a reason for each
-  missed: { id: string; name: string; reason: string }[];
-  rounds: { id: string; name: string; start: string; minutes: number; breakMinutes: number }[];
+  missed: PlanMissed[];
+  rounds: PlanRound[];
 }
-export interface PlanPreferences { energyBudget?: number } // 10, 15 or 20 in the app; 15 if left out
 
-// A Talk phrase card.
+/** 10, 15 or 20 in the app; 15 if left out. The API accepts whole numbers 1–50. */
+export interface PlanPreferences { energyBudget?: number }
+
+/** The body of POST /api/plan. */
+export interface PlanRequest { date: string; preferences?: PlanPreferences | null }
+
+/** One item sent back to POST /api/plan/adopt: exactly the id, start and end the plan gave. */
+export interface AdoptPlanItem { id: string; start: string; end: string }
+
+/** The body of POST /api/plan/adopt: the same date and preferences as the plan, plus its items. */
+export interface AdoptPlanRequest { date: string; preferences?: PlanPreferences | null; items: AdoptPlanItem[] }
+
+// ---------- Talk ----------
+
+/** A Talk phrase card. */
 export interface Phrase {
   id: string;
   group: string; // Help, Talking or Breaks

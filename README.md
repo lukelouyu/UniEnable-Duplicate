@@ -37,7 +37,11 @@ API.md         ← the API's endpoints (the API itself is Luke's separate Django
 | `npm run dev` | Start the app in the browser |
 | `npm run dev:mobile` | Start the app for your phone (scan the QR code with Expo Go) |
 | `npm run typecheck` | Check the app's code for mistakes |
-| `npm test` | Run the planner tests |
+| `npm test` | Run all tests: the planner tests (Node) and the app tests in `apps/mobile/tests` (Jest) |
+| `npm run lint` | Check code style, and that only `api.ts` talks to the API |
+| `npm run check` | Tests + typecheck + lint: what GitHub runs on every push |
+
+Progress, architecture and test plans: [docs/](docs/DEVELOPMENT_PROGRESS.md).
 
 ## Rules
 
