@@ -17,7 +17,67 @@
 | `DELETE` | `/api/activities/:id` | Delete a task. Gives `{ "deleted": true }` |
 | `GET` | `/api/phrases` | The 9 Talk phrase cards |
 
-Coming later (Luke): `POST /api/plan` (Plan my day) and `POST /api/plan/adopt` (Use this plan).
+| `POST` | `/api/plan` | **Plan my day.** Suggested times for one day, with a reason for each. **Nothing is saved** |
+| `POST` | `/api/plan/adopt` | **Use this plan.** Saves the plan's times onto the tasks |
+
+## Plan my day
+
+### `POST /api/plan`
+
+Send the day, and optionally the daily energy budget (the app offers 10, 15 or 20; the default is 15):
+
+```json
+{ "date": "2026-12-17", "preferences": { "energyBudget": 15 } }
+```
+
+You get back:
+
+```json
+{
+  "date": "2026-12-17",
+  "energyBudget": 15,
+  "energy": 11,
+  "overBudget": false,
+  "sensoryClose": false,
+  "items": [
+    { "id": "…", "name": "Review slides", "start": "08:00", "end": "08:50", "reason": "Priority 96" },
+    { "id": "…", "name": "Read chapter 3", "start": "09:15", "end": "09:35", "reason": "Priority 54 · Peak hours · 25 min after Review slides" }
+  ],
+  "missed": [
+    { "id": "…", "name": "Essay", "reason": "Not enough time left in this window." }
+  ],
+  "rounds": [
+    { "id": "…", "name": "Review slides", "start": "08:00", "minutes": 25, "breakMinutes": 5 }
+  ]
+}
+```
+
+- `items`: the suggested order. Show each `reason` so the student sees **why** a task comes first.
+- `missed`: tasks that didn't fit, with a plain reason.
+- `overBudget`: the day's Effort adds up to more than the budget. `sensoryClose`: two high Busy-ness things are less than 30 minutes apart. Show a gentle note for either.
+- `rounds`: each task split into 25-minute focus rounds with breaks, for the focus timer.
+- Only **flexible** tasks are planned: ones with a `durationMin`. A task without one is a fixed event (like a class) and keeps its own times.
+- On today, the plan starts after the current time (Singapore time). A day that has passed gives `400`.
+
+### `POST /api/plan/adopt`
+
+When the student presses **Use this plan**, send back the same `date` and `preferences`, plus the plan's `items` (`id`, `start` and `end` are enough):
+
+```json
+{
+  "date": "2026-12-17",
+  "preferences": { "energyBudget": 15 },
+  "items": [ { "id": "…", "start": "08:00", "end": "08:50" } ]
+}
+```
+
+You get `{ "items": [ …that day's tasks… ] }`. Planned tasks now have **`plannedStart`** and **`plannedEnd`**. `startTime`/`endTime` don't change: they're still the task's window.
+
+It gives **`409`** with a plain message, and saves nothing, when:
+- a start time in the plan has already passed: *"A start time in this plan has passed. Please make a new plan."*
+- the tasks changed since the plan was made: *"Your tasks changed since this plan was made. Please make a new plan."*
+
+For a `409`, show the message and offer to make a new plan.
 
 ## Which phone? (`X-Device-Id`)
 
@@ -46,6 +106,7 @@ There's no login yet, so on first launch the app makes a random **device ID** an
 - `importance`, `urgency` and `commitment` are 1–5, or `null` if the student didn't say.
 - Optional: `durationMin`, `energy` (Effort, 1–5), `sensory` (Busy-ness, 1–5).
 - The API adds `id`, `completed` and `priorityScore` = `urgency² × (importance + commitment)` (`null` if a rating is missing).
+- After **Use this plan**, a planned task also has `plannedStart` and `plannedEnd` (`HH:mm`).
 
 ## A phrase
 
@@ -60,5 +121,6 @@ There's no login yet, so on first launch the app makes a random **device ID** an
 A problem gives a status code and `{ "error": "a plain message" }`:
 - `400`: the request is wrong (the message says what to fix)
 - `404`: not found
+- `409`: the plan is out of date (see **Use this plan**)
 - `413`: the request is too big
 - `500`: something broke on the server

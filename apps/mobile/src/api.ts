@@ -1,6 +1,6 @@
 // The ONLY file that talks to the API. Screens call these functions; they never call fetch themselves.
 import { getDeviceId } from './deviceId';
-import type { Activity, NewActivity, Phrase } from './types';
+import type { Activity, NewActivity, Phrase, Plan, PlanPreferences } from './types';
 
 // The API link: EXPO_PUBLIC_API_URL from apps/mobile/.env.local, or else Luke's online API.
 export const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'https://unienabler-api.onrender.com';
@@ -38,6 +38,20 @@ export const api = {
     request<{ item: Activity }>(`/api/activities/${encodeURIComponent(id)}`, { method: 'PATCH', body: json({ completed }) }),
   deleteActivity: (id: string) =>
     request<{ deleted: boolean }>(`/api/activities/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
+  // Plan my day. plan() saves nothing; adoptPlan() is "Use this plan".
+  // adoptPlan throws ApiError with a plain message if the plan is out of date: show it and offer a new plan.
+  plan: (date: string, preferences: PlanPreferences = {}) =>
+    request<Plan>('/api/plan', { method: 'POST', body: json({ date, preferences }) }),
+  adoptPlan: (plan: Plan) =>
+    request<{ items: Activity[] }>('/api/plan/adopt', {
+      method: 'POST',
+      body: json({
+        date: plan.date,
+        preferences: { energyBudget: plan.energyBudget },
+        items: plan.items.map(({ id, start, end }) => ({ id, start, end }))
+      })
+    }),
 
   // Talk
   phrases: () => request<{ items: Phrase[] }>('/api/phrases')
