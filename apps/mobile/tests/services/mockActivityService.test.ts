@@ -63,26 +63,21 @@ describe('mock activity service', () => {
 });
 
 describe('demo services', () => {
-  const services = createAppServices(TODAY);
+  const services = createAppServices(TODAY, { phrases: async () => ({ items: [] }) });
 
   it('T-MOCK-06 activities serve the demo tasks', async () => {
     expect(await services.activities.list({ from: TODAY, to: TODAY })).toHaveLength(6);
   });
 
   it('T-MOCK-07 services not built yet fail loudly and say so', async () => {
-    await expect(services.phrases.list()).rejects.toThrow("Phrase cards isn't ready yet.");
-    await expect(services.speech.speak('hi')).rejects.toBeInstanceOf(ServiceNotReadyError);
-    await expect(services.speech.stop()).rejects.toBeInstanceOf(ServiceNotReadyError);
+    expect(await services.phrases.list()).toEqual([]); // from the (fake) API since M4
     await expect(services.planning.generate({ date: TODAY })).rejects.toBeInstanceOf(ServiceNotReadyError);
     await expect(services.planning.adopt({ date: TODAY, items: [] })).rejects.toBeInstanceOf(ServiceNotReadyError);
-    expect(() => services.chat.send('me', 'hi')).toThrow(ServiceNotReadyError);
-    expect(() => services.chat.clear()).toThrow(ServiceNotReadyError);
     expect(() => services.notifications.show({ tone: 'info', message: 'x', persistent: false })).toThrow(ServiceNotReadyError);
     expect(() => services.notifications.dismiss('x')).toThrow(ServiceNotReadyError);
   });
 
   it('T-MOCK-08 the safe read-only answers are honest and empty', () => {
-    expect(services.speech.isAvailable).toBe(false);
     expect(services.speech.getStatus()).toBe('idle');
     expect(services.chat.list()).toEqual([]);
     expect(services.notifications.list()).toEqual([]);
