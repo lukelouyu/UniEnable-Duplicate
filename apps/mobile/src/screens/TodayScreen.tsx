@@ -1,6 +1,7 @@
-// The Today screen (Figma "06 · What to do next"): range chips, Do next, Schedule and Done.
-// Tasks come from useServices().activities: demo tasks in M1b, the API from M6. This screen
-// never fetches by itself. Rules for the sections: docs/M1B_REQUIREMENTS_AND_TESTS.md (D1–D8).
+// The Today screen (Figma "06 · What to do next"): range chips, Do next, Schedule and Done,
+// "+ Add activity" (M7) and "Plan my day" (M10). Tasks come from useServices().activities (the
+// API since M6). This screen never fetches by itself. Plan my day plans one day, so it is offered
+// on Today and Tomorrow, not on 7 days. Rules for the sections: docs/M1B_REQUIREMENTS_AND_TESTS.md (D1–D8).
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator, ScrollView, Text, View,
@@ -45,8 +46,17 @@ type LoadState =
 export interface TodayScreenProps {
   /** Today's date ('YYYY-MM-DD'). Defaults to the phone's date; tests pass a fixed one. */
   today?: string;
-  /** What pressing a task does. Without it, cards can't be pressed (task details come in M8). */
+  /** What pressing a task does. Without it, cards can't be pressed. */
   onOpenTask?: (task: Activity) => void;
+  /** The chip to show. Give it with onRangeChange to keep the chip when the screen is reopened. */
+  range?: DateRangeId;
+  onRangeChange?: (range: DateRangeId) => void;
+  /** "+ Add activity" (M7). Without it, the button isn't shown. */
+  onAdd?: () => void;
+  /** "Plan my day" (M10), with the day to plan. Without it, the button isn't shown. */
+  onPlan?: (date: string) => void;
+  /** Tasks not to show, e.g. one waiting to be deleted (Undo is still possible). */
+  hiddenIds?: readonly string[];
 }
 
 /**
@@ -95,17 +105,27 @@ function useActivities(from: string, to: string): { state: LoadState; retry: () 
  * @param props - Optional fixed date and task press handler.
  * @returns The screen.
  */
-export function TodayScreen({ today: givenToday, onOpenTask }: TodayScreenProps = {}): React.JSX.Element {
+export function TodayScreen({
+  today: givenToday, onOpenTask, range: givenRange, onRangeChange, onAdd, onPlan, hiddenIds = [],
+}: TodayScreenProps = {}): React.JSX.Element {
   const today = givenToday ?? toIsoDate();
-  const [rangeId, setRangeId] = useState<DateRangeId>('today');
+  const [ownRange, setOwnRange] = useState<DateRangeId>('today');
+  const rangeId = givenRange ?? ownRange;
+  const setRangeId = (next: DateRangeId) => { setOwnRange(next); onRangeChange?.(next); };
   const range = RANGES.find((r) => r.id === rangeId) ?? RANGES[0];
   const { from, to } = rangeFor(rangeId, today);
   const { state, retry } = useActivities(from, to);
   const describe = (task: Activity) => describeActivity(task, { today, showDay: rangeId === 'week' });
   const open = (task: Activity) => (onOpenTask ? () => onOpenTask(task) : undefined);
+  const visible = state.status === 'ready' ? state.items.filter((t) => !hiddenIds.includes(t.id)) : [];
 
   return (
     <ScrollView contentContainerStyle={S.scroll}>
+      {onAdd && (
+        <View style={{ alignSelf: 'flex-end' }}>
+          <PrimaryButton title="+ Add activity" variant="quiet" onPress={onAdd} />
+        </View>
+      )}
       <Text accessibilityRole="header" style={S.h1}>{range.title}</Text>
 
       <View style={S.wrap}>
@@ -137,10 +157,10 @@ export function TodayScreen({ today: givenToday, onOpenTask }: TodayScreenProps 
         <PrimaryButton title="Refresh" variant="quiet" onPress={retry} />
       )}
 
-      {state.status === 'ready' && state.items.length === 0 && <Text style={S.body}>{range.empty}</Text>}
+      {visible.length === 0 && state.status === 'ready' && <Text style={S.body}>{range.empty}</Text>}
 
-      {state.status === 'ready' && state.items.length > 0 && (() => {
-        const { doNext, moreToDo, schedule, done } = todaySections(state.items);
+      {visible.length > 0 && (() => {
+        const { doNext, moreToDo, schedule, done } = todaySections(visible);
         return (
           <>
             <Text accessibilityRole="header" style={S.h2}>Do next</Text>
@@ -162,6 +182,10 @@ export function TodayScreen({ today: givenToday, onOpenTask }: TodayScreenProps 
           </>
         );
       })()}
+
+      {onPlan && state.status === 'ready' && rangeId !== 'week' && (
+        <PrimaryButton title="Plan my day" onPress={() => onPlan(from)} />
+      )}
     </ScrollView>
   );
 }

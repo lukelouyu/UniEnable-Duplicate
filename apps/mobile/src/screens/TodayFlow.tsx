@@ -1,0 +1,173 @@
+// The Today tab's screens: the list (M1d/M6), Quick add (M7), task details (M8), delete with
+// Undo (M9) and Plan my day (M10).
+//
+// Undo (Luke's decision, 16 Dec 2026): the API has no restore route, so the real DELETE is
+// DELAYED. After "Delete activity" the task is hidden and an Undo banner shows. DELETE is sent
+// only when the student presses Done, deletes another task, opens Plan my day, or leaves the
+// Today tab (this component unmounts). Undo just shows the task again: nothing was sent, so it
+// comes back exactly as it was (same id, done state and planned times). If the app is closed
+// before the DELETE is sent, the task is simply still there (the safe side).
+import React, {
+  useCallback, useEffect, useRef, useState,
+} from 'react';
+import { Text, View } from 'react-native';
+import { ApiRequestError } from '../apiErrors';
+import { changeErrorMessage } from '../changeErrors';
+import { InfoBanner, PrimaryButton } from '../components/UI';
+import {
+  addDays, dayLabel, toIsoDate, type DateRangeId,
+} from '../dates';
+import { useServices } from '../services/ServiceContext';
+import { S } from '../theme';
+import type { Activity } from '../types';
+import { AddTaskScreen } from './AddTaskScreen';
+import { PlanDayScreen } from './PlanDayScreen';
+import { TaskDetailsScreen } from './TaskDetailsScreen';
+import { TodayScreen } from './TodayScreen';
+
+/** Which Today screen is showing. */
+type FlowView =
+  | { name: 'list' }
+  | { name: 'add' }
+  | { name: 'details'; task: Activity }
+  | { name: 'plan'; date: string };
+
+/** Props of TodayFlow. */
+export interface TodayFlowProps {
+  /** Today's date (YYYY-MM-DD). Defaults to the phone's date; tests pass a fixed one. */
+  today?: string;
+}
+
+/**
+ * The range chip that shows a newly added task, or null when no chip covers it.
+ * @param date - The task's date.
+ * @param today - Today's date.
+ * @returns The chip.
+ */
+function rangeShowing(date: string, today: string): DateRangeId | null {
+  const label = dayLabel(date, today);
+  if (label === 'Today') return 'today';
+  if (label === 'Tomorrow') return 'tomorrow';
+  return date > today && date <= addDays(today, 6) ? 'week' : null;
+}
+
+
+/**
+ * The Today tab.
+ * @param props - Optional fixed date.
+ * @returns The current Today screen.
+ */
+export function TodayFlow({ today: givenToday }: TodayFlowProps = {}): React.JSX.Element {
+  const today = givenToday ?? toIsoDate();
+  const { activities } = useServices();
+  const [view, setView] = useState<FlowView>({ name: 'list' });
+  const [range, setRange] = useState<DateRangeId>('today');
+  const [notice, setNotice] = useState<{ tone: 'info' | 'warning'; text: string } | null>(null);
+  /** The task waiting to be deleted (Undo still possible), or null. */
+  const [pending, setPending] = useState<Activity | null>(null);
+  /** Tasks whose DELETE is on its way: hidden until it answers. */
+  const [sending, setSending] = useState<readonly string[]>([]);
+  /** Bumped to make the list load again. */
+  const [reload, setReload] = useState(0);
+  /** The same task as `pending`, readable when the tab is left (unmount). */
+  const pendingRef = useRef<Activity | null>(null);
+  const setWaiting = useCallback((task: Activity | null) => {
+    pendingRef.current = task;
+    setPending(task);
+  }, []);
+
+  /** Sends the DELETE for a task and reports a failure in plain words. */
+  const sendDelete = useCallback(async (task: Activity): Promise<void> => {
+    setSending((ids) => [...ids, task.id]);
+    try {
+      await activities.remove(task.id);
+    } catch (error) {
+      // Already gone (404) is what the student wanted, so it isn't an error.
+      if (!(error instanceof ApiRequestError && error.kind === 'not-found')) {
+        setNotice({ tone: 'warning', text: changeErrorMessage(`delete “${task.name}”`, error) });
+      }
+    } finally {
+      setSending((ids) => ids.filter((id) => id !== task.id));
+      setReload((n) => n + 1);
+    }
+  }, [activities]);
+
+  /** Sends the waiting DELETE now, if there is one. */
+  const commitPending = useCallback(async (): Promise<void> => {
+    const task = pendingRef.current;
+    if (!task) return;
+    setWaiting(null);
+    await sendDelete(task);
+  }, [sendDelete, setWaiting]);
+
+  // Leaving the Today tab ends Undo: send the waiting DELETE. The answer can't be shown any
+  // more; if it fails, the task is still on the list next time (nothing is lost).
+  useEffect(() => () => {
+    const task = pendingRef.current;
+    if (task) void activities.remove(task.id).catch(() => undefined);
+  }, [activities]);
+
+  function deleted(task: Activity): void {
+    void commitPending(); // only one Undo at a time
+    setWaiting(task);
+    setNotice(null);
+    setView({ name: 'list' });
+  }
+
+  function added(task: Activity): void {
+    const shownIn = rangeShowing(task.date, today);
+    if (shownIn) setRange(shownIn);
+    setNotice({
+      tone: 'info',
+      text: `Added “${task.name}” for ${dayLabel(task.date, today)}.${shownIn ? '' : ' It isn’t in the next 7 days, so it isn’t shown here yet.'}`,
+    });
+    setView({ name: 'list' });
+  }
+
+  async function openPlan(date: string): Promise<void> {
+    await commitPending(); // the plan must not include a task that is about to be deleted
+    setNotice(null);
+    setView({ name: 'plan', date });
+  }
+
+  if (view.name === 'add') {
+    return <AddTaskScreen today={today} onSaved={added} onBack={() => setView({ name: 'list' })} />;
+  }
+  if (view.name === 'details') {
+    return <TaskDetailsScreen task={view.task} today={today} onBack={() => setView({ name: 'list' })} onDelete={deleted} />;
+  }
+  if (view.name === 'plan') {
+    return <PlanDayScreen date={view.date} today={today} onBack={() => setView({ name: 'list' })} />;
+  }
+
+  const hidden = pending ? [...sending, pending.id] : sending;
+  return (
+    <View style={S.flex}>
+      {pending && (
+        <View style={{ paddingHorizontal: 20, paddingTop: 12, gap: 8 }} accessibilityLiveRegion="polite">
+          <View style={[S.card, { gap: 10 }]}>
+            <Text accessibilityRole="alert" style={S.h3}>{`“${pending.name}” deleted`}</Text>
+            <Text style={S.muted}>You can undo this until you leave the Today screen.</Text>
+            <PrimaryButton title="Undo" variant="outline" onPress={() => setWaiting(null)} />
+            <PrimaryButton title="Done" variant="quiet" onPress={() => { void commitPending(); }} />
+          </View>
+        </View>
+      )}
+      {!pending && notice && (
+        <View style={{ paddingHorizontal: 20, paddingTop: 12 }} accessibilityLiveRegion="polite">
+          <InfoBanner tone={notice.tone}>{notice.text}</InfoBanner>
+        </View>
+      )}
+      <TodayScreen
+        key={reload}
+        today={today}
+        range={range}
+        onRangeChange={setRange}
+        hiddenIds={hidden}
+        onAdd={() => { setNotice(null); setView({ name: 'add' }); }}
+        onOpenTask={(task) => { setNotice(null); setView({ name: 'details', task }); }}
+        onPlan={(date) => { void openPlan(date); }}
+      />
+    </View>
+  );
+}

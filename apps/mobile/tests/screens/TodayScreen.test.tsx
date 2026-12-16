@@ -71,7 +71,7 @@ describe('TodayScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: '7 days' }));
     expect(await screen.findByLabelText(/^1\.\s+Submit essay\. Tomorrow · Priority 250/)).toBeOnTheScreen();
     expect(screen.queryByText('Project meeting')).toBeNull();
-    expect(screen.getByLabelText('CS2113 Tutorial. Tue 22 Dec · 10:00 – 11:00 · Fixed')).toBeOnTheScreen();
+    expect(screen.getByLabelText('CS2113 Tutorial. Tue 22 Dec · 10:00 – 11:00 · Set time')).toBeOnTheScreen();
   });
 
   it('T-TODAY-04 switching back to Today shows today again (no day on cards)', async () => {
@@ -80,7 +80,7 @@ describe('TodayScreen', () => {
     expect(await screen.findByText('1.  Submit essay')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Today' }));
     expect(await screen.findByText('1.  Study session')).toBeOnTheScreen();
-    expect(screen.getByLabelText('CS2113 Tutorial. 10:00 – 11:00 · Fixed')).toBeOnTheScreen();
+    expect(screen.getByLabelText('CS2113 Tutorial. 10:00 – 11:00 · Set time')).toBeOnTheScreen();
   });
 
   it('T-TODAY-05 Do next: top 3 by priority, numbered, then how many more', async () => {
@@ -104,8 +104,8 @@ describe('TodayScreen', () => {
       fixedTask({ name: 'Tutorial', completed: true }),
     ]));
     expect(await screen.findByRole('header', { name: 'Schedule' })).toBeOnTheScreen();
-    const labels = screen.getAllByLabelText(/Fixed/).map((e) => e.props.accessibilityLabel);
-    expect(labels).toEqual(['Tutorial. 10:00 – 11:00 · Fixed · Done', 'Lecture. 14:00 – 15:00 · Fixed']);
+    const labels = screen.getAllByLabelText(/Set time/).map((e) => e.props.accessibilityLabel);
+    expect(labels).toEqual(['Tutorial. 10:00 – 11:00 · Set time · Done', 'Lecture. 14:00 – 15:00 · Set time']);
     expect(screen.getByText('No tasks left to do here.')).toBeOnTheScreen();
   });
 

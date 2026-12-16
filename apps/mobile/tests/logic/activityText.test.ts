@@ -36,11 +36,11 @@ describe('describeActivity', () => {
   });
 
   it('T-TXT-05 fixed event: its set times and "Fixed"', () => {
-    expect(describeActivity(fixedTask(), oneDay)).toBe('10:00 – 11:00 · Fixed');
+    expect(describeActivity(fixedTask(), oneDay)).toBe('10:00 – 11:00 · Set time');
   });
 
   it('T-TXT-06 done adds the word "Done" (not colour only)', () => {
-    expect(describeActivity(fixedTask({ completed: true }), oneDay)).toBe('10:00 – 11:00 · Fixed · Done');
+    expect(describeActivity(fixedTask({ completed: true }), oneDay)).toBe('10:00 – 11:00 · Set time · Done');
     expect(describeActivity(flexibleTask({ completed: true }), oneDay)).toMatch(/ · Done$/);
   });
 
@@ -49,6 +49,6 @@ describe('describeActivity', () => {
     ['2026-12-17', 'Tomorrow'],
     ['2026-12-22', 'Tue 22 Dec'],
   ])('T-TXT-07 many days: starts with the day (%s → %s)', (date, label) => {
-    expect(describeActivity(fixedTask({ date }), manyDays)).toBe(`${label} · 10:00 – 11:00 · Fixed`);
+    expect(describeActivity(fixedTask({ date }), manyDays)).toBe(`${label} · 10:00 – 11:00 · Set time`);
   });
 });

@@ -73,8 +73,6 @@ describe('demo services', () => {
 
   it('T-MOCK-07 services not built yet fail loudly and say so', async () => {
     expect(await services.phrases.list()).toEqual([]); // from the (fake) API since M4
-    await expect(services.planning.generate({ date: TODAY })).rejects.toBeInstanceOf(ServiceNotReadyError);
-    await expect(services.planning.adopt({ date: TODAY, items: [] })).rejects.toBeInstanceOf(ServiceNotReadyError);
     expect(() => services.notifications.show({ tone: 'info', message: 'x', persistent: false })).toThrow(ServiceNotReadyError);
     expect(() => services.notifications.dismiss('x')).toThrow(ServiceNotReadyError);
   });
@@ -83,7 +81,7 @@ describe('demo services', () => {
     expect(services.speech.getStatus()).toBe('idle');
     expect(services.chat.list()).toEqual([]);
     expect(services.notifications.list()).toEqual([]);
-    expect(services.planning.mode).toBe('local-preview');
+    expect(services.planning.mode).toBe('remote');
     const unsubscribe = services.notifications.subscribe(() => undefined);
     expect(unsubscribe()).toBeUndefined();
   });

@@ -25,11 +25,42 @@ describe('remote activity service', () => {
     await expect(createRemoteActivityService(client).list()).rejects.toMatchObject({ kind: 'malformed-response' });
   });
 
-  it('T-RACT-03 adding, completing, changing and deleting are not switched on yet (M7–M9)', async () => {
-    const service = createRemoteActivityService({ activities: async () => ({ items: [] }) });
-    await expect(service.create({} as never)).rejects.toThrow("Adding a task isn't ready yet.");
-    await expect(service.setCompleted('x', true)).rejects.toBeInstanceOf(ServiceNotReadyError);
-    await expect(service.update('x', {})).rejects.toBeInstanceOf(ServiceNotReadyError);
-    await expect(service.remove('x')).rejects.toBeInstanceOf(ServiceNotReadyError);
+  it('T-RACT-03 create(): POST with only the new-task fields, gives back the saved task', async () => {
+    const saved = flexibleTask({ name: 'Read chapter 3' });
+    const fetchFn = jest.fn(async (_url: string, _init: { method: string; body: string }) => jsonResponse(201, { item: saved }));
+    const client = createApiClient({ baseUrl: 'https://api.example.test', fetch: fetchFn as never, getDeviceId: async () => 'test-device-0001' });
+    const body = {
+      name: 'Read chapter 3', date: '2026-12-17', startTime: '08:00', endTime: '22:00', demand: 'MEDIUM' as const, durationMin: 30, importance: 3, urgency: 4, commitment: 3,
+    };
+    expect(await createRemoteActivityService(client).create(body)).toEqual(saved);
+    const [url, init] = fetchFn.mock.calls[0];
+    expect(url).toBe('https://api.example.test/api/activities');
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(init.body)).toEqual(body);
+  });
+
+  it.each([true, false])('T-RACT-04 setCompleted(%s): PATCH with exactly { completed } (a set, not a toggle)', async (completed) => {
+    const fetchFn = jest.fn(async (_url: string, _init: { method: string; body: string }) => jsonResponse(200, { item: flexibleTask({ id: 'a-1', completed }) }));
+    const client = createApiClient({ baseUrl: 'https://api.example.test', fetch: fetchFn as never, getDeviceId: async () => 'test-device-0001' });
+    const item = await createRemoteActivityService(client).setCompleted('a-1', completed);
+    expect(item.completed).toBe(completed);
+    const [url, init] = fetchFn.mock.calls[0];
+    expect(url).toBe('https://api.example.test/api/activities/a-1');
+    expect(init.method).toBe('PATCH');
+    expect(JSON.parse(init.body)).toEqual({ completed });
+  });
+
+  it('T-RACT-05 remove(): DELETE; a 404 is passed on as not-found', async () => {
+    const fetchFn = jest.fn(async (_url: string, init: { method: string }) => (init.method === 'DELETE' && fetchFn.mock.calls.length > 1
+      ? jsonResponse(404, { error: 'Task not found' }) : jsonResponse(200, { deleted: true })));
+    const client = createApiClient({ baseUrl: 'https://api.example.test', fetch: fetchFn as never, getDeviceId: async () => 'test-device-0001' });
+    const service = createRemoteActivityService(client);
+    await expect(service.remove('a-1')).resolves.toBeUndefined();
+    await expect(service.remove('a-1')).rejects.toMatchObject({ kind: 'not-found' });
+  });
+
+  it('T-RACT-06 general editing has no screen in the MVP, so update() is not switched on', async () => {
+    const service = createRemoteActivityService({} as never);
+    await expect(service.update('x', { name: 'y' })).rejects.toBeInstanceOf(ServiceNotReadyError);
   });
 });

@@ -14,7 +14,8 @@ Roadmap: `UniEnable_2.0_Claude_Master_Prompt_Backend_Aligned.md` (kept outside t
 | M2, M3a, M3b, M5 | ✅ VERIFIED (local/mocks), see PROGRESS_REPORT | — | — |
 | M4 | ✅ VERIFIED live read-only (16 Dec 2026), see PROGRESS_REPORT | — | — |
 | M6 | ✅ VERIFIED guest mode (D-C exception extended; deviceId.ts switch approved by Luke) | — | — |
-| M7 … M14 | NOT STARTED | — | — |
+| M7, M8, M9, M10 | ✅ VERIFIED (Jest 488/488, live API 21/21, browser journey), waiting for approval | — | `milestone-m7-tasks` |
+| M11 … M14 | NOT STARTED | — | — |
 
 Status words: NOT STARTED · IN PROGRESS · BLOCKED · VERIFIED (all checks passed with evidence) · APPROVED (VERIFIED + Luke's approval; Claude can't approve its own work).
 
@@ -214,3 +215,19 @@ The plan changed to the auth-aligned roadmap (`UniEnable_2.0_Claude_Master_Promp
 | HTTP boundary | grep `fetch(` / `XMLHttpRequest` / axios in `src/` outside `api.ts` | — | none |
 | Skill | `~/.claude/skills/unienabler-resources` | — | present (SKILL.md, references, scripts, text) plus a 6-PDF library. Not run: the lookups are M1b's first step |
 
+
+---
+
+## M7–M10: Add, details, delete with Undo, Plan my day (16 Dec 2026)
+
+MILESTONE REPORT · Milestones M7, M8, M9 (a+b), M10 · Status: VERIFIED · User approval: PENDING
+
+1. **Scope:** Quick add (name, When, Must/Should/Nice), task details with Mark done / Reopen, delete with confirmation and Undo, Plan my day with Use this plan. Edit activity (08.2), More details (10.2–10.3) and Planning settings are not in the MVP.
+2. **Decisions (Luke, 16 Dec 2026):** quick-add tasks are 08:00–22:00, 30 min, demand MEDIUM; This week +6 days, Later +14; ratings from PLANNER_ALGORITHM.md §7; Undo = delayed DELETE (sent on Done, next delete, opening Plan my day, or leaving the Today tab); keep the planner's 20:00 day end even though quick-add windows end at 22:00.
+3. **Files:** new `src/newTask.ts`, `src/changeErrors.ts`, `components/ConfirmationDialog.tsx`, `screens/AddTaskScreen.tsx`, `TaskDetailsScreen.tsx`, `TodayFlow.tsx`, `PlanDayScreen.tsx`, `services/remotePlanningService.ts`; changed `quickAdd.ts` (+ its test switched on), `activityText.ts` ("Set time"), `TodayScreen.tsx`, `remoteActivityService.ts`, `appServices.ts`, `App.tsx`. Preserved: `scheduler.ts`, `deviceId.ts`, `API.md`, `api.ts`.
+4. **Design:** the Today tab is a small flow component (like TalkFlow); screens get data only from services; HTTP only in api.ts. Changes are never retried; timeouts, lost connections, 5xx and unreadable answers say "It may still have worked: check your list".
+5. **Backend/API:** live checks on `https://unienabler-api.onrender.com` with made-up device IDs, 21/21 pass (see PROGRESS_REPORT); fake data deleted. Render's deployed commit still not checked.
+6. **Tests:** T-FLOW-01…06, T-RACT-03…06, T-RPLAN-01…03, quick-add tables 3/3. `CI=true npm run check` exit 0: planner 11/11, Jest 35 suites 488/488, typecheck 0, lint 0 errors / 1 old warning.
+7. **UI/a11y:** browser journey on the web export (see PROGRESS_REPORT). Not done: native runs, screen readers, landscape, largest text on these screens, focus return after the dialog.
+8. **Deviation, approved by Luke (16 Dec 2026, "Approve skipping the local preview"):** M10a/M10b (local scheduler preview, local adoption) were skipped; the app uses the server planner directly (`core/planner.py`, parity-tested with `scheduler.ts`). `scheduler.ts` is unchanged.
+9. **Next:** M11 cross-interface integration testing (signed-in journeys stay blocked with M1c).

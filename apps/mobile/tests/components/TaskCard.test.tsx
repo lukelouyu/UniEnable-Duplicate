@@ -23,10 +23,10 @@ describe('TaskCard', () => {
   });
 
   it('T-CARD-03 without onPress: not a button, no ›, still read as one item', async () => {
-    await render(<TaskCard title="CS2113 Tutorial" detail="10:00 – 11:00 · Fixed" />);
+    await render(<TaskCard title="CS2113 Tutorial" detail="10:00 – 11:00 · Set time" />);
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.queryByTestId('phosphor-react-native-caret-right-bold', { includeHiddenElements: true })).toBeNull();
-    expect(screen.getByLabelText('CS2113 Tutorial. 10:00 – 11:00 · Fixed')).toBeOnTheScreen();
+    expect(screen.getByLabelText('CS2113 Tutorial. 10:00 – 11:00 · Set time')).toBeOnTheScreen();
   });
 
   it('T-CARD-04 long names are shown in full (no line limit), at the 1 and 120 character boundaries', async () => {

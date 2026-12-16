@@ -18,7 +18,7 @@ const SEPARATOR = ' · ';
  * The detail line of a task, e.g.
  * - flexible: 'Priority 96 · 50 min · Planned 08:05 – 08:55 · Between 08:00 and 12:00'
  * - no ratings: 'No priority yet · 10 min · Between 09:00 and 17:00'
- * - fixed: 'Tomorrow · 10:00 – 11:00 · Fixed'
+ * - set time: 'Tomorrow · 10:00 – 11:00 · Set time' (glossary word, not "Fixed")
  * - done: '… · Done'
  * @param activity - The task.
  * @param options - Today's date and whether to show the day.
@@ -35,7 +35,7 @@ export function describeActivity(activity: Activity, { today, showDay }: Describ
     }
     parts.push(`Between ${activity.startTime} and ${activity.endTime}`);
   } else {
-    parts.push(`${activity.startTime} – ${activity.endTime}`, 'Fixed');
+    parts.push(`${activity.startTime} – ${activity.endTime}`, 'Set time');
   }
   if (activity.completed) parts.push('Done');
   return parts.join(SEPARATOR);
