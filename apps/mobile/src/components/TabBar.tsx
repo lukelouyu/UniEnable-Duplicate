@@ -48,8 +48,8 @@ export function pressOnSpace(event: SpaceKeyEvent, press: () => void): void {
 
 /** Props of TabBar. */
 export interface TabBarProps {
-  /** The tab that is open now. */
-  current: TabId;
+  /** The tab that is open now, or null when another screen (Account) is open. */
+  current: TabId | null;
   /** Called with a tab's id when it is pressed, including the open one. */
   onChange: (tab: TabId) => void;
 }

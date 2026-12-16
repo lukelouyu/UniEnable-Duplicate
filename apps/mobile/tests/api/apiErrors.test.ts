@@ -1,7 +1,7 @@
 // M0-FR05: classifying failed HTTP answers, and Retry-After. EP over status classes, BVA on Retry-After.
 import { describe, expect, it } from '@jest/globals';
 import {
-  ApiError, ApiRequestError, ApiUnavailableError, errorFromResponse, parseRetryAfter,
+  API_MESSAGES, ApiError, ApiRequestError, ApiUnavailableError, errorFromResponse, parseRetryAfter,
   RETRY_AFTER_FALLBACK_SECONDS, RETRY_AFTER_MAX_SECONDS,
 } from '../../src/apiErrors';
 
@@ -13,7 +13,9 @@ describe('errorFromResponse: status partitions', () => {
     ['T-ERR-04', 413, 'payload-too-large'],
     ['T-ERR-05', 429, 'rate-limited'],
     ['T-ERR-06 (422 is not the main validation contract)', 422, 'rejected'],
-    ['T-ERR-07', 401, 'rejected'],
+    ['T-ERR-07 (changed in the M0 auth addendum: was rejected)', 401, 'unauthorized'],
+    ['T-ERR-07b', 403, 'forbidden'],
+    ['T-ERR-07c (402 is still the catch-all)', 402, 'rejected'],
   ] as const)('%s: %i is an ApiError of kind %s', (_id, status, kind) => {
     const error = errorFromResponse(status, { error: 'A plain message' }, null);
     expect(error).toBeInstanceOf(ApiError);
@@ -63,6 +65,37 @@ describe('errorFromResponse: status partitions', () => {
 
   it('T-ERR-14 non-429 errors have no retryAfterSeconds', () => {
     expect(errorFromResponse(400, undefined, '30').retryAfterSeconds).toBeUndefined();
+  });
+});
+
+describe('errorFromResponse: sign-in context (M0 auth addendum)', () => {
+  it.each([
+    ['T-ERR-20', 401, 'unauthorized', API_MESSAGES.signInFailed],
+    ['T-ERR-21', 403, 'forbidden', API_MESSAGES.forbidden],
+    ['T-ERR-22', 409, 'account-exists', API_MESSAGES.accountExists],
+  ] as const)('%s: auth %i is %s with a fixed message that never echoes the server', (_id, status, kind, message) => {
+    const error = errorFromResponse(status, { error: 'No account for ana@example.test' }, null, 'auth');
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.kind).toBe(kind);
+    expect(error.status).toBe(status);
+    expect(error.message).toBe(message);
+    expect(error.message).not.toContain('example.test');
+  });
+
+  it('T-ERR-23 auth: other statuses keep their usual kinds (400, 429 with Retry-After, 5xx)', () => {
+    expect(errorFromResponse(400, { error: 'Email is not valid' }, null, 'auth')).toMatchObject({ kind: 'validation', message: 'Email is not valid' });
+    expect(errorFromResponse(429, {}, '12', 'auth')).toMatchObject({ kind: 'rate-limited', retryAfterSeconds: 12 });
+    expect(errorFromResponse(503, {}, null, 'auth')).toBeInstanceOf(ApiUnavailableError);
+  });
+
+  it('T-ERR-24 general context: 409 is still the plan conflict, not account-exists', () => {
+    expect(errorFromResponse(409, { error: 'Your tasks changed' }, null).kind).toBe('conflict');
+  });
+
+  it('T-ERR-25 general 401/403 without a server message get plain fallback words', () => {
+    expect(errorFromResponse(401, undefined, null).message).toBe(API_MESSAGES.unauthorized);
+    expect(errorFromResponse(403, undefined, null).message).toBe(API_MESSAGES.forbidden);
+    expect(errorFromResponse(401, { error: 'Token expired' }, null).message).toBe('Token expired');
   });
 });
 

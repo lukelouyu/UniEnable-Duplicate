@@ -4,9 +4,13 @@ Roadmap: `UniEnable_2.0_Claude_Master_Prompt_Backend_Aligned.md` (kept outside t
 
 | Milestone | Status | Approval | Branch |
 |---|---|---|---|
-| M0: Engineering foundation | **APPROVED** | Luke, 16 Dec 2026 ("Approve, start M1a") | `milestone-m0-foundation` (uncommitted) |
-| M1a: App shell and accessible TabBar | **APPROVED** | Luke, 16 Dec 2026 ("Approve, start M1b") | same branch (uncommitted) |
-| M1b: Today dashboard with mock activities | IN PROGRESS | — | same branch (M0, M1a not yet committed) |
+| M0: Engineering foundation | **APPROVED** | Luke, 16 Dec 2026 ("Approve, start M1a") | `milestone-m0-foundation`, commit `d2bd86e` |
+| M0 auth addendum (auth-aligned plan, D-A) | **VERIFIED**, waiting for approval | — | `milestone-m0-foundation` (uncommitted) |
+| M1a: App shell and accessible TabBar | **APPROVED** | Luke, 16 Dec 2026 ("Approve, start M1b") | commit `d2bd86e` |
+| M1a auth addendum | NOT STARTED | — | — |
+| M1b: Login / Register (mock) | NOT STARTED | — | — |
+| M1c: Auth API | ⛔ BLOCKED 16 Dec 2026, D-C scope exception; checkpoint date set aside by Luke ([report](M1C_BLOCKED_REPORT.md)) | — | — |
+| M1d: Today dashboard (old M1b) | PAUSED, not verified | — | `milestone-m1d-today`, commit `45f9e82` |
 | M2 … M14 | NOT STARTED | — | — |
 
 Status words: NOT STARTED · IN PROGRESS · BLOCKED · VERIFIED (all checks passed with evidence) · APPROVED (VERIFIED + Luke's approval; Claude can't approve its own work).
@@ -182,3 +186,28 @@ Requirements, acceptance criteria, test design and traceability: [M1A_REQUIREMEN
 - Screen reader output (VoiceOver/TalkBack/NVDA) was not listened to. The roles, names and states in the accessibility tree were checked.
 
 **Approval:** Luke approved M1a and asked to start M1b (16 Dec 2026).
+
+---
+
+## M0 auth addendum (16 Dec 2026)
+
+The plan changed to the auth-aligned roadmap (`UniEnable_2.0_Claude_Master_Prompt_Auth_Aligned.md`). Luke's decisions D-A … D-F are in PROGRESS_REPORT.md. Requirements and tests: `M0_REQUIREMENTS_AND_TESTS.md` §5.
+
+| File | Change |
+|---|---|
+| `src/authTypes.ts` (new) | PROVISIONAL shapes and `AuthState` union |
+| `src/services/contracts.ts` | `AuthService` contract (PROVISIONAL) |
+| `src/services/ServiceContext.tsx` | `Services.auth` |
+| `src/apiErrors.ts` | kinds `unauthorized`, `forbidden`, `account-exists`; `ErrorContext` ('auth' = fixed, non-revealing messages); fallback words |
+| `tests/mocks/fakeAuthService.ts`, `tests/fixtures/auth.ts` (new) | test-only fake + fake accounts (`.test` domain) |
+| `tests/mocks/fakeServices.ts` | adds `auth` |
+| `tests/services/fakeAuthService.test.ts` (new), `tests/api/apiErrors.test.ts` | T-AUTH-01…18, T-ERR-07b/c, T-ERR-20…25; T-ERR-07 updated (behaviour change) |
+| `eslint.config.js` | `authTypes.ts` under the strict rules |
+
+| Check | Command | Exit | Result |
+|---|---|---|---|
+| Full gate | `CI=true npm run check` | 0 | planner 8 pass / 3 old skips; **Jest 11 suites, 290/290** (was 260); typecheck 0 errors; lint 0 errors, 1 old warning |
+| Coverage | `CI=true npx jest --coverage` | 0 | all: 98.33 % statements, 97.23 % branches, 100 % functions, 99.63 % lines; `apiErrors.ts` and `src/services` 100 % on all four |
+| HTTP boundary | grep `fetch(` / `XMLHttpRequest` / axios in `src/` outside `api.ts` | — | none |
+| Skill | `~/.claude/skills/unienabler-resources` | — | present (SKILL.md, references, scripts, text) plus a 6-PDF library. Not run: the lookups are M1b's first step |
+

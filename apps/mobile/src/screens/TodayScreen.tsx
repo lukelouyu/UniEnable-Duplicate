@@ -1,17 +1,149 @@
-// The Today tab: a placeholder until M1b (the "Do next" dashboard with fake tasks).
-import React from 'react';
-import { ScrollView, Text } from 'react-native';
-import { S } from '../theme';
+// The Today screen (Figma "06 · What to do next"): range chips, Do next, Schedule and Done.
+// Tasks come from useServices().activities: demo tasks in M1b, the API from M6. This screen
+// never fetches by itself. Rules for the sections: docs/M1B_REQUIREMENTS_AND_TESTS.md (D1–D8).
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator, ScrollView, Text, View,
+} from 'react-native';
+import { todaySections } from '../activityOrder';
+import { describeActivity } from '../activityText';
+import { TaskCard } from '../components/TaskCard';
+import { Chip, InlineError, PrimaryButton } from '../components/UI';
+import { rangeFor, toIsoDate, type DateRangeId } from '../dates';
+import { useServices } from '../services/ServiceContext';
+import { C, S } from '../theme';
+import type { Activity } from '../types';
+
+/** One range chip: its id, its word, the screen title, and the empty-state message. */
+interface RangeDefinition {
+  id: DateRangeId;
+  label: string;
+  title: string;
+  empty: string;
+}
+
+const RANGES: readonly RangeDefinition[] = [
+  {
+    id: 'today', label: 'Today', title: "Today's Plan", empty: 'Nothing planned for today.',
+  },
+  {
+    id: 'tomorrow', label: 'Tomorrow', title: "Tomorrow's Plan", empty: 'Nothing planned for tomorrow.',
+  },
+  {
+    id: 'week', label: '7 days', title: 'Next 7 days', empty: 'Nothing planned for the next 7 days.',
+  },
+];
+
+/** What the screen knows about its tasks right now. */
+type LoadState =
+  | { status: 'loading' }
+  | { status: 'error' }
+  | { status: 'ready'; items: Activity[] };
+
+/** Props of TodayScreen. */
+export interface TodayScreenProps {
+  /** Today's date ('YYYY-MM-DD'). Defaults to the phone's date; tests pass a fixed one. */
+  today?: string;
+  /** What pressing a task does. Without it, cards can't be pressed (task details come in M8). */
+  onOpenTask?: (task: Activity) => void;
+}
 
 /**
- * Placeholder for the Today tab. Makes no requests.
- * @returns A heading and a short note.
+ * Loads the tasks for a date range from the activity service. If the range changes while a
+ * load is running, the older answer is ignored (D8).
+ * @param from - First day.
+ * @param to - Last day.
+ * @returns The load state, and `retry` to load again after an error.
  */
-export function TodayScreen(): React.JSX.Element {
+function useActivities(from: string, to: string): { state: LoadState; retry: () => void } {
+  const { activities } = useServices();
+  const [attempt, setAttempt] = useState(0);
+  // The answer and which request it belongs to. Anything else on screen is 'loading', so a
+  // stale answer (an older range or attempt) is never shown and no state is set in the effect.
+  const [answer, setAnswer] = useState<{ key: string; state: LoadState } | null>(null);
+  const key = `${from}|${to}|${attempt}`;
+  const latest = useRef(key);
+
+  useEffect(() => {
+    latest.current = key;
+    activities.list({ from, to, order: 'priority' }).then(
+      (items) => { if (latest.current === key) setAnswer({ key, state: { status: 'ready', items } }); },
+      () => { if (latest.current === key) setAnswer({ key, state: { status: 'error' } }); },
+    );
+  }, [activities, from, to, key]);
+
+  const state: LoadState = answer?.key === key ? answer.state : { status: 'loading' };
+  return { state, retry: () => setAttempt((n) => n + 1) };
+}
+
+/**
+ * The Today screen.
+ * @param props - Optional fixed date and task press handler.
+ * @returns The screen.
+ */
+export function TodayScreen({ today: givenToday, onOpenTask }: TodayScreenProps = {}): React.JSX.Element {
+  const today = givenToday ?? toIsoDate();
+  const [rangeId, setRangeId] = useState<DateRangeId>('today');
+  const range = RANGES.find((r) => r.id === rangeId) ?? RANGES[0];
+  const { from, to } = rangeFor(rangeId, today);
+  const { state, retry } = useActivities(from, to);
+  const describe = (task: Activity) => describeActivity(task, { today, showDay: rangeId === 'week' });
+  const open = (task: Activity) => (onOpenTask ? () => onOpenTask(task) : undefined);
+
   return (
     <ScrollView contentContainerStyle={S.scroll}>
-      <Text accessibilityRole="header" style={S.h1}>Today</Text>
-      <Text style={S.body}>Your tasks for today will be shown here.</Text>
+      <Text accessibilityRole="header" style={S.h1}>{range.title}</Text>
+
+      <View style={S.wrap}>
+        {RANGES.map((r) => (
+          <Chip
+            key={r.id}
+            title={r.id === rangeId ? `✓ ${r.label}` : r.label}
+            label={r.label}
+            selected={r.id === rangeId}
+            onPress={() => setRangeId(r.id)}
+          />
+        ))}
+      </View>
+
+      {state.status === 'loading' && (
+        <View accessible accessibilityLabel="Loading tasks" accessibilityState={{ busy: true }} style={{ paddingVertical: 24 }}>
+          <ActivityIndicator color={C.primary} size="large" />
+        </View>
+      )}
+
+      {state.status === 'error' && (
+        <View style={{ gap: 12 }}>
+          <InlineError>Couldn&apos;t load your tasks. Check your connection, then try again.</InlineError>
+          <PrimaryButton title="Try again" variant="outline" onPress={retry} />
+        </View>
+      )}
+
+      {state.status === 'ready' && state.items.length === 0 && <Text style={S.body}>{range.empty}</Text>}
+
+      {state.status === 'ready' && state.items.length > 0 && (() => {
+        const { doNext, moreToDo, schedule, done } = todaySections(state.items);
+        return (
+          <>
+            <Text accessibilityRole="header" style={S.h2}>Do next</Text>
+            {doNext.length === 0 && <Text style={S.muted}>No tasks left to do here.</Text>}
+            {doNext.map((task, index) => (
+              <TaskCard key={task.id} title={`${index + 1}.  ${task.name}`} detail={describe(task)} onPress={open(task)} />
+            ))}
+            {moreToDo > 0 && <Text style={S.muted}>{`${moreToDo} more ${moreToDo === 1 ? 'task' : 'tasks'} to do.`}</Text>}
+
+            {schedule.length > 0 && <Text accessibilityRole="header" style={S.h2}>Schedule</Text>}
+            {schedule.map((task) => (
+              <TaskCard key={task.id} title={task.name} detail={describe(task)} done={task.completed} onPress={open(task)} />
+            ))}
+
+            {done.length > 0 && <Text accessibilityRole="header" style={S.h2}>Done</Text>}
+            {done.map((task) => (
+              <TaskCard key={task.id} title={task.name} detail={describe(task)} done onPress={open(task)} />
+            ))}
+          </>
+        );
+      })()}
     </ScrollView>
   );
 }

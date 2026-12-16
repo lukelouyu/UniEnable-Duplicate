@@ -6,10 +6,12 @@ A live log, updated after every step. The formal record (evidence, decisions, ap
 |---|---|
 | M0: Engineering foundation | ✅ APPROVED (16 Dec 2026) |
 | M1a: App shell and accessible TabBar | ✅ APPROVED (16 Dec 2026) |
-| M1b (old numbering): Today dashboard | ⏸ PAUSED, becomes **M1d** under the new plan |
-| **New plan (auth-aligned), 16 Dec 2026** | 📋 Decisions D-A … D-F recorded; **waiting for your go-ahead to start** |
+| M1b (old numbering): Today dashboard | ➡️ brought back as **M1d** |
+| **New plan (auth-aligned), 16 Dec 2026** | ▶️ Step 1 (git) ✅ · Step 2 (M0 auth addendum) ✅ VERIFIED · Step 3 (M1a auth addendum) ✅ VERIFIED · Step 4 (M1b Login/Register, mock) ✅ VERIFIED · Step 5 (M1c) ⛔ BLOCKED, report written · Step 6 (M1d Today) ✅ VERIFIED; **waiting for approval** |
 | M0 auth addendum · M1a auth addendum | ⏸ PROPOSED |
-| M1b Login/Register (mock) · M1c Auth API (likely BLOCKED: no backend auth) · M1d Today | ⏸ NOT STARTED |
+| M1b Login/Register (mock) | ✅ VERIFIED, waiting for approval |
+| M1c Auth API | ⛔ BLOCKED (D-C scope exception); review checkpoint proposed 30 Dec 2026 · [report](M1C_BLOCKED_REPORT.md) |
+| M1d Today | ✅ VERIFIED, waiting for approval |
 | M2 onwards (same scope as before) | ⏸ NOT STARTED |
 
 ---
@@ -67,27 +69,54 @@ Sources (online):
 
 ### Task list (auth-aligned plan)
 
-- [ ] **Go-ahead from Luke** to start executing these decisions.
-- [ ] **D-B, git (needs that go-ahead):** commit M0 + M1a; move the paused Today work to its own branch (for example `milestone-m1d-today`).
-- [ ] **M0 addendum:**
+- [x] **Go-ahead from Luke** (16 Dec 2026, with the 6-step execution order: stop after each step).
+- [x] **Step 1, D-B git** ✅:
+  - **Commits:**
+    - `d2bd86e` on `milestone-m0-foundation` = M0 + M1a, 44 files.
+    - `45f9e82` on the new `milestone-m1d-today` = the paused Today work, on top of `d2bd86e`.
+  - **Before committing M0 + M1a:**
+    - Restored the M1a versions of the 5 files the Today work had also changed (`App.tsx`, `TodayScreen.tsx`, `TaskCard.tsx`, `eslint.config.js`, `App.test.tsx`), recovered exactly from the session record.
+    - Re-ran the full gate: exit 0, Jest **260/260** (same as M1a's final result), planner 8 pass / 3 old skips, typecheck clean, lint 0 errors / 1 old warning.
+  - **Nothing lost:** a checksum backup of all 121 files was taken first. The Today branch matches it on all 120 project files; the one left out is `.claude/launch.json`, a local preview config that stays untracked on purpose.
+  - **Not done:** nothing pushed or merged.
+  - Working tree now: `milestone-m0-foundation`, clean apart from `.claude/`.
+- [x] **Step 2, M0 addendum** ✅ VERIFIED (waiting for approval). Jest 290/290, coverage of new code 100 %, skill present. Details in DEVELOPMENT_PROGRESS.md. Built:
   - provisional `AuthService` contract, account/credential/token data shapes;
   - auth states (initialising, guest, authenticating, authenticated, refreshing, error);
   - fake login service for tests;
   - 401/403 and account-exists 409 error kinds;
   - tests and docs;
   - check the skill is available. No screens.
-- [ ] **M1a addendum:**
-  - guest by default with the mock auth service in `ServiceProvider`;
-  - a screen-guard seam that can never block Today or Talk;
-  - a header "Account" button and placeholder screen (D-F);
-  - tests, then the browser check again.
-- [ ] **M1b:**
-  - the five skill lookups first;
-  - Login screen and its tests, then Register screen and its tests;
-  - join them up with the mock;
-  - D-D provisional password rules; D-E in-memory web session.
-- [ ] **M1c:** report BLOCKED with the exact backend deliverables (process condition 2). Record the D-C scope exception and the review checkpoint date.
-- [ ] **M1d:** bring back the Today branch; add the account status and sign-out entry; finish the full check, the browser check and the docs.
+- [x] **Step 3, M1a addendum** ✅ VERIFIED (go-ahead from Luke 16 Dec 2026; waiting for approval). `npm run check` exit 0, Jest **313/313**; new code 100 % lines (only uncovered branches: pressed-opacity styles). Built:
+  - `App.tsx`: wrapped in `ServiceProvider` (`createAppServices()`; tests pass fakes to `AppRoot`); calls `auth.restore()` once at start.
+  - `guestAuthService.ts`: guest-only AuthService (sign-in/register/refresh reject "isn't ready yet"; sign-out never claims `revoked`). `appServices.ts` + `notReady.ts` (same file as the Today branch) for the other services.
+  - `src/auth/screenAccess.ts`: guard seam; Today, Talk, Account are `public` and open in all 7 states (T-GUARD-01…03). `useAuthState.ts` hook.
+  - `AppHeader.tsx` "Account" button (48 px) and `AccountScreen.tsx` placeholder (plain-words state, "You don't need an account", Back) (D-F).
+  - `TabBar`: `current` may be `null`, so no tab claims to be open on Account (found in the browser check).
+  - Tests: `screenAccess`, `guestAuthService`, `AppAuth` (restore once; Today/Talk open from guest, session and storage-error starts; email shown, tokens never).
+  - Browser check (web export, keyboard): Tab → Account (48 px) → Enter opens Account; no tab selected there; no console errors.
+  - Not done: focus is not moved to the Account heading on open / back to the button on Back (left for M1b's screen work).
+- [x] **Step 4, M1b** ✅ VERIFIED (go-ahead from Luke 16 Dec 2026; waiting for approval). `npm run check` exit 0, Jest **337/337**; new code 100 % lines. Requirements, lookups and test map: [M1B_AUTH_REQUIREMENTS_AND_TESTS.md](M1B_AUTH_REQUIREMENTS_AND_TESTS.md).
+  - **Five `unienabler-resources` lookups first** (process condition 1), each mapped to requirements and tests: HCI Handbook pp.81, 674; Cook pp.390–391; Thoughtworks pp.35–36; SG Enable p.14. Note: the Thoughtworks forms/errors checklist is on PDF **p.35** (Luke's note said p.36; the 44 px line is on p.36).
+  - `mockAuthService.ts` replaces the M1a guest-only service: in-memory accounts and session only (D-E); one non-revealing sign-in message; `account-exists` on register; double tap sends once; sign-out says "on this phone" (never claims revoked).
+  - `passwordRules.ts` (D-D, provisional): 8–128 characters, no composition rules, spaces count, nothing trimmed; errors say how to fix.
+  - `FormFields.tsx` (labelled TextField, PasswordField with Show/Hide, BackButton); `LoginScreen.tsx`; `RegisterScreen.tsx` (one password field + hint; "Sign in instead" on account-exists); `AccountScreen.tsx` now has Sign in / Create an account / Sign out; `App.tsx` routes them and keeps the typed email between the two forms (WCAG 3.3.7). All five screens are `public` in the guard.
+  - Tests: T-PW-01…05, T-MAUTH-01…08, T-LOGIN-01…07, T-REG-01…06, T-ACCT-01…03. Fixes on the way were test-side only (wait for `onDone`, not for the button to reset).
+  - Browser check (web export): keyboard Tab/Enter through Account → Create an account; errors under fields with `aria-invalid`; `autocomplete` email / new-password; signed in; **localStorage, sessionStorage and cookies empty**; reload → guest; no console errors.
+  - Not done: moving focus to the first error / new heading after a press (screen readers hear the alert, but focus stays on the button); Enter in a field doesn't submit; not tried with TalkBack/VoiceOver on a phone.
+  - Removed: `guestAuthService.ts` and its test (replaced by the mock).
+- [x] **Step 5, M1c** ⛔ BLOCKED, report: [M1C_BLOCKED_REPORT.md](M1C_BLOCKED_REPORT.md). No app code changed.
+  - Re-checked `unienabler-backend` read-only: still `0f3d0b7`, clean; no auth routes, no JWT library, no auth tests (only Django's `contrib.auth` for `/admin/`). Render not checked.
+  - Deliverables listed (process condition 2): five endpoints (register, login, refresh, logout, me); JWT library, issuing and rotating tokens, revocation; Bearer header + CORS; password hashing; breached-password screening; rate limits; tests; deploy.
+  - D-C scope exception recorded: M1d–M5 continue on the in-memory mock.
+  - New open question for Luke: what happens to a guest's device-ID tasks when they sign in.
+  - Review checkpoint: Luke said to set the 30 Dec date aside for now (16 Dec 2026). No date is fixed.
+- [x] **Step 6, M1d** ✅ VERIFIED (go-ahead from Luke 16 Dec 2026; waiting for approval). `npm run check` exit 0, Jest **412/412**, lint 0 errors; new and returned code 100 % lines.
+  - **Today work brought back** from `milestone-m1d-today` (`45f9e82`) by copying its files into the working tree (no merge, no commit): `dates.ts`, `activityOrder.ts`, `activityText.ts`, `TaskCard.tsx`, `TodayScreen.tsx`, `mockActivityService.ts`, their tests, `M1B_REQUIREMENTS_AND_TESTS.md`. Merged by hand: `App.tsx` (uses `toIsoDate()`), `eslint.config.js`, `App.test.tsx` (heading "Today's Plan"). Its `demoServices.ts` was folded into `appServices.ts` (now `createAppServices(today)` with demo tasks); `notReady.ts` was already identical.
+  - **Lint fix in the returned code** (never linted when paused): `TodayScreen`'s loader set state inside an effect. Now the answer is stored with the request it belongs to and "loading" is worked out from that; stale answers are still ignored (D8). All T-TODAY tests pass unchanged.
+  - **Account status and sign-out entry:** the header shows "Guest" / "Signing in…" / "Signed in" next to the Account button; the button's screen-reader name says the same with the email ("Account, signed in as …"). Sign out is on the Account screen, two presses from Today. Tests T-AUTHUI-07, T-HDR-01, T-HDR-02.
+  - Browser check (web export): Today shows the demo tasks; Tomorrow switches correctly; Account → Create an account → header "Signed in" on Today; no console errors.
+  - Notes: one coverage-only run had a single intermittent test failure that two reruns didn't repeat (likely the slow first render seen in Step 3). The branch `milestone-m1d-today` is left as is; nothing committed, pushed or merged.
 - [ ] M2 … M14 as in the plan.
 
 

@@ -116,3 +116,40 @@ Each invalid case changes **one** input, so one fault can't hide another.
 ## 4. Verification vs validation
 
 All of the above is **verification** (built to the specification). M0 has no user-facing behaviour, so there is nothing for students to **validate** yet; the decisions in DEVELOPMENT_PROGRESS §M0 "Decisions needed" are product/process validation items for Luke.
+
+---
+
+## 5. Auth addendum (auth-aligned plan, decision D-A, 16 Dec 2026)
+
+Scope: contracts and test doubles only. No screens, no token storage, no HTTP, no live calls.
+The backend has no sign-in routes (checked `0f3d0b7`), so every shape is **PROVISIONAL** until M1c.
+
+| ID | Requirement |
+|---|---|
+| M0-FR11 | A provisional `AuthService` contract: getState, subscribe, restore, signIn, register, refresh, signOut. |
+| M0-FR12 | Provisional data shapes: `Credentials`, `RegistrationRequest`, `Account`, `TokenPair`, `SignOutResult`, `RegisterResult`, each labelled PROVISIONAL. |
+| M0-FR13 | Sign-in states: initialising, guest, authenticating, authenticated, refreshing, error (a discriminated union; an account only when signed in). |
+| M0-FR14 | A test-only fake auth service, part of every `createFakeServices()` set. |
+| M0-FR15 | Error kinds: `unauthorized` (401), `forbidden` (403), `account-exists` (409 in the sign-in context). Sign-in errors use fixed messages that never reveal whether an email has an account. |
+| M0-NFR10 | Tokens and passwords never appear in `AuthState`. |
+| M0-NFR11 | Guest is the default; restore never rejects (on failure the state is a recoverable `error`). |
+| M0-NFR12 | Refresh failing for network, 429 or 5xx keeps the session; only 401 ends it. Sign-out offline reports `revoked: false`. |
+| M0-NFR13 | Still no HTTP outside `api.ts`; all new code lint-clean and JSDoc'd. |
+
+**Behaviour change (not a refactor):** 401 was `rejected` and is now `unauthorized`, and 403 is now `forbidden`. T-ERR-07 was updated to the new rule; it was not weakened.
+
+| Requirement | EP / BVA / state | Tests |
+|---|---|---|
+| FR11, NFR11 | restore: no session / session / unreadable storage | T-AUTH-01…03 |
+| FR13 | guest → authenticating → authenticated; refresh: authenticated → refreshing → authenticated | T-AUTH-04, T-AUTH-10 |
+| FR15, NFR11 | sign-in fails: wrong password / unknown email / empty password, all the same 401 message | T-AUTH-05 |
+| FR11 | duplicate sign-in while one is running: coalesced, runs once | T-AUTH-06 |
+| FR11 | network failure during sign-in | T-AUTH-07 |
+| FR11, FR15 | register: new email (trimmed, lower-cased) / existing email in any case → 409 | T-AUTH-08, T-AUTH-09 |
+| NFR12 | refresh: 401 → guest; network / 429 / 5xx → session kept; as guest → rejects, nothing runs | T-AUTH-11…13 |
+| NFR12 | sign-out: online → revoked true; offline → revoked false, still guest | T-AUTH-14, T-AUTH-15 |
+| NFR10 | no token or password in any state | T-AUTH-16 |
+| FR11 | unsubscribe | T-AUTH-17 |
+| FR14 | separate fake per services set | T-AUTH-18 |
+| FR15 | status 401 / 403 / 402 (catch-all); auth-context 401 / 403 / 409 with fixed messages; other statuses in the auth context; general 409 is still a plan conflict; fallback words | T-ERR-07, 07b, 07c, T-ERR-20…25 |
+

@@ -5,7 +5,11 @@
 // a screen fake services and the real app can give it real ones.
 //
 // M0 defines only the contracts. Real implementations come with their milestones:
-// phrases M4, chat M5, activities M6–M9, speech M3b, planning M10a–M10c.
+// phrases M4, chat M5, activities M6–M9, speech M3b, planning M10a–M10c, sign-in M1c
+// (mock only in M1b; the AuthService contract below is PROVISIONAL, see src/authTypes.ts).
+import type {
+  Account, AuthState, Credentials, RegisterResult, RegistrationRequest, SignOutResult,
+} from '../authTypes';
 import type {
   Activity, ActivityChanges, ActivityQuery, AdoptPlanRequest, NewActivity, Phrase, Plan, PlanRequest,
 } from '../types';
@@ -170,4 +174,49 @@ export interface DeviceIdentityService {
    * replacement ID silently, so tasks are never sent under the wrong scope.
    */
   getDeviceId(): Promise<string>;
+}
+
+/**
+ * PROVISIONAL. Optional sign-in (roadmap §2.1.1, §3.3.1). Guest is the default: nothing in the app
+ * may require an account. Remote implementations (M1c) go through api.ts only and keep tokens in
+ * their own storage; screens only ever see AuthState and Account, never tokens or passwords.
+ * Failures reject with api.ts errors: kind 'unauthorized' (401), 'forbidden' (403),
+ * 'account-exists' (409 on register), 'rate-limited', 'network', 'timeout', and so on.
+ */
+export interface AuthService {
+  /** @returns The current state. Starts as 'initialising' until restore() finishes. */
+  getState(): AuthState;
+  /**
+   * Calls `listener` after every state change.
+   * @returns A function that stops the calls.
+   */
+  subscribe(listener: () => void): () => void;
+  /**
+   * Startup: loads a saved session if there is one. Never rejects: on failure the state becomes
+   * 'error' (recoverable), so the app still opens as a guest.
+   * @returns The state after starting up.
+   */
+  restore(): Promise<AuthState>;
+  /**
+   * Signs in. State: 'authenticating', then 'authenticated' (or back to 'guest' on failure).
+   * A second call while one is running gets the same result; it does not send twice.
+   * @returns The signed-in account.
+   */
+  signIn(credentials: Credentials): Promise<Account>;
+  /**
+   * Creates an account. Rejects with kind 'account-exists' when the email is taken.
+   * @returns The account, and whether this also signed the student in.
+   */
+  register(request: RegistrationRequest): Promise<RegisterResult>;
+  /**
+   * Gets a new access token while signed in. State: 'refreshing', then 'authenticated'.
+   * If the server says the session is no longer valid (401), the state becomes 'guest'.
+   * Network, 429 and 5xx failures keep the session. Never called for a 403.
+   */
+  refresh(): Promise<void>;
+  /**
+   * Signs out. The state always becomes 'guest', even offline.
+   * @returns Whether the server confirmed it (see SignOutResult).
+   */
+  signOut(): Promise<SignOutResult>;
 }

@@ -17,6 +17,7 @@ import type {
 } from '../../src/types';
 import { SEED_PHRASES } from '../fixtures/phrases';
 import { planWire } from '../fixtures/plans';
+import { createFakeAuthService } from './fakeAuthService';
 
 const DEMAND_RANK: Record<Demand, number> = { HIGH: 3, MEDIUM: 2, LOW: 1 };
 const SCHEDULE_FIELDS: readonly (keyof ActivityChanges)[] = ['date', 'startTime', 'endTime', 'durationMin'];
@@ -285,6 +286,7 @@ export function createFakeServices(overrides: Partial<Services> = {}): Services 
     chat: createFakeChatService(),
     notifications: createFakeNotificationService(),
     planning: createFakePlanningService(),
+    auth: createFakeAuthService(),
     ...overrides,
   };
 }

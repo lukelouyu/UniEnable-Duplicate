@@ -16,6 +16,7 @@ flowchart TD
     Remote["Remote adapters<br/>(from M4 / M6 / M10c)"]
     Api["api.ts: the only HTTP code<br/>+ apiConfig, apiErrors, apiValidation"]
     Identity["DeviceIdentityService<br/>src/services/deviceIdentity.ts"]
+    Auth["AuthService contract (PROVISIONAL)<br/>src/services/contracts.ts + src/authTypes.ts<br/>fake: tests/mocks/fakeAuthService.ts"]
     Legacy["deviceId.ts (Luke's, in use today)"]
     Planner["scheduler.ts (Luke's planner)"]
   end
@@ -23,6 +24,8 @@ flowchart TD
   DB[("PostgreSQL on Neon")]
 
   Screens --> Ctx --> Contracts
+  Contracts --- Auth
+  Auth -. "M1c (BLOCKED: no backend auth yet): remote adapter via" .-> Api
   Local -. implements .-> Contracts
   Remote -. implements .-> Contracts
   Remote --> Api
@@ -54,6 +57,7 @@ Only `src/api.ts` may call `fetch` or `XMLHttpRequest`. ESLint enforces this (`e
 | Services | Contracts + test doubles only | Real implementations per milestone (M3b speech, M4 phrases, M5 chat, M6–M9 activities, M10 planning) |
 | `api.ts` | Factory `createApiClient` with injected fetch / identity / base URL; default `api` still uses `deviceId.ts` | M6: default client uses `DeviceIdentityService` with a real storage adapter |
 | Device ID | `deviceId.ts` (AsyncStorage). **Falls back to a per-session ID if storage fails** (not fail-closed) | `deviceIdentity.ts`: fails closed. Switch is M6 and needs Luke's OK (AGENTS.md protects `deviceId.ts`) |
+| Sign-in (optional) | M0 addendum: PROVISIONAL `AuthService` contract, `AuthState` union (initialising, guest, authenticating, authenticated, refreshing, error), test fake, error kinds `unauthorized` / `forbidden` / `account-exists`. No screens, no storage, no HTTP | M1a: guest default + guard seam; M1b: mock Login/Register; M1c: remote adapter through `api.ts` once backend Phase 0 exists (now BLOCKED). Tokens never in `AuthState`; native SecureStore, web in-memory (D-E) |
 | Planner | `scheduler.ts` (TS), ported to `core/planner.py`; 301 parity cases agree | Unchanged |
 
 ## 3. Device identity and a scoped request (sequence)

@@ -11,6 +11,10 @@ const expoConfig = require('eslint-config-expo/flat');
 const NEW_CODE = [
   'App.tsx',
   'src/components/TabBar.tsx',
+  'src/components/TaskCard.tsx',
+  'src/dates.ts',
+  'src/activityOrder.ts',
+  'src/activityText.ts',
   'src/screens/TodayScreen.tsx',
   'src/screens/TalkScreen.tsx',
   'src/api.ts',
@@ -18,6 +22,7 @@ const NEW_CODE = [
   'src/apiErrors.ts',
   'src/apiValidation.ts',
   'src/types.ts',
+  'src/authTypes.ts',
   'src/services/**/*.{ts,tsx}',
   'tests/**/*.{ts,tsx}',
   'jest.setup.ts',

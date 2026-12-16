@@ -4,7 +4,7 @@
 // api.ts, storage or the planner directly.
 import React, { createContext, useContext } from 'react';
 import type {
-  ActivityService, ChatService, NotificationService, PhraseService, PlanningService, SpeechService,
+  ActivityService, AuthService, ChatService, NotificationService, PhraseService, PlanningService, SpeechService,
 } from './contracts';
 
 /** Every service a screen may use. (The device ID is only used inside api.ts, so it isn't here.) */
@@ -15,6 +15,8 @@ export interface Services {
   chat: ChatService;
   notifications: NotificationService;
   planning: PlanningService;
+  /** Optional sign-in (PROVISIONAL contract; mock until M1c). Guest is the default. */
+  auth: AuthService;
 }
 
 const ServiceContext = createContext<Services | null>(null);

@@ -26,14 +26,14 @@ describe('App shell', () => {
     await render(<App />);
     expect(screen.getByRole('tab', { name: 'Today' })).toBeSelected();
     expect(screen.getByRole('tab', { name: 'Talk' })).not.toBeSelected();
-    expect(screen.getByRole('header', { name: 'Today' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: "Today's Plan" })).toBeOnTheScreen();
   });
 
   it('T-APP-02 pressing Talk shows the Talk screen and moves the selection', async () => {
     await render(<App />);
     await fireEvent.press(screen.getByRole('tab', { name: 'Talk' }));
     expect(screen.getByRole('header', { name: 'Talk' })).toBeOnTheScreen();
-    expect(screen.queryByRole('header', { name: 'Today' })).toBeNull();
+    expect(screen.queryByRole('header', { name: "Today's Plan" })).toBeNull();
     expect(screen.getByRole('tab', { name: 'Talk' })).toBeSelected();
     expect(screen.getByRole('tab', { name: 'Today' })).not.toBeSelected();
   });
@@ -42,15 +42,15 @@ describe('App shell', () => {
     await render(<App />);
     await fireEvent.press(screen.getByRole('tab', { name: 'Talk' }));
     await fireEvent.press(screen.getByRole('tab', { name: 'Today' }));
-    expect(screen.getByRole('header', { name: 'Today' })).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: "Today's Plan" })).toBeOnTheScreen();
     expect(screen.getByRole('tab', { name: 'Today' })).toBeSelected();
   });
 
   it('T-APP-04 pressing the open tab again changes nothing', async () => {
     await render(<App />);
     await fireEvent.press(screen.getByRole('tab', { name: 'Today' }));
-    expect(screen.getByRole('header', { name: 'Today' })).toBeOnTheScreen();
-    expect(screen.getAllByRole('header')).toHaveLength(1);
+    expect(screen.getByRole('header', { name: "Today's Plan" })).toBeOnTheScreen();
+    expect(screen.getAllByRole('header', { name: "Today's Plan" })).toHaveLength(1);
   });
 
   it('T-APP-05 while the font loads: a busy loading screen, no tabs', async () => {

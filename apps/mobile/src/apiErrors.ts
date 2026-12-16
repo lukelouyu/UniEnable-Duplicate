@@ -1,7 +1,7 @@
 // The errors api.ts can throw, and how an HTTP answer becomes one of them.
 // Screens can show error.message as it is: it is always plain words, never a stack trace.
 //
-//   ApiError            the API answered, and said no (400, 404, 409, 413, 429, other 4xx)
+//   ApiError            the API answered, and said no (400, 401, 403, 404, 409, 413, 429, other 4xx)
 //   ApiUnavailableError we couldn't get a usable answer: 5xx, timeout or no connection
 //   ApiResponseError    the API answered "OK", but not with what the app expects
 //   ApiIdentityError    this phone's device ID wasn't available, so NOTHING was sent
@@ -11,8 +11,11 @@
 /** What went wrong, more exactly than the class does. */
 export type ApiErrorKind =
   | 'validation'          // 400: the request was wrong, or a limit (like 500 tasks) was reached
+  | 'unauthorized'        // 401: not signed in, wrong email/password, or the session ran out
+  | 'forbidden'           // 403: signed in, but not allowed. Never fixed by refreshing the token
   | 'not-found'           // 404: no such task (or another phone's task), or no such path
   | 'conflict'            // 409: the plan is out of date
+  | 'account-exists'      // 409 from creating an account: the email is already used
   | 'payload-too-large'   // 413: the request body is over 32 KB
   | 'rate-limited'        // 429: too many requests this minute
   | 'rejected'            // any other 4xx (including 422)
@@ -81,7 +84,19 @@ export const API_MESSAGES = {
   malformed: 'The API sent an answer the app could not read.',
   rateLimited: 'Too many requests. Please wait a minute and try again.',
   identity: 'This phone could not be identified, so nothing was sent.',
+  unauthorized: 'Please sign in again.',
+  forbidden: 'You don\'t have access to this.',
+  // Sign-in messages are the same whatever went wrong, so they never reveal whether an email
+  // has an account (non-enumerating, roadmap §2.1.1).
+  signInFailed: 'That email and password didn\'t work. Check them and try again.',
+  accountExists: 'We couldn\'t create an account with that email. If you already have one, sign in instead.',
 } as const;
+
+/**
+ * Which kind of request failed. 'auth' (sign-in, register, refresh, sign-out, current account)
+ * uses fixed, non-revealing messages and reads 409 as 'account-exists'.
+ */
+export type ErrorContext = 'general' | 'auth';
 
 /** Used when a 429 has no readable Retry-After (on the web, the browser may hide the header). */
 export const RETRY_AFTER_FALLBACK_SECONDS = 60;
@@ -124,10 +139,18 @@ function serverMessage(body: unknown): string | null {
 
 const KIND_BY_STATUS: Record<number, ApiErrorKind> = {
   400: 'validation',
+  401: 'unauthorized',
+  403: 'forbidden',
   404: 'not-found',
   409: 'conflict',
   413: 'payload-too-large',
   429: 'rate-limited',
+};
+
+/** Plain messages for kinds whose server text may be missing. */
+const FALLBACK_MESSAGES: Partial<Record<ApiErrorKind, string>> = {
+  unauthorized: API_MESSAGES.unauthorized,
+  forbidden: API_MESSAGES.forbidden,
 };
 
 /**
@@ -135,11 +158,23 @@ const KIND_BY_STATUS: Record<number, ApiErrorKind> = {
  * @param status - The HTTP status (not 2xx).
  * @param body - The parsed JSON body, or undefined if the body wasn't JSON (e.g. a proxy's HTML page).
  * @param retryAfterHeader - The Retry-After header, or null.
+ * @param context - 'auth' for sign-in requests: 409 means the account exists, and 401/403/409
+ *   use fixed messages that never echo the server's text. Defaults to 'general'.
  * @returns ApiUnavailableError for 5xx; ApiError for everything else.
  */
-export function errorFromResponse(status: number, body: unknown, retryAfterHeader: string | null): ApiRequestError {
+export function errorFromResponse(
+  status: number,
+  body: unknown,
+  retryAfterHeader: string | null,
+  context: ErrorContext = 'general',
+): ApiRequestError {
   if (status >= 500) {
     return new ApiUnavailableError('server', API_MESSAGES.server, { status });
+  }
+  if (context === 'auth') {
+    if (status === 401) return new ApiError('unauthorized', API_MESSAGES.signInFailed, { status });
+    if (status === 403) return new ApiError('forbidden', API_MESSAGES.forbidden, { status });
+    if (status === 409) return new ApiError('account-exists', API_MESSAGES.accountExists, { status });
   }
   const kind = KIND_BY_STATUS[status] ?? 'rejected';
   if (kind === 'rate-limited') {
@@ -148,5 +183,5 @@ export function errorFromResponse(status: number, body: unknown, retryAfterHeade
       retryAfterSeconds: parseRetryAfter(retryAfterHeader),
     });
   }
-  return new ApiError(kind, serverMessage(body) ?? `Request failed: ${status}`, { status });
+  return new ApiError(kind, serverMessage(body) ?? FALLBACK_MESSAGES[kind] ?? `Request failed: ${status}`, { status });
 }
