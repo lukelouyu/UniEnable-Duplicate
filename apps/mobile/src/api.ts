@@ -1,6 +1,6 @@
 // The ONLY file that talks to the API. Screens call these functions; they never call fetch themselves.
 import { getDeviceId } from './deviceId';
-import type { Activity, NewActivity, Phrase, Plan, PlanPreferences } from './types';
+import type { Activity, ActivityChanges, NewActivity, Phrase, Plan, PlanPreferences } from './types';
 
 // The API link: EXPO_PUBLIC_API_URL from apps/mobile/.env.local, or else Luke's online API.
 export const API_BASE = process.env.EXPO_PUBLIC_API_URL || 'https://unienabler-api.onrender.com';
@@ -31,11 +31,18 @@ const json = (body: unknown) => JSON.stringify(body);
 
 export const api = {
   // Tasks
-  activities: () => request<{ items: Activity[] }>('/api/activities'),
+  // Optional: only tasks from one date to another (YYYY-MM-DD), e.g. api.activities({ from: today, to: nextWeek })
+  activities: (range: { from?: string; to?: string } = {}) => {
+    const query = new URLSearchParams(Object.entries(range).filter(([, v]) => v) as [string, string][]).toString();
+    return request<{ items: Activity[] }>('/api/activities' + (query ? '?' + query : ''));
+  },
   createActivity: (task: NewActivity) =>
     request<{ item: Activity }>('/api/activities', { method: 'POST', body: json(task) }),
   updateCompleted: (id: string, completed: boolean) =>
     request<{ item: Activity }>(`/api/activities/${encodeURIComponent(id)}`, { method: 'PATCH', body: json({ completed }) }),
+  // Edit a task: send only what changes, e.g. api.updateActivity(id, { name: 'Essay draft' })
+  updateActivity: (id: string, changes: ActivityChanges) =>
+    request<{ item: Activity }>(`/api/activities/${encodeURIComponent(id)}`, { method: 'PATCH', body: json(changes) }),
   deleteActivity: (id: string) =>
     request<{ deleted: boolean }>(`/api/activities/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
