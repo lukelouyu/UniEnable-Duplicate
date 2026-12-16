@@ -280,7 +280,7 @@ A milestone is **done** only when **all** of these are true:
 
 **Stuck for more than 30 minutes?** Message Luke right away, with a screenshot. Waiting doesn't help anyone.
 
-**Never wait for the API.** If an endpoint isn't ready, build the screen with fake data (or the local API from `npm run dev`). Connect it when it's ready.
+**Never wait for the API.** If an endpoint isn't ready, build the screen with fake data. Connect it when it's ready.
 
 <sub>[↑ Back to contents](#contents)</sub>
 

@@ -23,7 +23,7 @@ If you are stuck for more than 30 minutes on one step, message Luke with a scree
    - [2.5 What's in the repo](#25-whats-in-the-repo)
 - [3. Run the app](#3-run-the-app) *(15 min)*
    - [3.1 Download the libraries](#31-download-the-libraries)
-   - [3.2 Start the API and the app together](#32-start-the-api-and-the-app-together)
+   - [3.2 Start the app](#32-start-the-app)
    - [3.3 Open it on your phone](#33-open-it-on-your-phone)
    - [3.4 Common problems](#34-common-problems)
 - [4. Learn how to code in React Native](#4-learn-how-to-code-in-react-native) *(week 1)*
@@ -249,17 +249,15 @@ npm install
 
 This takes a few minutes. It creates a big `node_modules` folder. Never edit or commit that folder.
 
-### 3.2 Start the API and the app together
+### 3.2 Start the app
 
 ```powershell
 npm run dev
 ```
 
-This starts two things:
-- a **local copy of the API** on your computer, at http://127.0.0.1:3001, with fake sample data;
-- the **app in your web browser**, at http://localhost:8081.
+This starts the **app in your web browser**, at http://localhost:8081. It uses **Luke's online API** (https://unienabler-api.onrender.com), so you don't need to run a server yourself.
 
-**✅ Check:** open http://localhost:8081. You should see the starter app: the words *TODO: Today screen*, and **Today** and **Talk** at the bottom. Open http://127.0.0.1:3001/api/phrases. You should see some JSON text.
+**✅ Check:** open http://localhost:8081. You should see the starter app: the words *TODO: Today screen*, and **Today** and **Talk** at the bottom. Open https://unienabler-api.onrender.com/api/phrases. You should see some JSON text.
 
 To stop everything, click the terminal and press **Ctrl + C**.
 
@@ -272,7 +270,7 @@ To stop everything, click the terminal and press **Ctrl + C**.
 
 **✅ Check:** the app opens on your phone. When you save a file in VS Code, the phone updates by itself within a second or two.
 
-> The app on your phone can't reach the API on your computer (`127.0.0.1` on a phone means the phone itself). That's fine for now: screens show sample content. [section 7](#7-get-data-from-the-api-link) connects the phone to Luke's online API.
+> The app on your phone uses Luke's online API too, so phone and browser see the same API. Each phone (and each browser) keeps its **own** tasks: see [section 7](#7-get-data-from-the-api-link).
 
 ### 3.4 Common problems
 
@@ -557,7 +555,7 @@ Be specific, name the file, and ask for small steps. Good examples:
 Avoid:
 - ❌ "Build the whole Tasks feature." (Too big. You won't understand the result.)
 - ❌ Pasting passwords, API keys or personal data into the chat.
-- ❌ Letting it change files in `apps/api/`. That's Luke's area. Ask him instead.
+- ❌ Letting it change `API.md`, `deviceId.ts` or `scheduler.ts`. That's Luke's area. Ask him instead.
 - ❌ Letting it `git push` or merge for you while you're learning.
 
 **Rule of thumb:** if you can't explain a change in your own words, ask the AI to explain it before you commit it.
@@ -731,26 +729,26 @@ Now start the next piece of work with [section 6.1](#61-every-time-you-start-a-n
 
 ## 7. Get data from the API link
 
-Luke runs the API (the server). You only need two things from him: **the base link** (e.g. `https://unienabler-api.example.com`) and **the list of endpoints** (in `apps/api/README.md`).
+Luke runs the API (the server). You only need two things: **the base link**, https://unienabler-api.onrender.com, and **the list of endpoints**, in [`API.md`](../API.md). You can also try every endpoint at https://unienabler-api.onrender.com/api/docs.
 
 ### 7.1 Look at the data in your browser first
 
 Paste the link plus an endpoint into your browser, for example:
 
 ```
-https://<the link Luke sends>/api/phrases
+https://unienabler-api.onrender.com/api/phrases
 ```
 
 You'll see JSON. This is exactly what your code will receive. If the browser can't load it, your app can't either. Message Luke.
 
 ### 7.2 Tell the app to use that link
 
-The app reads the link from a setting called `EXPO_PUBLIC_API_URL`.
+The app **already uses** https://unienabler-api.onrender.com, so usually you don't need to do anything here. Only if Luke asks you to use a different API: the app reads the link from a setting called `EXPO_PUBLIC_API_URL`.
 
 1. In `apps/mobile/`, create a file named **`.env.local`** (copy `.env.example` and rename the copy).
 2. Put one line in it, with **no** `/` at the end:
    ```
-   EXPO_PUBLIC_API_URL=https://<the link Luke sends>
+   EXPO_PUBLIC_API_URL=https://<the other link Luke sends>
    ```
 3. Restart Expo **with a cache clear**, so it picks up the change:
    ```powershell
@@ -760,9 +758,11 @@ The app reads the link from a setting called `EXPO_PUBLIC_API_URL`.
 
 `.env.local` is ignored by Git on purpose, so each person can point at a different API. **Don't commit it.**
 
-If you don't create the file, the app uses the local API from `npm run dev` ([section 3.2](#32-start-the-api-and-the-app-together)).
+If you don't create the file, the app uses https://unienabler-api.onrender.com.
 
-**✅ Check:** reopen the app on your phone. The phrase cards now come from Luke's server. If he changes a phrase, it changes in your app after a refresh.
+**Each phone has its own tasks.** On first launch the app makes a random **device ID** and `api.ts` sends it with every request, so the API knows which phone is asking. A task you add in the browser won't show on your phone, and the other way round. That's expected.
+
+**✅ Check:** the phrase cards come from Luke's server. If he changes a phrase, it changes in your app after a refresh.
 
 ### 7.3 How the code fetches data
 
@@ -800,9 +800,9 @@ export function PhraseList() {
 
 This shows the three states every screen needs: **loading**, **error** (in plain words) and **data**.
 
-**Adding a new endpoint** (when Luke adds one to `apps/api/README.md`):
+**Adding a new endpoint** (when Luke adds one to `API.md`):
 
-1. Add its data shape to `apps/mobile/src/types.ts`. Copy the field names exactly from `apps/api/README.md`.
+1. Add its data shape to `apps/mobile/src/types.ts`. Copy the field names exactly from `API.md`.
 2. Add one line to the `api` object in `api.ts`, following the others. For example:
    ```ts
    tasks: () => request<{ items: Task[] }>('/api/tasks'),
@@ -831,8 +831,8 @@ So in the app:
 
 | Luke (backend) | You (app) |
 |---|---|
-| Builds the endpoints that save data, e.g. `POST /api/activities`, and lists them in `apps/api/README.md` | Builds the screens, and calls the `api.ts` functions |
-| Decides what each endpoint needs and sends back | Copies the field names exactly from `apps/api/README.md` into `types.ts` |
+| Builds the endpoints that save data, e.g. `POST /api/activities`, and lists them in `API.md` | Builds the screens, and calls the `api.ts` functions |
+| Decides what each endpoint needs and sends back | Copies the field names exactly from `API.md` into `types.ts` |
 | Tells you when an endpoint is ready | Shows **loading**, **error** and **saved** states |
 
 **You can start before Luke's part is ready.** Build every screen in two stages:
@@ -869,7 +869,7 @@ export function AddTaskBox() {
 ```
 
 **Stage 2: save on the server (when Luke says the endpoint is ready).**
-1. Check the endpoint is in `apps/api/README.md`, and that `api.ts` has a function for it (here `api.createActivity`). If it doesn't, add one ([section 7.3](#73-how-the-code-fetches-data)).
+1. Check the endpoint is in `API.md`, and that `api.ts` has a function for it (here `api.createActivity`). If it doesn't, add one ([section 7.3](#73-how-the-code-fetches-data)).
 2. In your screen, replace the `TODO(API)` line with the API call.
 3. Show what the **server** sends back (`item`), not what you typed. Then the screen always matches what's really saved.
 4. Add the **saving** and **error** states. If saving fails, **keep what the student typed** and say so in plain words, so they can try again.
@@ -918,9 +918,9 @@ export function AddTaskBox() {
 }
 ```
 
-Which fields a quick-add sends (here a default time and "no ratings yet") is **Luke's decision**. Ask him, and follow `apps/api/README.md`.
+Which fields a quick-add sends (here a default time and "no ratings yet") is **Luke's decision**. Ask him, and follow `API.md`.
 
-**✅ Check:** with `npm run dev` running, add a task, then **reload the app** (press `r` in the Expo terminal). The task is still there, because it came back from the server. Then stop the API (Ctrl + C) and try to add one: you see the plain error message, and your text is still in the box.
+**✅ Check:** with `npm run dev` running, add a task, then **reload the app** (press `r` in the Expo terminal). The task is still there, because it came back from the server. Then turn off your Wi-Fi and try to add one: you see the plain error message, and your text is still in the box.
 
 > **Talk is different.** Phrases are only **read** from the API (M4). Chat messages (M5) are **not saved anywhere**: they stay on screen until the student clears the chat.
 

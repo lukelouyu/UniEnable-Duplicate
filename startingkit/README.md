@@ -33,6 +33,6 @@ startingkit/
 
 - **Figma (the design):** https://www.figma.com/design/H7TOp3wny83NYOjbw2dPJX/UniEnabler-2.0-%C2%B7-Home-explorations
 - **Luke's repo (fork this one):** https://github.com/lukelouyu/UniEnabler
-- **The API's endpoints:** [apps/api/README.md](../apps/api/README.md)
+- **The API's endpoints:** [API.md](../API.md)
 
 **Stuck for more than 30 minutes?** Message Luke with a screenshot.

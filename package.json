@@ -3,22 +3,17 @@
   "version": "0.1.0",
   "private": true,
   "workspaces": [
-    "apps/api",
     "apps/mobile"
   ],
   "engines": {
     "node": ">=22.13.0"
   },
   "scripts": {
-    "dev": "concurrently -k -n API,APP \"npm:dev:api\" \"npm:web\"",
-    "dev:api": "npm run dev --workspace @unienable-duplicate/api",
+    "dev": "npm run web --workspace @unienable-duplicate/mobile",
     "dev:mobile": "npm run start --workspace @unienable-duplicate/mobile",
     "web": "npm run web --workspace @unienable-duplicate/mobile",
-    "test": "npm run test --workspace @unienable-duplicate/api && npm run test:plan --workspace @unienable-duplicate/mobile",
+    "test": "npm run test:plan --workspace @unienable-duplicate/mobile",
     "typecheck": "npm run typecheck --workspace @unienable-duplicate/mobile",
     "check": "npm run test && npm run typecheck"
-  },
-  "devDependencies": {
-    "concurrently": "^10.0.7"
   }
 }
