@@ -22,6 +22,8 @@ import App, { AppRoot } from '../../App';
 import { createAppServices } from '../../src/services/appServices';
 // eslint-disable-next-line import/first
 import { SEED_PHRASES } from '../fixtures/phrases';
+// eslint-disable-next-line import/first
+import { fakeApiClient } from '../mocks/fakeApiClient';
 
 describe('App shell', () => {
   beforeEach(() => { mockFontState = [true, null]; });
@@ -71,20 +73,24 @@ describe('App shell', () => {
     expect(screen.queryByLabelText('Loading UniEnable')).toBeNull();
   });
 
-  it('T-APP-07 Today makes no requests; Talk makes one public GET /api/phrases (no device ID)', async () => {
+  it('T-APP-07 Today sends one scoped GET /api/activities with a valid X-Device-Id; Talk one public GET /api/phrases without it', async () => {
     const fetchMock = globalThis.fetch as unknown as jest.Mock;
     await render(<App />);
-    expect(fetchMock).not.toHaveBeenCalled();
-    await fireEvent.press(screen.getByRole('tab', { name: 'Talk' }));
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-    const [url, init] = fetchMock.mock.calls[0] as [string, { method: string; headers: Record<string, string> }];
-    expect(url).toMatch(/\/api\/phrases$/);
-    expect(init.method).toBe('GET');
-    expect(Object.keys(init.headers).map((h) => h.toLowerCase())).not.toContain('x-device-id');
+    type Call = [string, { method: string; headers: Record<string, string> }];
+    const [todayUrl, todayInit] = fetchMock.mock.calls[0] as Call;
+    expect(todayUrl).toMatch(/\/api\/activities\?from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}&order=priority$/);
+    expect(todayInit.method).toBe('GET');
+    expect(todayInit.headers['X-Device-Id']).toMatch(/^[A-Za-z0-9-]{8,64}$/);
+    await fireEvent.press(screen.getByRole('tab', { name: 'Talk' }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    const [talkUrl, talkInit] = fetchMock.mock.calls[1] as Call;
+    expect(talkUrl).toMatch(/\/api\/phrases$/);
+    expect(Object.keys(talkInit.headers).map((h) => h.toLowerCase())).not.toContain('x-device-id');
   });
 
   it('T-APP-M2 Talk shows the nine cards from the API; My phrases survive switching tabs', async () => {
-    const services = createAppServices('2026-12-16', { phrases: async () => ({ items: [...SEED_PHRASES] }) });
+    const services = createAppServices(fakeApiClient({ phrases: SEED_PHRASES }));
     await render(<AppRoot services={services} />);
     await fireEvent.press(screen.getByRole('tab', { name: 'Talk' }));
     expect(await screen.findByRole('button', { name: 'I need a break.' })).toBeOnTheScreen();

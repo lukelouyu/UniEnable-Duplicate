@@ -6,6 +6,7 @@ import {
   act, fireEvent, render, screen,
 } from '@testing-library/react-native';
 import React from 'react';
+import { API_MESSAGES, ApiError, ApiIdentityError } from '../../src/apiErrors';
 import { TodayScreen } from '../../src/screens/TodayScreen';
 import type { ActivityService } from '../../src/services/contracts';
 import { ServiceProvider } from '../../src/services/ServiceContext';
@@ -138,7 +139,7 @@ describe('TodayScreen', () => {
     const { service, calls } = manualService();
     await renderToday(service);
     await act(async () => calls[0].reject(new Error('offline')));
-    expect(screen.getByRole('alert')).toHaveTextContent("Couldn't load your tasks. Check your connection, then try again.");
+    expect(screen.getByRole('alert')).toHaveTextContent('Couldn’t load your tasks. Check your connection, then try again.');
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(screen.getByLabelText('Loading tasks')).toBeBusy();
     expect(calls).toHaveLength(2);
@@ -179,5 +180,26 @@ describe('TodayScreen', () => {
     await renderToday(withTasks([flexibleTask({ name: 'Plain' })]));
     await screen.findByText('1.  Plain');
     expect(screen.queryByRole('button', { name: /Plain/ })).toBeNull();
+  });
+
+  it('T-TODAY-M6-01 api.ts errors add their plain words (phone not identified, too many requests)', async () => {
+    const { service, calls } = manualService();
+    await renderToday(service);
+    await act(async () => calls[0].reject(new ApiIdentityError('identity-unavailable', API_MESSAGES.identity)));
+    expect(screen.getByRole('alert')).toHaveTextContent(`Couldn’t load your tasks. ${API_MESSAGES.identity}`);
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    await act(async () => calls[1].reject(new ApiError('rate-limited', API_MESSAGES.rateLimited, { status: 429 })));
+    expect(screen.getByRole('alert')).toHaveTextContent(`Couldn’t load your tasks. ${API_MESSAGES.rateLimited}`);
+  });
+
+  it('T-TODAY-M6-02 Refresh asks again with the same range and shows the new answer', async () => {
+    const { service, calls } = manualService();
+    await renderToday(service);
+    await act(async () => calls[0].resolve([flexibleTask({ name: 'First' })]));
+    await fireEvent.press(screen.getByRole('button', { name: 'Refresh' }));
+    expect(calls).toHaveLength(2);
+    expect(calls[1].query).toEqual(calls[0].query);
+    await act(async () => calls[1].resolve([flexibleTask({ name: 'Added on another visit' })]));
+    expect(screen.getByText('1.  Added on another visit')).toBeOnTheScreen();
   });
 });

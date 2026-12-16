@@ -13,7 +13,8 @@ Roadmap: `UniEnable_2.0_Claude_Master_Prompt_Backend_Aligned.md` (kept outside t
 | M1d: Today dashboard (old M1b) | PAUSED, not verified | — | `milestone-m1d-today`, commit `45f9e82` |
 | M2, M3a, M3b, M5 | ✅ VERIFIED (local/mocks), see PROGRESS_REPORT | — | — |
 | M4 | ✅ VERIFIED live read-only (16 Dec 2026), see PROGRESS_REPORT | — | — |
-| M6 … M14 | NOT STARTED | — | — |
+| M6 | ✅ VERIFIED guest mode (D-C exception extended; deviceId.ts switch approved by Luke) | — | — |
+| M7 … M14 | NOT STARTED | — | — |
 
 Status words: NOT STARTED · IN PROGRESS · BLOCKED · VERIFIED (all checks passed with evidence) · APPROVED (VERIFIED + Luke's approval; Claude can't approve its own work).
 
