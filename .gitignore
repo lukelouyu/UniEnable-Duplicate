@@ -7,4 +7,3 @@ web-build/
 .env
 .env.local
 apps/mobile/.env.local
-apps/api/data/

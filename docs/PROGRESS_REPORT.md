@@ -16,7 +16,8 @@ A live log, updated after every step. The formal record (evidence, decisions, ap
 | M4 Phrase API | ✅ VERIFIED live (16 Dec 2026, Luke's OK), uncommitted |
 | M6 Today live (guest mode) | ✅ VERIFIED guest mode, branch `milestone-m6-today-live`, uncommitted. Signed-in mode deferred (D-C exception extended) |
 | M7 Add · M8 Details · M9 Delete+Undo · M10 Plan my day | ✅ VERIFIED (Jest 488/488, live API 21/21, browser journey), waiting for approval. Branch `milestone-m7-tasks`, committed. M10 local-preview gates skipped, approved by Luke 16 Dec 2026 |
-| M11 onwards | ⏸ NOT STARTED |
+| M11 Journeys · M12 Accessibility/offline · M13 Regression | ✅ VERIFIED (Jest 505/505, backend 355/355, parity 301/301, web checks), waiting for approval. Signed-in journeys BLOCKED with M1c; native and screen-reader checks NOT RUN |
+| M14 Freeze and cleanup | ✅ cleanup VERIFIED (FocusTimer, Planner, expo-notifications, `apps/api` ignore line removed; deviceId.ts kept). MVP freeze acceptance PENDING |
 
 ---
 

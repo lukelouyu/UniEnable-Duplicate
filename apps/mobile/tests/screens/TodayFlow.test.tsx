@@ -6,7 +6,7 @@ import {
   fireEvent, render, screen,
 } from '@testing-library/react-native';
 import React from 'react';
-import { ApiError, ApiUnavailableError } from '../../src/apiErrors';
+import { API_MESSAGES, ApiError, ApiUnavailableError } from '../../src/apiErrors';
 import { TodayFlow } from '../../src/screens/TodayFlow';
 import type { ActivityService, PlanningService } from '../../src/services/contracts';
 import { ServiceProvider } from '../../src/services/ServiceContext';
@@ -43,11 +43,11 @@ describe('Today flow', () => {
     await press('Save activity');
     expect(screen.getByText('Type a name for the activity.')).toBeOnTheScreen();
     expect(create).not.toHaveBeenCalled();
-    activities.failNext(new ApiUnavailableError('timeout', 'The API took too long to answer.'));
+    activities.failNext(new ApiUnavailableError('timeout', API_MESSAGES.timeout));
     await fireEvent.changeText(screen.getByLabelText('Activity name'), 'Essay');
     await press('When: Tomorrow');
     await press('Save activity');
-    expect(await screen.findByText(/Couldn’t save the activity\. The API took too long to answer\. It may still have worked/)).toBeOnTheScreen();
+    expect(await screen.findByText(/Couldn’t save the activity\. UniEnabler took too long to answer\. Check your connection and try again\. It may still have worked/)).toBeOnTheScreen();
     expect(screen.getByLabelText('Activity name').props.value).toBe('Essay');
     expect(create).toHaveBeenCalledTimes(1);
   });

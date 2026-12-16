@@ -76,12 +76,16 @@ export class ApiResponseError extends ApiRequestError {}
 /** This phone's device ID wasn't available, so the request was NOT sent. */
 export class ApiIdentityError extends ApiRequestError {}
 
-/** The messages api.ts uses when the server doesn't give one. */
+/**
+ * The messages api.ts uses when the server doesn't give one. Students see these, so they say
+ * "UniEnabler", never "the API". `network` is the exact no-internet message from
+ * startingkit/WORKFLOW.md (M12).
+ */
 export const API_MESSAGES = {
-  server: 'The API had a problem.',
-  timeout: 'The API took too long to answer.',
-  network: 'Could not reach the API.',
-  malformed: 'The API sent an answer the app could not read.',
+  server: 'UniEnabler had a problem. Please try again in a few minutes.',
+  timeout: 'UniEnabler took too long to answer. Check your connection and try again.',
+  network: 'Can’t reach UniEnabler. Check your connection and try again.',
+  malformed: 'UniEnabler sent an answer the app could not read. Please try again.',
   rateLimited: 'Too many requests. Please wait a minute and try again.',
   identity: 'This phone could not be identified, so nothing was sent.',
   unauthorized: 'Please sign in again.',

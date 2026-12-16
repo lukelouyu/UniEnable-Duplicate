@@ -4,7 +4,7 @@
 // 3. Airbnb-style rules for code written from M0 on. The official Airbnb packages only support
 //    ESLint 8 and typescript-eslint 7, so the closest rules are listed here instead
 //    (docs/DEVELOPMENT_PROGRESS.md, "Lint deviations"). Older prototype files (scheduler.ts,
-//    Planner.tsx, FocusTimer.tsx, ...) get layers 1 and 2 only, until a milestone changes them.
+//    quickAdd.ts, ...) get layers 1 and 2 only, until a milestone changes them.
 const { defineConfig } = require('eslint/config');
 const expoConfig = require('eslint-config-expo/flat');
 
@@ -39,8 +39,8 @@ module.exports = defineConfig([
   { ignores: ['dist/*', '.expo/*', 'web-build/*', 'coverage/*'] },
   {
     // TypeScript already checks that every `ns.member` exists (npm run typecheck). This rule
-    // can't follow some `export *` chains and wrongly flags expo-notifications' AndroidImportance,
-    // so typescript-eslint recommends turning it off for TS files.
+    // can't follow some `export *` chains (it wrongly flagged a real export of a package), so
+    // typescript-eslint recommends turning it off for TS files.
     files: ['**/*.{ts,tsx}'],
     rules: { 'import/namespace': 'off' },
   },
