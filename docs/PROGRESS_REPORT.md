@@ -15,7 +15,9 @@ A live log, updated after every step. The formal record (evidence, decisions, ap
 | M2 Talk grid · M3a Show Phrase · M3b Speech and Flip · M5 Chat | ✅ VERIFIED (mocks/local), branch `milestone-m2-talk`, uncommitted |
 | M4 Phrase API | ✅ VERIFIED live (16 Dec 2026, Luke's OK), uncommitted |
 | M6 Today live (guest mode) | ✅ VERIFIED guest mode, branch `milestone-m6-today-live`, uncommitted. Signed-in mode deferred (D-C exception extended) |
-| M7 onwards | ⏸ NOT STARTED |
+| M7 Add · M8 Details · M9 Delete+Undo · M10 Plan my day | ✅ VERIFIED (Jest 488/488, live API 21/21, browser journey), waiting for approval. Branch `milestone-m7-tasks`, committed. M10 local-preview gates skipped, approved by Luke 16 Dec 2026 |
+| M11 Journeys · M12 Accessibility/offline · M13 Regression | ✅ VERIFIED (Jest 505/505, backend 355/355, parity 301/301, web checks), waiting for approval. Signed-in journeys BLOCKED with M1c; native and screen-reader checks NOT RUN |
+| M14 Freeze and cleanup | ✅ cleanup VERIFIED (FocusTimer, Planner, expo-notifications, `apps/api` ignore line removed; deviceId.ts kept). MVP freeze acceptance PENDING |
 
 ---
 
@@ -209,3 +211,35 @@ Nothing is committed. M0 + M1a + M1b so far are uncommitted on `milestone-m0-fou
 - Notch / home-indicator padding (safe areas are 0 on web).
 - The phone's own large-text setting; real screen-reader speech.
 
+
+- [x] **M7–M10** (Luke: "Start 7 onwards", 16 Dec 2026). ✅ VERIFIED, waiting for approval (paused once at the usage limit, then resumed). Branch `milestone-m7-tasks` from `09c7054`; nothing committed.
+  - **Luke's decisions (16 Dec 2026):**
+    - New task defaults: "Any time in a window" 08:00–22:00, 30 min, demand MEDIUM.
+    - When → date: Today +0, Tomorrow +1, This week +6, Later +14 days.
+    - Ratings: PLANNER_ALGORITHM.md §7 tables (Must 5 / Should 3 / Nice 1; Today 5, Tomorrow 4, This week 3, Later 1; commitment 3). `quickAdd.ts` filled in, its 3 tests switched on.
+    - Undo: **delayed delete**. The task is hidden; DELETE is sent on Done, on another delete, on opening Plan my day, or when the Today tab is left. Undo sends nothing, so the task comes back exactly as it was.
+  - **Written:**
+    - `src/newTask.ts` (name rule 1–120 trimmed, When/importance options, `buildNewTask`), `src/changeErrors.ts` (certain vs uncertain failures; never resends).
+    - `screens/AddTaskScreen.tsx` (M7), `screens/TaskDetailsScreen.tsx` (M8: Mark done / Activity complete / Reopen; 404 → "isn't on your list any more"), `components/ConfirmationDialog.tsx` (M9), `screens/TodayFlow.tsx` (links the screens, Undo banner, added notice), `screens/PlanDayScreen.tsx` (M10: Effort, Busy-ness warning, order with "Why", Didn't fit, Use this plan, 409 → Make a new plan, Plan saved).
+    - `services/remoteActivityService.ts`: create / setCompleted / remove switched on (update stays not-ready: no edit screen in the MVP). `services/remotePlanningService.ts` (new). `appServices.ts` uses both. `TodayScreen.tsx`: "+ Add activity", "Plan my day" (Today and Tomorrow only), controlled chip, hidden tasks. `App.tsx` uses `TodayFlow`.
+    - Tests: T-RACT-03…06 (POST body, PATCH `{completed}` set not toggle, DELETE + 404, update not-ready); `fakeApiClient` covers all task/plan calls; 3 old "not ready" assertions updated.
+  - **Also done:** glossary fix on task cards ("Fixed" → "Set time", `activityText.ts` + 3 test files). New tests: `tests/screens/TodayFlow.test.tsx` T-FLOW-01…06 (add with defaults + notice; blank name / timeout keeps input, one POST; done → Activity complete → reopen as explicit sets; Cancel / confirm / Undo sends nothing; DELETE sent on next delete and on leaving the tab; plan reasons, 409 → Make a new plan → Plan saved) and `tests/services/remotePlanningService.test.ts` T-RPLAN-01…03.
+  - **Checks:** `CI=true npm run check` **exit 0**: planner Node tests 11/11 (0 skipped; was 8 + 3 skipped); **Jest 35 suites, 488/488**; typecheck 0 errors; lint 0 errors, 1 old warning (`FocusTimer.tsx:79`).
+  - **Live check** (Luke's OK, 16 Dec 2026, ~20:25 Singapore time): `https://unienabler-api.onrender.com`, two fresh made-up device IDs (`m7-check-a-…`, `m7-check-b-…`), the exact bodies `buildNewTask` makes. **21/21 PASS**:
+    - M7: POST → 201, `completed: false`, server priorityScore 128 (Must + Tomorrow) and 150 (Should + Today), matching the quick-add tables; 121-character name → 400 "Name must be 1–120 characters".
+    - M8: PATCH `{completed: true}` twice stays done (a set, not a toggle); `{completed: false}` reopens; completing keeps adopted planned times.
+    - M10: POST /api/plan (unwrapped) placed tomorrow's task at 08:00–08:35, reason "Priority 128", Effort 3/15; generating saved nothing; adopt with changed times → 409 with the API's message; adopt of the exact plan saved plannedStart/End 08:00–08:35 and kept the 08:00–22:00 window.
+    - Scope: device B saw none of A's tasks, got 404 deleting A's task and an empty plan; no device ID → 400.
+    - M9: DELETE → 200 for both fake tasks, a second DELETE → 404; device A ended with 0 tasks.
+    - Script kept outside the repo (scratchpad `m7-live-check.mjs`); it uses its own fetch, not the app.
+  - **Finding for Luke:** the planner's day ends at **20:00** (`scheduler.ts` defaults `end: 1200`, same on the server), but quick-added tasks have a window to 22:00. So after about 19:30 a task added for *today* shows under "Didn't fit: Not enough time left in this window." (seen live at ~20:25). Options: keep it (the student still sees the task), end quick-add windows at 20:00, or change the planner's day end (Luke owns the planner). **Luke's decision (16 Dec 2026): keep it as it is.**
+  - **M10 scope:** the roadmap's local-preview gates (M10a/b, scheduler.ts on the phone) were skipped; the app calls the server planner directly (same algorithm, parity-tested). **Approved by Luke, 16 Dec 2026.** Committed on `milestone-m7-tasks` (not pushed or merged).
+  - **Browser check** (web export served at 127.0.0.1:8094, live API, this browser's own new device ID, one fake task):
+    - Quick add → Save → list switched to Tomorrow with "Added “Browser check fake task” for Tomorrow."; server stored Nice + Tomorrow = 4² × (1 + 3) = 64 (a user click picked Nice to do; the maths is right).
+    - Details → Mark done → "Activity complete" (Figma 08.3) → Reopen activity → "Status: to do".
+    - The chosen chip is kept after returning from details. Plan my day is offered on Today/Tomorrow, hidden on 7 days.
+    - Plan my day → "Effort · 3 of 15", "08:00 Browser check fake task, 08:00 – 08:35 · Why: Priority 64" → Use this plan → "Plan saved" → card reads "Planned 08:00 – 08:35 · Between 08:00 and 22:00".
+    - Delete → dialog `role=alertdialog`, `aria-modal=true`, named by its question, focus starts on Cancel → confirm → task hidden, Undo banner; server still had 1 task → Undo → task back with its planned time.
+    - Delete again → switch to Talk → server has **0 tasks** (DELETE sent on leaving the tab). No console errors.
+  - **Not verified:** TalkBack/VoiceOver, native iOS/Android, landscape and largest text for the new screens; focus does not return to the Delete button after Cancel; the Undo banner has no keyboard focus move.
+  - **Left to do (no decision needed, later):** separate screen tests for AddTask / TaskDetails / ConfirmationDialog edge cases (404 on details, double press), browser check of the web export (layout, keyboard, dialog focus), DEVELOPMENT_PROGRESS.md section and the milestone report. Not done: dialog focus return to the Delete button; TalkBack/VoiceOver; native runs.

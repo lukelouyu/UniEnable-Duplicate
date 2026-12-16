@@ -4,8 +4,8 @@ import { ratingsFromWords } from './quickAdd.ts';
 import { priority, type Task } from './scheduler.ts';
 
 // EXERCISE 1 (startingkit/PLANNER_ALGORITHM.md, section 7.2).
-// These tests are switched OFF for now. When you start the exercise, change true to false.
-const SKIP = true;
+// Switched on in M7 (16 Dec 2026), when the tables were filled in.
+const SKIP = false;
 
 // A tiny helper: make a task from the two words, and give back its priority.
 const score = (importance: 'must' | 'should' | 'nice', when: 'today' | 'tomorrow' | 'week' | 'later') => {

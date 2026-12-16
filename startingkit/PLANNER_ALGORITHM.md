@@ -216,7 +216,7 @@ All 3 tasks fit (375 = 225 + 96 + 54), with only the 3 unavoidable penalty point
 
 ## 4. Where each step is in the code
 
-All of it is in **`apps/mobile/src/scheduler.ts`** (about 120 lines). The screen that uses it is `apps/mobile/src/Planner.tsx`.
+All of it is in **`apps/mobile/src/scheduler.ts`** (about 120 lines). No screen calls it directly: the app's Plan my day screen (`apps/mobile/src/screens/PlanDayScreen.tsx`) asks the API, whose planner (`core/planner.py`) is checked against this file with the same test cases.
 
 ⚠️ The code is written in a **very short style**: one-letter names, no comments. Don't worry: use this table as a map.
 
@@ -680,7 +680,7 @@ That doesn't change anything in this guide. The function, its tests and the reci
 
 Until then, build the M10 screen with `optimizeDay` and fake tasks, like the Today screen in [M1](M1_FIRST_STEP.md).
 
-> Note: the old `Planner.tsx` button still says "🍅 Optimize my plan". In the new screen, write **Plan my day**.
+> Note: some Figma frames still say "Optimize my plan". On screen, always write **Plan my day**.
 
 <sub>[↑ Back to contents](#contents)</sub>
 

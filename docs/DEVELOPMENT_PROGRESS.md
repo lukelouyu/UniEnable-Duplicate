@@ -14,7 +14,11 @@ Roadmap: `UniEnable_2.0_Claude_Master_Prompt_Backend_Aligned.md` (kept outside t
 | M2, M3a, M3b, M5 | ✅ VERIFIED (local/mocks), see PROGRESS_REPORT | — | — |
 | M4 | ✅ VERIFIED live read-only (16 Dec 2026), see PROGRESS_REPORT | — | — |
 | M6 | ✅ VERIFIED guest mode (D-C exception extended; deviceId.ts switch approved by Luke) | — | — |
-| M7 … M14 | NOT STARTED | — | — |
+| M7, M8, M9, M10 | **APPROVED** | Luke, 16 Dec 2026 ("Start M11 to M14") | `milestone-m7-tasks`, commit `139d16d` |
+| M11: Cross-interface journeys | ✅ VERIFIED guest mode; signed-in journeys BLOCKED with M1c | — | `milestone-m7-tasks` (uncommitted) |
+| M12: Accessibility, offline, HTTP resilience | ✅ VERIFIED on web + Jest; native and screen-reader checks NOT RUN | — | same |
+| M13: Regression and release candidate | ✅ VERIFIED (no Critical/High defects) | — | same |
+| M14: Freeze and legacy cleanup | ✅ cleanup VERIFIED (Luke approved removal, 16 Dec 2026); MVP freeze acceptance PENDING | — | same |
 
 Status words: NOT STARTED · IN PROGRESS · BLOCKED · VERIFIED (all checks passed with evidence) · APPROVED (VERIFIED + Luke's approval; Claude can't approve its own work).
 
@@ -214,3 +218,141 @@ The plan changed to the auth-aligned roadmap (`UniEnable_2.0_Claude_Master_Promp
 | HTTP boundary | grep `fetch(` / `XMLHttpRequest` / axios in `src/` outside `api.ts` | — | none |
 | Skill | `~/.claude/skills/unienabler-resources` | — | present (SKILL.md, references, scripts, text) plus a 6-PDF library. Not run: the lookups are M1b's first step |
 
+
+---
+
+## M7–M10: Add, details, delete with Undo, Plan my day (16 Dec 2026)
+
+MILESTONE REPORT · Milestones M7, M8, M9 (a+b), M10 · Status: VERIFIED · User approval: PENDING
+
+1. **Scope:** Quick add (name, When, Must/Should/Nice), task details with Mark done / Reopen, delete with confirmation and Undo, Plan my day with Use this plan. Edit activity (08.2), More details (10.2–10.3) and Planning settings are not in the MVP.
+2. **Decisions (Luke, 16 Dec 2026):** quick-add tasks are 08:00–22:00, 30 min, demand MEDIUM; This week +6 days, Later +14; ratings from PLANNER_ALGORITHM.md §7; Undo = delayed DELETE (sent on Done, next delete, opening Plan my day, or leaving the Today tab); keep the planner's 20:00 day end even though quick-add windows end at 22:00.
+3. **Files:** new `src/newTask.ts`, `src/changeErrors.ts`, `components/ConfirmationDialog.tsx`, `screens/AddTaskScreen.tsx`, `TaskDetailsScreen.tsx`, `TodayFlow.tsx`, `PlanDayScreen.tsx`, `services/remotePlanningService.ts`; changed `quickAdd.ts` (+ its test switched on), `activityText.ts` ("Set time"), `TodayScreen.tsx`, `remoteActivityService.ts`, `appServices.ts`, `App.tsx`. Preserved: `scheduler.ts`, `deviceId.ts`, `API.md`, `api.ts`.
+4. **Design:** the Today tab is a small flow component (like TalkFlow); screens get data only from services; HTTP only in api.ts. Changes are never retried; timeouts, lost connections, 5xx and unreadable answers say "It may still have worked: check your list".
+5. **Backend/API:** live checks on `https://unienabler-api.onrender.com` with made-up device IDs, 21/21 pass (see PROGRESS_REPORT); fake data deleted. Render's deployed commit still not checked.
+6. **Tests:** T-FLOW-01…06, T-RACT-03…06, T-RPLAN-01…03, quick-add tables 3/3. `CI=true npm run check` exit 0: planner 11/11, Jest 35 suites 488/488, typecheck 0, lint 0 errors / 1 old warning.
+7. **UI/a11y:** browser journey on the web export (see PROGRESS_REPORT). Not done: native runs, screen readers, landscape, largest text on these screens, focus return after the dialog.
+8. **Deviation, approved by Luke (16 Dec 2026, "Approve skipping the local preview"):** M10a/M10b (local scheduler preview, local adoption) were skipped; the app uses the server planner directly (`core/planner.py`, parity-tested with `scheduler.ts`). `scheduler.ts` is unchanged.
+9. **Next:** M11 cross-interface integration testing (signed-in journeys stay blocked with M1c).
+
+
+---
+
+## M11–M14: Integration, resilience, release candidate, freeze prep (16 Dec 2026)
+
+MILESTONE REPORT · M11, M12, M13 (M14 prepared, not done) · Status: VERIFIED, with the limits below · User approval: PENDING
+
+Luke's instruction: "Start M11 to M14" (16 Dec 2026). Recorded as approval of M7–M10 and as the go-ahead for the four gates. Roadmap: `UniEnable_2.0_Claude_Master_Prompt_Auth_Aligned.md` §Phase 5; team guide: `startingkit/WORKFLOW.md` §3.5.
+
+### What changed
+
+| File | Change | Why |
+|---|---|---|
+| `src/apiErrors.ts` | `API_MESSAGES`: `network` is now exactly *"Can’t reach UniEnabler. Check your connection and try again."*; `timeout`, `server`, `malformed` say "UniEnabler", not "the API" | WORKFLOW M12 wording; students shouldn't see "API" |
+| `tests/mocks/fakeServer.ts` (new) | In-memory stand-in for the Django API (per-device tasks, plan, adopt with 409 when tasks changed, phrases, offline and fault injection), used as `fetch` for a real `api.ts` client | M11/M12 journeys run through every app layer |
+| `tests/integration/journeys.test.tsx` (new) | T-INT-01…16 | M11 journeys + M12 resilience |
+| `tests/integration/a11yAudit.test.tsx` (new) | T-A11Y-01 | M12 automated accessibility pass on 15 screens |
+| `tests/api/apiClient.test.ts`, `apiErrors.test.ts`, `tests/screens/TodayFlow.test.tsx` | Use `API_MESSAGES.*` instead of the old literal words | Follows the wording change |
+| `.claude/launch.json` | `web-export-m12` static server for the browser check | Not app code |
+
+Preserved: `scheduler.ts`, `deviceId.ts`, `API.md`, `api.ts`, every screen and component. No backend, Render or Neon change.
+
+### M11 journeys (guest mode, whole app, fake server through real `api.ts`)
+
+| ID | Journey | Checks |
+|---|---|---|
+| T-INT-01 | Launch → Today → Talk | No sign-in; one scoped GET with X-Device-Id, one public GET without |
+| T-INT-02 | Today → Add → Save → Today | Shown after the API confirms; 1 POST; stored once |
+| T-INT-03 | Details → Mark done → Today → Reopen → Today | Done section appears/disappears; PATCH `{completed:true}` then `{completed:false}` |
+| T-INT-04 | Delete → Cancel → Confirm → Undo, then Delete → Done | 0 DELETE until Done, then 1; server and list agree |
+| T-INT-05 | Delete → switch to Talk → back | Waiting DELETE sent on leaving; task gone |
+| T-INT-06 | Plan my day → Use this plan → Return to Today | Plan saves nothing; after adopt the list shows planned times |
+| T-INT-07 | Plan made → tasks change elsewhere → Use this plan | 409 shown → Make a new plan → new task included → saved |
+| T-INT-08 | Offline at launch → Try again | Exact no-internet message as an alert; recovers |
+| T-INT-09 | Save while offline → Save again | Typed name kept; not resent by itself; created once |
+| T-INT-10 | Mark done times out | "It may still have worked: check your list"; button usable; 1 PATCH |
+| T-INT-11 | Talk gets a 502 HTML page → Try again | Plain words; recovers |
+| T-INT-12 | Double press on Save / Mark done / Use this plan | 1 POST, 1 PATCH, 1 adopt |
+| T-INT-13 | Phone A, then phone B | B sees none of A's tasks; A's data unchanged |
+| T-INT-14 | Talk → card → Speak → Stop → Flip → Back | Right sentence spoken; speech stops; back on grid |
+| T-INT-15 | My phrase + chat | Works; only GET requests (nothing saved) |
+| T-INT-16 | Offline Talk | Cards say offline; My phrase, Speak and chat still work |
+
+Mutation check: removing Quick add's double-press guard makes T-INT-12 fail (restored). Journeys ran 4× in a row: 15/15 (then 17/17 with T-INT-16).
+
+**BLOCKED with M1c (auth API doesn't exist):** guest → account binding, two devices on one account, account A → sign out → account B isolation, 401 → refresh. Device-level isolation (T-INT-13) is the nearest check available.
+
+### M12 accessibility and resilience
+
+| Check | Method | Result |
+|---|---|---|
+| Every button/tab named and ≥ 48 tall; every text box named | T-A11Y-01 walks 15 screens: Today, Quick add, Task details, Delete dialog, Activity complete, Plan my day, Plan saved, Talk, Show phrase, My phrase, Chat, Account, Sign in, Create an account | PASS, 0 problems. Mutation: Back button set to 40 → reported on 6 screens (restored) |
+| No-internet message | Jest T-INT-08/09/16 + web export pointed at an unreachable address | Exact text shown as `alert` on Today and in Talk; no crash; + My phrase and Open chat stay available |
+| Largest text | Web, 320×568, every text doubled | No sideways scroll, no clipped text, no control under 48 px |
+| Landscape | Web, 568×320 | No sideways scroll; tab bar inside the view; content scrolls (see M12-L2) |
+| Timeout, 5xx, unreadable answer, 409, offline, double press | T-INT-07…12, plus the M0 api tests (429/Retry-After, 413, 400, 404) | PASS |
+| Deployed API (read-only) | `GET /api/health`, `GET /api/phrases` | 200, 200; 9 phrases |
+
+**NOT RUN (need a phone or a person):** TalkBack/VoiceOver listening, native iOS/Android runs, phone font-scale setting, safe areas on a notch, focus return after the delete dialog, reduced motion. **Not done on purpose:** live 429/413/task-cap checks (the roadmap forbids exhausting shared production limits); Render's deployed commit is still unverified.
+
+### M13 regression (all run 16 Dec 2026)
+
+| Check | Command | Exit | Result |
+|---|---|---|---|
+| Full gate | `CI=true npm run check` | 0 | planner 11/11; **Jest 37 suites, 505/505**; typecheck 0 errors; lint 0 errors, 1 old warning (`FocusTimer.tsx:79`) |
+| Coverage | `CI=true npx jest --coverage` | 0 | api.ts + services: 98.23 % statements, 96 % branches, 100 % functions, 99.5 % lines |
+| Web build | `npx expo export --platform web` | 0 | 599 KB bundle |
+| Backend tests | `pytest` on a `git archive` copy of `0f3d0b7`, no DATABASE_URL (SQLite) | 0 | **355 passed** |
+| Migrations | `manage.py makemigrations --check --dry-run` | 0 | no changes |
+| Planner parity | `node tools/make_parity_cases.mjs apps/mobile/src/scheduler.ts` (into the copy) | 0 | 301 cases, identical to the stored `planner_cases.json` |
+| Boundaries | grep | — | no `fetch`/XHR/axios outside `api.ts`; one URL (`DEFAULT_API_URL`); no `console`, `any`, `@ts-ignore`; no banned glossary words on screen |
+
+**Defects (none Critical or High):**
+
+| ID | Severity | What | Status |
+|---|---|---|---|
+| M12-M1 | Medium | No-internet text didn't match WORKFLOW and said "API" | **Fixed** (this change) |
+| M11-L1 | Low | The Talk grid reads the phrase cards again every time it opens (extra public GET) | Open: harmless, no data saved |
+| M12-L2 | Low | Landscape on a short phone: header + tab bar leave about 145 px for content | Open: scrolls fine |
+| M13-L3 | Medium (tests) | On a cold Jest cache (every CI run, after `npm ci`) the first test of a screen suite took up to 23 s, past Jest's 5 s limit | **Fixed in M14**: `testTimeout: 60000` in `jest.config.js` |
+| M13-L4 | Low | `FocusTimer.tsx` and `Planner.tsx` (old prototype, post-MVP) aren't used by the app; FocusTimer writes to AsyncStorage | **Fixed in M14**: removed |
+
+### M14 prepared (nothing removed)
+
+The roadmap needs Luke's explicit removal approval. Legacy map:
+
+| Item | Used by the app? | Proposal |
+|---|---|---|
+| `.gitignore` line `apps/api/data/` | No (`apps/api` removed in `20430b3`) | Remove the line |
+| `src/FocusTimer.tsx`, `src/Planner.tsx` | No (not imported, not in the bundle) | Remove, or keep for after the MVP (focus timer is post-MVP) |
+| `expo-notifications` dependency + `app.json` plugin | Only by FocusTimer | Remove with FocusTimer |
+| `src/deviceId.ts` | No (replaced by `appDeviceIdentity` in M6) | Protected by AGENTS.md: Luke decides |
+
+CI (`.github/workflows/checks.yml`) and npm scripts don't reference any legacy file. The team guide's M14 ("Share the app": Expo Go link or APK) needs Luke's Expo account and is outward-facing, so it waits for him.
+
+### M14 cleanup done (Luke: "Remove all except deviceId", 16 Dec 2026)
+
+| Change | Files |
+|---|---|
+| Removed the unused prototypes | `src/FocusTimer.tsx`, `src/Planner.tsx` (deleted) |
+| Removed `expo-notifications` (only FocusTimer used it) | `apps/mobile/package.json`, `package-lock.json` (`npm uninstall`), `app.json` plugin |
+| Removed the stale `apps/api/data/` line | `.gitignore` |
+| Updated what pointed at them | `src/README.md` file map; `eslint.config.js` comments; `startingkit/PLANNER_ALGORITHM.md` (scheduler.ts is now checked against the server planner; no "Optimize my plan" note about Planner.tsx) |
+| Jest cold-start limit (M13-L3) | `jest.config.js`: `testTimeout: 60000` |
+| Kept, as asked | `src/deviceId.ts` (unused since M6; protected by AGENTS.md) |
+
+`scheduler.ts` stays: its Node tests and the backend parity cases use it.
+
+| Check after cleanup | Command | Exit | Result |
+|---|---|---|---|
+| Clean install | `npm ci` | 0 | from the updated lockfile |
+| Full gate, cold Jest cache ×2 | `npx jest --clearCache`, then `CI=true npm run check` | 0, 0 | planner 11/11; Jest 37 suites 505/505; typecheck 0; **lint 0 problems** (the old warning was in FocusTimer.tsx) |
+| Full gate, warm | `CI=true npm run check` | 0 | same |
+| Before the timeout fix | same, cold | 1 | 1 timeout (T-TALK-01 at 15 s); per-test timings cold: T-REG-01 23.4 s, T-LOGIN-01 23.4 s, T-TALK-01 23.2 s; warm all < 1 s |
+| Web build | `npx expo export --platform web` | 0 | 599 KB; no FocusTimer or expo-notifications in the bundle |
+| Dependency audit | `npm audit` | 1 | 25 moderate, 0 high/critical (same as M0, dev tooling) |
+| CI and scripts | read `checks.yml`, `package.json` scripts | — | nothing referred to the removed files |
+
+Not done (needs Luke): the team guide's "Share the app" (Expo Go link or APK) needs his Expo account; MVP freeze acceptance; commit/merge.
+
+**Next:** Luke's approval of M11–M14 and MVP freeze acceptance.

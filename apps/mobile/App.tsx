@@ -14,7 +14,7 @@ import { TabBar, type TabId } from './src/components/TabBar';
 import { AccountScreen } from './src/screens/AccountScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { RegisterScreen } from './src/screens/RegisterScreen';
-import { TodayScreen } from './src/screens/TodayScreen';
+import { TodayFlow } from './src/screens/TodayFlow';
 import { TalkFlow } from './src/screens/TalkFlow';
 import type { Phrase } from './src/types';
 import { createAppServices } from './src/services/appServices';
@@ -107,7 +107,7 @@ function AppFrame(): React.JSX.Element {
           <RegisterScreen initialEmail={email} onDone={() => goTo('account', '')}
             onSignIn={(typed) => goTo('login', typed)} onBack={() => setOverlay('account')} />
         )}
-        {!shown && tab === 'today' && <TodayScreen />}
+        {!shown && tab === 'today' && <TodayFlow />}
         {!shown && tab === 'talk' && (
           <TalkFlow myPhrases={myPhrases} onAddMyPhrase={(p) => setMyPhrases((list) => [...list, p])} />
         )}

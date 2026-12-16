@@ -81,7 +81,7 @@ describe('mock sign-in service', () => {
     const s = createAppServices(fakeApiClient());
     expect(s.auth.getState().status).toBe('initialising');
     expect(await s.activities.list()).toEqual([]); // from the (fake) API since M6
-    await expect(s.activities.create({} as never)).rejects.toBeInstanceOf(ServiceNotReadyError); // M7
+    await expect(s.activities.update('x', { name: 'y' })).rejects.toBeInstanceOf(ServiceNotReadyError); // no edit screen in the MVP
     expect(await s.phrases.list()).toEqual([]); // from the (fake) API since M4
     expect(s.speech.getStatus()).toBe('idle');
     expect(s.chat.list()).toEqual([]);
@@ -89,8 +89,6 @@ describe('mock sign-in service', () => {
     expect(() => s.notifications.show({ tone: 'info', message: 'x', persistent: false })).toThrow(ServiceNotReadyError);
     expect(() => s.notifications.dismiss('x')).toThrow(ServiceNotReadyError);
     expect(s.notifications.subscribe(() => undefined)()).toBeUndefined();
-    expect(s.planning.mode).toBe('local-preview');
-    await expect(s.planning.generate({} as never)).rejects.toBeInstanceOf(ServiceNotReadyError);
-    await expect(s.planning.adopt({} as never)).rejects.toBeInstanceOf(ServiceNotReadyError);
+    expect(s.planning.mode).toBe('remote'); // M10: POST /api/plan and /api/plan/adopt
   });
 });

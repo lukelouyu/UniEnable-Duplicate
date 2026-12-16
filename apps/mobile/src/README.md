@@ -23,8 +23,6 @@ src/
   scheduler.test.ts    ← its tests: npm run test:plan (PLANNER_ALGORITHM section 6)
   quickAdd.ts          ← Exercise 1: words → ratings (PLANNER_ALGORITHM section 7)
   quickAdd.test.ts     ← Exercise 1's tests (switched off until you start)
-  Planner.tsx          ← Luke's first "Plan my day" prototype (not shown in the app yet)
-  FocusTimer.tsx       ← Luke's focus timer prototype (after the MVP)
 ../scripts/try-plan.ts ← a practice day for the planner: npm run try:plan
 ../assets/             ← the app icon and the browser-tab icon
 ```

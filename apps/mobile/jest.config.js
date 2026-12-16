@@ -12,6 +12,11 @@ module.exports = {
   moduleNameMapper: {
     '^phosphor-react-native/src/icons/(.*)$': '<rootDir>/../../node_modules/phosphor-react-native/lib/commonjs/icons/$1',
   },
+  // The first test in a file also pays for compiling React Native and its imports. On a cold
+  // cache (every CI run, after `npm ci`) with many files compiling at once, that took up to 23 s
+  // on a 22-core PC (finding M13-L3); warm, every test takes under 1 s. 60 s leaves room for
+  // that while a test that really hangs still fails.
+  testTimeout: 60000,
   clearMocks: true,
   restoreMocks: true,
   collectCoverageFrom: [

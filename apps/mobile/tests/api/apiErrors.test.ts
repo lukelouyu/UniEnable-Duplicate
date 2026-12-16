@@ -28,7 +28,7 @@ describe('errorFromResponse: status partitions', () => {
     const error = errorFromResponse(status, { error: 'Traceback: secret detail' }, null);
     expect(error).toBeInstanceOf(ApiUnavailableError);
     expect(error.kind).toBe('server');
-    expect(error.message).toBe('The API had a problem.');
+    expect(error.message).toBe(API_MESSAGES.server);
   });
 
   it('T-ERR-09 the API\'s plain message is kept for 4xx', () => {

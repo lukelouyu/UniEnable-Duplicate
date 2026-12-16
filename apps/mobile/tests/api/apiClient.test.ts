@@ -8,6 +8,7 @@ import {
   ApiConfigError, ApiError, ApiIdentityError, ApiResponseError, ApiUnavailableError, createApiClient,
 } from '../../src/api';
 import type { ApiClient, FetchLike } from '../../src/api';
+import { API_MESSAGES } from '../../src/apiErrors';
 import {
   fixedEvent, fixedEventWire, IDS, minimalNewActivity, plannedFlexibleWire,
 } from '../fixtures/activities';
@@ -243,7 +244,7 @@ describe('error classification', () => {
     const { client } = setup([new TypeError('Network request failed')]);
     const result = client.phrases();
     await expect(result).rejects.toBeInstanceOf(ApiUnavailableError);
-    await expect(result).rejects.toMatchObject({ kind: 'network', message: 'Could not reach the API.' });
+    await expect(result).rejects.toMatchObject({ kind: 'network', message: API_MESSAGES.network });
   });
 
   it('T-API-40 no answer before the timeout is kind timeout, not network', async () => {
