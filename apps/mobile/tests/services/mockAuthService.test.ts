@@ -77,17 +77,12 @@ describe('mock sign-in service', () => {
   });
 
   it('T-MAUTH-08 app services: mock sign-in and demo tasks; the rest are honest not-ready stand-ins', async () => {
-    const s = createAppServices('2026-12-16');
+    const s = createAppServices('2026-12-16', { phrases: async () => ({ items: [] }) });
     expect(s.auth.getState().status).toBe('initialising');
     expect((await s.activities.list()).length).toBeGreaterThan(0); // demo tasks (M1d)
-    await expect(s.phrases.list()).rejects.toBeInstanceOf(ServiceNotReadyError);
-    expect(s.speech.isAvailable).toBe(false);
+    expect(await s.phrases.list()).toEqual([]); // from the (fake) API since M4
     expect(s.speech.getStatus()).toBe('idle');
-    await expect(s.speech.speak('hi')).rejects.toBeInstanceOf(ServiceNotReadyError);
-    await expect(s.speech.stop()).rejects.toBeInstanceOf(ServiceNotReadyError);
     expect(s.chat.list()).toEqual([]);
-    expect(() => s.chat.send('me', 'hi')).toThrow(ServiceNotReadyError);
-    expect(() => s.chat.clear()).toThrow(ServiceNotReadyError);
     expect(s.notifications.list()).toEqual([]);
     expect(() => s.notifications.show({ tone: 'info', message: 'x', persistent: false })).toThrow(ServiceNotReadyError);
     expect(() => s.notifications.dismiss('x')).toThrow(ServiceNotReadyError);

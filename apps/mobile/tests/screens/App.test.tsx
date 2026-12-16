@@ -3,7 +3,7 @@
 import {
   beforeEach, describe, expect, it, jest,
 } from '@jest/globals';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
 
 /** What the stubbed useFonts returns: [loaded, error]. */
@@ -17,7 +17,11 @@ jest.mock('@expo-google-fonts/atkinson-hyperlegible', () => ({
 
 // Imported after the mock is set up (jest.mock is hoisted above imports anyway).
 // eslint-disable-next-line import/first
-import App from '../../App';
+import App, { AppRoot } from '../../App';
+// eslint-disable-next-line import/first
+import { createAppServices } from '../../src/services/appServices';
+// eslint-disable-next-line import/first
+import { SEED_PHRASES } from '../fixtures/phrases';
 
 describe('App shell', () => {
   beforeEach(() => { mockFontState = [true, null]; });
@@ -67,9 +71,29 @@ describe('App shell', () => {
     expect(screen.queryByLabelText('Loading UniEnable')).toBeNull();
   });
 
-  it('T-APP-07 the shell makes no network requests', async () => {
+  it('T-APP-07 Today makes no requests; Talk makes one public GET /api/phrases (no device ID)', async () => {
+    const fetchMock = globalThis.fetch as unknown as jest.Mock;
     await render(<App />);
+    expect(fetchMock).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByRole('tab', { name: 'Talk' }));
-    expect(globalThis.fetch).not.toHaveBeenCalled();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    const [url, init] = fetchMock.mock.calls[0] as [string, { method: string; headers: Record<string, string> }];
+    expect(url).toMatch(/\/api\/phrases$/);
+    expect(init.method).toBe('GET');
+    expect(Object.keys(init.headers).map((h) => h.toLowerCase())).not.toContain('x-device-id');
+  });
+
+  it('T-APP-M2 Talk shows the nine cards from the API; My phrases survive switching tabs', async () => {
+    const services = createAppServices('2026-12-16', { phrases: async () => ({ items: [...SEED_PHRASES] }) });
+    await render(<AppRoot services={services} />);
+    await fireEvent.press(screen.getByRole('tab', { name: 'Talk' }));
+    expect(await screen.findByRole('button', { name: 'I need a break.' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: '+ My phrase' }));
+    await fireEvent.changeText(screen.getByLabelText('My phrase'), 'Please speak slowly.');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save and show' }));
+    expect(screen.getByRole('header', { name: 'Please speak slowly.' })).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Today' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Talk' }));
+    expect(await screen.findByRole('button', { name: 'Please speak slowly.' })).toBeOnTheScreen();
   });
 });

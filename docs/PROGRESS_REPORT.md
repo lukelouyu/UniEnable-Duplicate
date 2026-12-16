@@ -7,12 +7,14 @@ A live log, updated after every step. The formal record (evidence, decisions, ap
 | M0: Engineering foundation | ✅ APPROVED (16 Dec 2026) |
 | M1a: App shell and accessible TabBar | ✅ APPROVED (16 Dec 2026) |
 | M1b (old numbering): Today dashboard | ➡️ brought back as **M1d** |
-| **New plan (auth-aligned), 16 Dec 2026** | ▶️ Step 1 (git) ✅ · Step 2 (M0 auth addendum) ✅ VERIFIED · Step 3 (M1a auth addendum) ✅ VERIFIED · Step 4 (M1b Login/Register, mock) ✅ VERIFIED · Step 5 (M1c) ⛔ BLOCKED, report written · Step 6 (M1d Today) ✅ VERIFIED; **waiting for approval** |
+| **New plan (auth-aligned), 16 Dec 2026** | ▶️ Step 1 (git) ✅ · Step 2 (M0 auth addendum) ✅ VERIFIED · Step 3 (M1a auth addendum) ✅ VERIFIED · Step 4 (M1b Login/Register, mock) ✅ VERIFIED · Step 5 (M1c) ⛔ BLOCKED, report written · Step 6 (M1d Today) ✅ VERIFIED · M2–M5 ✅ VERIFIED; **stopped before M6** |
 | M0 auth addendum · M1a auth addendum | ⏸ PROPOSED |
 | M1b Login/Register (mock) | ✅ VERIFIED, waiting for approval |
 | M1c Auth API | ⛔ BLOCKED (D-C scope exception); review checkpoint proposed 30 Dec 2026 · [report](M1C_BLOCKED_REPORT.md) |
 | M1d Today | ✅ VERIFIED, waiting for approval |
-| M2 onwards (same scope as before) | ⏸ NOT STARTED |
+| M2 Talk grid · M3a Show Phrase · M3b Speech and Flip · M5 Chat | ✅ VERIFIED (mocks/local), branch `milestone-m2-talk`, uncommitted |
+| M4 Phrase API | ✅ VERIFIED live (16 Dec 2026, Luke's OK), uncommitted |
+| M6 onwards | ⏸ NOT STARTED (needs the device-ID switch approval; M1c BLOCKED) |
 
 ---
 
@@ -117,7 +119,20 @@ Sources (online):
   - **Account status and sign-out entry:** the header shows "Guest" / "Signing in…" / "Signed in" next to the Account button; the button's screen-reader name says the same with the email ("Account, signed in as …"). Sign out is on the Account screen, two presses from Today. Tests T-AUTHUI-07, T-HDR-01, T-HDR-02.
   - Browser check (web export): Today shows the demo tasks; Tomorrow switches correctly; Account → Create an account → header "Signed in" on Today; no console errors.
   - Notes: one coverage-only run had a single intermittent test failure that two reruns didn't repeat (likely the slow first render seen in Step 3). The branch `milestone-m1d-today` is left as is; nothing committed, pushed or merged.
-- [ ] M2 … M14 as in the plan.
+- [x] **M2–M5** (Luke: "Start M2 and the following", 16 Dec 2026). New branch `milestone-m2-talk` from `c3bfb15`; nothing committed. `npm run check` exit 0, Jest **464/464**, lint 0 errors.
+  - **M2 Talk grid:** `PhraseCard`, `TalkScreen` (cards under Help / Talking / Breaks headings; loading, error + Try again, empty; ignores answers after leaving), `MyPhraseScreen` (1–200 characters, Group chips, Save and show, Cancel), `TalkFlow`. Phrases came from a local seed copy until M4 replaced it with the API. My phrases are kept in memory in `App` so they survive tab switches. Tests T-PHR, T-TALK, T-MYP, T-CARD-P1, T-APP-M2.
+  - **M3a Show Phrase:** full sentence in `S.bigMessage`, announced once, wraps, Back to the grid, plain message for a missing/blank phrase. Tests T-SHOW-01…04.
+  - **M3b Speech and Flip:** `expo-speech ~58.0.4` installed (`npx expo install`); `expoSpeechService.ts` (one phrase at a time, Stop, plain errors, unavailable platform says so). **Bug found and fixed while testing:** two Speak presses in the same instant could both start; now only the newest reaches the engine (T-ESP-07). Flip rotates the sentence 180°, Flip back undoes it; leaving the screen stops speech. Tests T-ESP-01…07, T-SPK-01…05, T-FLIP-01.
+  - **M4 Phrase API:** `remotePhraseService.ts` over the existing `api.phrases()` (public, no device ID; malformed answers refused; 429/network errors passed on); Talk shows api.ts's plain words after "could not be loaded". Tests T-RPH-01…04, T-TALK-07.
+    - **Live read-only check** (Luke's OK, 16 Dec 2026): one `GET https://unienabler-api.onrender.com/api/phrases` → 200, `application/json`, `access-control-allow-origin: *`; the answer passes the app's own `readItems(readPhrase)` check and equals the seed fixture exactly (9 cards, same order and words). Render's deployed commit still not checked.
+    - **Switched on:** `appServices` now uses the remote service (`createAppServices(today, client = api)`). The unused local seed copy and `localPhraseService.ts` were removed (no silent fallback). T-APP-07 now checks Today sends nothing and Talk sends exactly one public `GET /api/phrases` with no `X-Device-Id`.
+    - Browser: Talk loaded the nine cards from the live API (one fetch, 112 ms), no console errors.
+  - **M5 Chat:** `memoryChatService.ts` (in memory only, trims, 500-character cap, clear) and `ChatScreen` (Me / Them chips, bubbles named "Me" / "Them", Send disabled when blank, Clear → "Clear the whole conversation? This can't be undone." → Yes, clear it / Keep it), reached by "Open chat" on Talk. Uses the glossary's "Me" where the Figma says "You". No HTTP (T-CHAT-06). Tests T-CHATS-01…03, T-CHAT-01…07.
+  - **Lint:** the strict "new code" rules now also cover the auth, Talk and screen files (`eslint.config.js`).
+  - **Browser check (web export):** nine cards in three groups, each ≥ 180 px; card → big sentence; Flip → rotated 180°; Speak → the browser's speech engine received "I need assistance." with no error; Open chat → Send → "Me: Where is the nearest lift?" shown; no browser storage, no console errors.
+  - **Not verified:** real audio on a phone or speakers (no audio here); TalkBack/VoiceOver; landscape. One browser screenshot of the chat looked stale, so the chat check relies on the page's own element positions and colours.
+  - Mistake on the way: two M2 files were first written into `startingkit/design/src/` by a wrong working folder; moved to `apps/mobile/src/` and the stray folders removed.
+- [ ] M6 onwards: stop here. M6 needs the `deviceId.ts` → `DeviceIdentityService` switch (AGENTS.md protects `deviceId.ts`) and, by the roadmap, verified account scope (M1c is BLOCKED).
 
 
 ## M1b: Today dashboard with mock activities (🔄 in progress)

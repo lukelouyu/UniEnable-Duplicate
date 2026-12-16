@@ -22,6 +22,8 @@ export interface TextFieldProps {
   keyboardType?: TextInputProps['keyboardType'];
   /** Disables typing while a request runs. */
   editable?: boolean;
+  /** Capital letters: 'none' (default, for emails and passwords) or 'sentences'. */
+  autoCapitalize?: 'none' | 'sentences';
 }
 
 /**
@@ -31,6 +33,7 @@ export interface TextFieldProps {
  */
 export function TextField({
   label, value, onChangeText, hint, error, autoComplete, secure = false, keyboardType, editable = true,
+  autoCapitalize = 'none',
 }: TextFieldProps): React.JSX.Element {
   const described = [hint, error].filter(Boolean).join(' ');
   return (
@@ -44,8 +47,8 @@ export function TextField({
         value={value}
         onChangeText={onChangeText}
         autoComplete={autoComplete}
-        autoCapitalize="none"
-        autoCorrect={false}
+        autoCapitalize={autoCapitalize}
+        autoCorrect={autoCapitalize !== 'none'}
         secureTextEntry={secure}
         keyboardType={keyboardType}
         editable={editable}

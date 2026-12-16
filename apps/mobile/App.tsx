@@ -15,7 +15,8 @@ import { AccountScreen } from './src/screens/AccountScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { RegisterScreen } from './src/screens/RegisterScreen';
 import { TodayScreen } from './src/screens/TodayScreen';
-import { TalkScreen } from './src/screens/TalkScreen';
+import { TalkFlow } from './src/screens/TalkFlow';
+import type { Phrase } from './src/types';
 import { toIsoDate } from './src/dates';
 import { createAppServices } from './src/services/appServices';
 import { ServiceProvider, type Services, useServices } from './src/services/ServiceContext';
@@ -81,6 +82,8 @@ function AppFrame(): React.JSX.Element {
   const [tab, setTab] = useState<TabId>('today');
   /** An account screen shown over the tabs, or null for the tab itself. */
   const [overlay, setOverlay] = useState<Exclude<ScreenId, TabId> | null>(null);
+  /** The student's own Talk phrases: in memory for this session only. */
+  const [myPhrases, setMyPhrases] = useState<Phrase[]>([]);
   /** The email typed so far, kept between Sign in and Create an account (WCAG 3.3.7). */
   const [email, setEmail] = useState('');
 
@@ -106,7 +109,9 @@ function AppFrame(): React.JSX.Element {
             onSignIn={(typed) => goTo('login', typed)} onBack={() => setOverlay('account')} />
         )}
         {!shown && tab === 'today' && <TodayScreen />}
-        {!shown && tab === 'talk' && <TalkScreen />}
+        {!shown && tab === 'talk' && (
+          <TalkFlow myPhrases={myPhrases} onAddMyPhrase={(p) => setMyPhrases((list) => [...list, p])} />
+        )}
       </View>
       <TabBar current={shown ? null : tab} onChange={chooseTab} />
     </>
