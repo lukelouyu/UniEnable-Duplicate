@@ -26,6 +26,14 @@ export interface Activity {
 // What you send to add a task: the API adds id, completed and priorityScore.
 export type NewActivity = Omit<Activity, 'id' | 'completed' | 'priorityScore' | 'plannedStart' | 'plannedEnd'>;
 
+// What you send to change a task: only the fields that change. null clears a rating or durationMin.
+export type ActivityChanges = Partial<Omit<NewActivity, 'durationMin' | 'energy' | 'sensory'>> & {
+  durationMin?: number | null;
+  energy?: number | null;
+  sensory?: number | null;
+  completed?: boolean;
+};
+
 // Plan my day (POST /api/plan). Nothing is saved until "Use this plan".
 export interface PlanItem { id: string; name: string; start: string; end: string; reason: string }
 export interface Plan {

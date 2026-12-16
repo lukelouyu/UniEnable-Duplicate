@@ -11,9 +11,9 @@
 | Method | Path | What it does |
 |---|---|---|
 | `GET` | `/api/health` | Is the API running? Gives `{ "ok": true }` |
-| `GET` | `/api/activities` | This phone's tasks, with their `priorityScore`. Add `?order=priority`, `?order=demand` or `?order=chronological` (the default) |
+| `GET` | `/api/activities` | This phone's tasks, with their `priorityScore`. Add `?order=priority`, `?order=demand` or `?order=chronological` (the default). Only some days: `?from=2026-12-16&to=2026-12-22` (either one is optional) |
 | `POST` | `/api/activities` | Add a task (body below). Gives back `{ "item": … }` |
-| `PATCH` | `/api/activities/:id` | Mark done or not done: body `{ "completed": true }` |
+| `PATCH` | `/api/activities/:id` | Change a task. Mark done or not done: `{ "completed": true }`. Edit: send only the fields that change, e.g. `{ "name": "Essay draft", "durationMin": 45 }`. Gives back `{ "item": … }` |
 | `DELETE` | `/api/activities/:id` | Delete a task. Gives `{ "deleted": true }` |
 | `GET` | `/api/phrases` | The 9 Talk phrase cards |
 
@@ -108,6 +108,18 @@ There's no login yet, so on first launch the app makes a random **device ID** an
 - The API adds `id`, `completed` and `priorityScore` = `urgency² × (importance + commitment)` (`null` if a rating is missing).
 - After **Use this plan**, a planned task also has `plannedStart` and `plannedEnd` (`HH:mm`).
 
+### Editing a task
+
+- Send only the fields that change. The same checks as adding a task apply. For example, `endTime` must still be after `startTime`.
+- Send `null` to clear a rating or `durationMin`. Without a `durationMin`, the task becomes a fixed event.
+- `id`, `priorityScore`, `plannedStart` and `plannedEnd` can't be sent: the API sets them. Any other unknown field gives `400`.
+- Changing `date`, `startTime`, `endTime` or `durationMin` clears `plannedStart`/`plannedEnd`, because the old plan no longer fits. Make a new plan.
+
+### Limits
+
+- At most **500 tasks** per phone. Adding more gives `400` with a plain message.
+- At most **120 requests a minute**, of which 30 can be changes (add, edit, delete, plan). Over that gives `429`. A normal app never gets close. If it happens, there's probably a loop in a screen (for example, a `useEffect` that calls the API on every render).
+
 ## A phrase
 
 ```json
@@ -123,4 +135,5 @@ A problem gives a status code and `{ "error": "a plain message" }`:
 - `404`: not found
 - `409`: the plan is out of date (see **Use this plan**)
 - `413`: the request is too big
+- `429`: too many requests in a minute: *"Too many requests. Please wait a minute and try again."*
 - `500`: something broke on the server
