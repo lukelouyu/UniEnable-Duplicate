@@ -1,24 +1,31 @@
 # UniEnable-Duplicate API
 
-A small Node.js API. **Luke owns it.** If you need a new endpoint or a change, ask him.
+**Luke owns the API.** If you need a new endpoint or a change, ask him. Its code is in a separate repo (`unienabler-backend`, Django).
 
-- Runs at **http://127.0.0.1:3001** when you run `npm run dev` (or `npm run dev:api`).
-- Keeps its data in `apps/api/data/db.json`. **Delete that file** to start again with the sample data.
-- **No login yet.** It only accepts connections from your own computer. Don't put it on the public internet.
-- Tests: `npm test` (in the repo's main folder).
+- **Online link:** https://unienabler-api.onrender.com. The app uses it by default.
+- **Try every endpoint in your browser:** https://unienabler-api.onrender.com/api/docs
+- **No login yet. Fake data only:** no real names, phone numbers or student details.
 
 ## Endpoints
 
 | Method | Path | What it does |
 |---|---|---|
 | `GET` | `/api/health` | Is the API running? Gives `{ "ok": true }` |
-| `GET` | `/api/activities` | All tasks, with their `priorityScore`. Add `?order=priority`, `?order=demand` or `?order=chronological` (the default) |
+| `GET` | `/api/activities` | This phone's tasks, with their `priorityScore`. Add `?order=priority`, `?order=demand` or `?order=chronological` (the default) |
 | `POST` | `/api/activities` | Add a task (body below). Gives back `{ "item": … }` |
 | `PATCH` | `/api/activities/:id` | Mark done or not done: body `{ "completed": true }` |
 | `DELETE` | `/api/activities/:id` | Delete a task. Gives `{ "deleted": true }` |
 | `GET` | `/api/phrases` | The 9 Talk phrase cards |
 
 Coming later (Luke): `POST /api/plan` (Plan my day) and `POST /api/plan/adopt` (Use this plan).
+
+## Which phone? (`X-Device-Id`)
+
+There's no login yet, so on first launch the app makes a random **device ID** and sends it as the `X-Device-Id` header with every request. Each phone only sees and changes **its own** tasks. `api.ts` does this for you (see `deviceId.ts`), so screens don't need to think about it.
+
+- Task endpoints without the header give `400`.
+- Another phone's task gives `404`, as if it didn't exist.
+- Phrases are the same for everyone.
 
 ## A task
 
@@ -53,4 +60,5 @@ Coming later (Luke): `POST /api/plan` (Plan my day) and `POST /api/plan/adopt` (
 A problem gives a status code and `{ "error": "a plain message" }`:
 - `400`: the request is wrong (the message says what to fix)
 - `404`: not found
+- `413`: the request is too big
 - `500`: something broke on the server

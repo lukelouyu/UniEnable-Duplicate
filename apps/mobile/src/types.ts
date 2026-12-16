@@ -1,5 +1,5 @@
 // The shapes of the data that comes from the API.
-// Field names must match apps/api/README.md exactly.
+// Field names must match API.md exactly.
 
 export type Demand = 'LOW' | 'MEDIUM' | 'HIGH';
 
