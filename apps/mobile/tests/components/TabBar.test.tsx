@@ -1,9 +1,10 @@
-// M1a-FR02, FR03: the tab bar on its own, with a mock change handler.
+// M1a-FR02, FR03 (Home update, 17 Dec 2026): the tab bar on its own, with a mock change handler.
 import {
   describe, expect, it, jest,
 } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
+import { Dimensions, StyleSheet } from 'react-native';
 import { pressOnSpace, TabBar } from '../../src/components/TabBar';
 import type { TabId } from '../../src/components/TabBar';
 import { SIZE } from '../../src/theme';
@@ -22,33 +23,43 @@ function tablistOf(tab: Instance): Instance {
 }
 
 describe('TabBar', () => {
-  it('T-TAB-01 is a tablist with exactly two tabs, Today then Talk', async () => {
-    await render(<TabBar current="today" onChange={() => undefined} />);
+  const NAMES: Record<TabId, string> = { home: 'Home', plan: 'Plan', communicate: 'Communicate' };
+
+  it('T-TAB-01 is a tablist with exactly three tabs, Home, Plan then Communicate', async () => {
+    await render(<TabBar current="home" onChange={() => undefined} />);
     const tabs = screen.getAllByRole('tab');
-    expect(tabs.map((t) => t.props.accessibilityLabel)).toEqual(['Today', 'Talk']);
+    expect(tabs.map((t) => t.props.accessibilityLabel)).toEqual(['Home', 'Plan', 'Communicate']);
     expect(tablistOf(tabs[0])).toBe(tablistOf(tabs[1]));
+    expect(tablistOf(tabs[0])).toBe(tablistOf(tabs[2]));
   });
 
-  it.each(['today', 'talk'] as const)('T-TAB-02 with current=%s, only that tab is selected', async (current) => {
+  it.each(['home', 'plan', 'communicate'] as const)('T-TAB-02 with current=%s, only that tab is selected', async (current) => {
     await render(<TabBar current={current} onChange={() => undefined} />);
-    const other = current === 'today' ? 'Talk' : 'Today';
-    const open = current === 'today' ? 'Today' : 'Talk';
-    expect(screen.getByRole('tab', { name: open })).toBeSelected();
-    expect(screen.getByRole('tab', { name: other })).not.toBeSelected();
+    for (const [id, name] of Object.entries(NAMES)) {
+      if (id === current) expect(screen.getByRole('tab', { name })).toBeSelected();
+      else expect(screen.getByRole('tab', { name })).not.toBeSelected();
+    }
   });
 
-  it('T-TAB-03 each tab shows its word, so the state is not colour alone', async () => {
-    await render(<TabBar current="today" onChange={() => undefined} />);
-    expect(screen.getByText('Today')).toBeOnTheScreen();
-    expect(screen.getByText('Talk')).toBeOnTheScreen();
+  it('T-TAB-02b with current=null (a screen over the tabs), no tab is selected', async () => {
+    await render(<TabBar current={null} onChange={() => undefined} />);
+    for (const name of Object.values(NAMES)) expect(screen.getByRole('tab', { name })).not.toBeSelected();
+  });
+
+  it('T-TAB-03 each tab shows its word, and the open tab has a filled icon, so the state is not colour alone', async () => {
+    await render(<TabBar current="home" onChange={() => undefined} />);
+    for (const name of Object.values(NAMES)) expect(screen.getByText(name)).toBeOnTheScreen();
+    expect(screen.getByTestId('phosphor-react-native-house-fill', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.queryByTestId('phosphor-react-native-calendar-blank-fill', { includeHiddenElements: true })).toBeNull();
   });
 
   it.each([
-    ['Talk', 'talk'],
-    ['Today', 'today'],
+    ['Home', 'home'],
+    ['Plan', 'plan'],
+    ['Communicate', 'communicate'],
   ] as const)('T-TAB-04 pressing %s calls onChange(%s) once', async (name, id) => {
     const onChange = jest.fn<(tab: TabId) => void>();
-    await render(<TabBar current="today" onChange={onChange} />);
+    await render(<TabBar current="plan" onChange={onChange} />);
     await fireEvent.press(screen.getByRole('tab', { name }));
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenCalledWith(id);
@@ -70,17 +81,37 @@ describe('TabBar', () => {
 
   it('T-TAB-07 a Space key-down on a tab calls onChange with that tab', async () => {
     const onChange = jest.fn<(tab: TabId) => void>();
-    await render(<TabBar current="today" onChange={onChange} />);
-    await fireEvent(screen.getByRole('tab', { name: 'Talk' }), 'keyDown', { nativeEvent: { key: ' ' }, preventDefault: () => undefined });
-    expect(onChange).toHaveBeenCalledWith('talk');
+    await render(<TabBar current="home" onChange={onChange} />);
+    await fireEvent(screen.getByRole('tab', { name: 'Communicate' }), 'keyDown', { nativeEvent: { key: ' ' }, preventDefault: () => undefined });
+    expect(onChange).toHaveBeenCalledWith('communicate');
+  });
+
+  it('T-TAB-08 tab words that must break at large text are hyphenated, not cut anywhere', async () => {
+    await render(<TabBar current="home" onChange={() => undefined} />);
+    expect(screen.getByText('Communicate').props.android_hyphenationFrequency).toBe('normal');
+  });
+
+  it('T-TAB-09 on a phone narrower than Figma (360 dp) the tabs share the width instead of overflowing (review I2)', async () => {
+    const window = Dimensions.get('window');
+    Dimensions.set({ window: { ...window, width: 360 }, screen: { ...Dimensions.get('screen'), width: 360 } });
+    try {
+      await render(<TabBar current="home" onChange={() => undefined} />);
+      for (const name of ['Home', 'Plan', 'Communicate']) {
+        const style = StyleSheet.flatten(screen.getByRole('tab', { name }).props.style) ?? {};
+        expect(style.minWidth).toBeUndefined();
+        expect(style.flex).toBe(1);
+      }
+    } finally {
+      Dimensions.set({ window, screen: { ...Dimensions.get('screen'), width: window.width } });
+    }
   });
 
   it('T-TAB-05 the bar and tabs use minimum sizes (≥ 48), not fixed heights, so large text can grow them', async () => {
-    await render(<TabBar current="today" onChange={() => undefined} />);
+    await render(<TabBar current="home" onChange={() => undefined} />);
     const style = (el: Instance) => Object.assign({}, ...[el.props.style].flat(Infinity).filter(Boolean));
-    const todayTab = screen.getByRole('tab', { name: 'Today' });
-    const tab = style(todayTab);
-    const bar = style(tablistOf(todayTab));
+    const homeTab = screen.getByRole('tab', { name: 'Home' });
+    const tab = style(homeTab);
+    const bar = style(tablistOf(homeTab));
     expect(tab.minHeight).toBeGreaterThanOrEqual(SIZE.tapMin);
     expect(tab.height).toBeUndefined();
     expect(tab.width).toBeUndefined();

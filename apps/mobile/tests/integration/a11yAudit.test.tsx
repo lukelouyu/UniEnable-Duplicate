@@ -9,7 +9,7 @@ import {
   describe, expect, it, jest,
 } from '@jest/globals';
 import {
-  fireEvent, render, screen,
+  fireEvent, render, screen, waitFor as settle,
 } from '@testing-library/react-native';
 import React from 'react';
 import { StyleSheet } from 'react-native';
@@ -77,6 +77,19 @@ describe('M12 accessibility audit: every MVP screen', () => {
     const problems: string[] = [];
     const visit = async (where: string, waitFor: () => Promise<unknown>) => { await waitFor(); problems.push(...auditScreen(where)); };
 
+    // Home update (17 Dec 2026): the app opens on Home; its unbuilt actions open "not available yet".
+    await visit('Home', async () => {
+      await screen.findByRole('header', { name: 'What do you need to do?' });
+      await settle(() => expect(screen.queryByText('Checking what’s next…')).toBeNull());
+    });
+    await press('Navigate');
+    await visit('Not available yet', () => screen.findByRole('header', { name: 'Navigate' }));
+    await press('Back');
+    await press('Voice conversation');
+    await visit('Chat from Home', () => screen.findByLabelText('My message'));
+    await press(/Back/);
+    await fireEvent.press(await screen.findByRole('tab', { name: 'Plan' }));
+
     await visit('Today', () => screen.findByRole('button', { name: /Study session/ }));
     await press('+ Add activity');
     await visit('Quick add', () => screen.findByRole('header', { name: 'Quick add' }));
@@ -96,7 +109,7 @@ describe('M12 accessibility audit: every MVP screen', () => {
     await visit('Plan saved', () => screen.findByRole('header', { name: 'Plan saved' }));
     await press('Return to Today');
 
-    await fireEvent.press(screen.getByRole('tab', { name: 'Talk' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Communicate' }));
     await visit('Talk', () => screen.findByRole('button', { name: 'I need a break.' }));
     await press('I need a break.');
     await visit('Show phrase', () => screen.findByRole('button', { name: 'Speak' }));

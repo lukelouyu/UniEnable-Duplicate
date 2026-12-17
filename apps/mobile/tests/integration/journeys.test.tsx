@@ -48,6 +48,11 @@ async function openApp(server: FakeServer, deviceId = PHONE_A, timeoutMs = 200) 
   const speech = createFakeSpeechService();
   const services = { ...createAppServices(client), speech };
   const view = await render(<AppRoot services={services} />);
+  // Home update (17 Dec 2026): the app opens on Home, which reads today's tasks once. These journeys
+  // were written from Today, so they wait for that read and then open the Plan tab (the Today flow).
+  expect(screen.getByRole('header', { name: 'What do you need to do?' })).toBeOnTheScreen();
+  await waitFor(() => expect(screen.queryByText('Checking what’s next…')).toBeNull());
+  await fireEvent.press(screen.getByRole('tab', { name: 'Plan' }));
   return { view, speech };
 }
 
@@ -64,15 +69,16 @@ const flexible = (name: string, extra: object = {}) => ({
 });
 
 describe('M11 journeys: Today', () => {
-  it('T-INT-01 launch as a guest: Today and Talk work with no sign-in; one scoped read, one public read', async () => {
+  it('T-INT-01 launch as a guest: Home, Today and Talk work with no sign-in; scoped reads for Home and Today, one public read', async () => {
     const server = createFakeServer();
     server.seed(PHONE_A, flexible('Study session'));
     await openApp(server);
     expect(await card('Study session')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('tab', { name: 'Talk' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Communicate' }));
     expect(await screen.findByRole('button', { name: 'I need a break.' })).toBeOnTheScreen();
     expect(server.requests.map((r) => [r.method, r.path.split('?')[0], r.deviceId])).toEqual([
-      ['GET', '/api/activities', PHONE_A],
+      ['GET', '/api/activities', PHONE_A], // Home: today only
+      ['GET', '/api/activities', PHONE_A], // Today
       ['GET', '/api/phrases', null],
     ]);
   });
@@ -142,9 +148,9 @@ describe('M11 journeys: Today', () => {
     await fireEvent.press(await card('Old task'));
     await press('Delete activity');
     await confirmDelete();
-    await fireEvent.press(screen.getByRole('tab', { name: 'Talk' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Communicate' }));
     await waitFor(() => expect(server.tasksOf(PHONE_A).map((t) => t.name)).toEqual(['Keep me']));
-    await fireEvent.press(screen.getByRole('tab', { name: 'Today' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Plan' }));
     expect(await card('Keep me')).toBeOnTheScreen();
     expect(screen.queryByText(/Old task/)).toBeNull();
   });
@@ -231,7 +237,7 @@ describe('M11 journeys: failure, retry and recovery', () => {
     server.failNext({
       ok: false, status: 502, headers: { get: () => null }, text: async () => '<html>Bad gateway</html>',
     });
-    await fireEvent.press(screen.getByRole('tab', { name: 'Talk' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Communicate' }));
     expect(await screen.findByText(`The phrase cards could not be loaded. ${API_MESSAGES.server}`)).toBeOnTheScreen();
     await press('Try again');
     expect(await screen.findByRole('button', { name: 'I need a break.' })).toBeOnTheScreen();
@@ -285,7 +291,7 @@ describe('M11 journeys: Talk (no saving)', () => {
   it('T-INT-14 Talk → card → Show → Speak → Stop → Flip → Back: right text, speech stops, back on the grid', async () => {
     const server = createFakeServer();
     const { speech } = await openApp(server);
-    await fireEvent.press(screen.getByRole('tab', { name: 'Talk' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Communicate' }));
     await press('I need a break.');
     expect(screen.getByRole('header', { name: 'I need a break.' })).toBeOnTheScreen();
     await press('Speak');
@@ -302,7 +308,7 @@ describe('M11 journeys: Talk (no saving)', () => {
     const server = createFakeServer();
     server.offline = true;
     const { speech } = await openApp(server);
-    await fireEvent.press(screen.getByRole('tab', { name: 'Talk' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Communicate' }));
     expect(await screen.findByText(`The phrase cards could not be loaded. ${API_MESSAGES.network}`)).toBeOnTheScreen();
     await press('+ My phrase');
     await fireEvent.changeText(screen.getByLabelText('My phrase'), 'I use a wheelchair.');
@@ -319,7 +325,7 @@ describe('M11 journeys: Talk (no saving)', () => {
   it('T-INT-15 My phrase and chat: work fully and send no changes (reads only)', async () => {
     const server = createFakeServer();
     await openApp(server);
-    await fireEvent.press(screen.getByRole('tab', { name: 'Talk' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Communicate' }));
     await press('+ My phrase');
     await fireEvent.changeText(screen.getByLabelText('My phrase'), 'Please speak slowly.');
     await press('Save and show');

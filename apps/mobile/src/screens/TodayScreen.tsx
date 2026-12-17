@@ -65,7 +65,7 @@ export interface TodayScreenProps {
  * @param error - What list() rejected with.
  * @returns The sentence.
  */
-function loadErrorMessage(error: unknown): string {
+export function loadErrorMessage(error: unknown): string {
   const base = 'Couldn’t load your tasks.';
   return error instanceof ApiRequestError ? `${base} ${error.message}` : `${base} Check your connection, then try again.`;
 }

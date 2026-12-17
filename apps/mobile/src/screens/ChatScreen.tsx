@@ -4,7 +4,7 @@
 import React, { useState } from 'react';
 import { ScrollView, Text, TextInput, View } from 'react-native';
 import { BackButton } from '../components/FormFields';
-import { Chip, PrimaryButton } from '../components/UI';
+import { Chip, InfoBanner, PrimaryButton } from '../components/UI';
 import type { ChatMessage, Speaker } from '../services/contracts';
 import { CHAT_MESSAGE_MAX } from '../services/memoryChatService';
 import { useServices } from '../services/ServiceContext';
@@ -16,6 +16,8 @@ const SPEAKER_NAME: Record<Speaker, string> = { me: 'Me', them: 'Them' };
 /** Props of ChatScreen. */
 export interface ChatScreenProps {
   onBack: () => void;
+  /** A note shown under the heading (Home's Voice conversation explains listening isn't ready). */
+  note?: string;
 }
 
 /**
@@ -48,7 +50,7 @@ function Bubble({ message }: { message: ChatMessage }): React.JSX.Element {
  * @param props - What Back does.
  * @returns The screen.
  */
-export function ChatScreen({ onBack }: ChatScreenProps): React.JSX.Element {
+export function ChatScreen({ onBack, note }: ChatScreenProps): React.JSX.Element {
   const { chat } = useServices();
   const [messages, setMessages] = useState<readonly ChatMessage[]>(() => chat.list());
   const [speaker, setSpeaker] = useState<Speaker>('me');
@@ -75,6 +77,7 @@ export function ChatScreen({ onBack }: ChatScreenProps): React.JSX.Element {
       <ScrollView contentContainerStyle={S.scroll} keyboardShouldPersistTaps="handled">
         <BackButton onPress={onBack} />
         <Text accessibilityRole="header" style={S.h1}>Conversation</Text>
+        {note ? <InfoBanner tone="info">{note}</InfoBanner> : null}
         <View style={S.wrap} accessibilityLabel="Who is writing">
           <Chip title="Me (typing)" label="Me is writing" selected={speaker === 'me'} onPress={() => setSpeaker('me')} />
           <Chip title="Them (writing)" label="Them is writing" selected={speaker === 'them'} onPress={() => setSpeaker('them')} />

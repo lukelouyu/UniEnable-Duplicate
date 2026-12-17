@@ -41,12 +41,14 @@ Everything else in Figma (Navigate, Facilities, NUSMods import, focus timer, log
 
 ## 2. The app map: how the screens connect
 
-This is the MVP app. Arrows show where a tap takes you. **The app opens on Today.** There is no Home screen in the MVP.
+This is the MVP app. Arrows show where a tap takes you. **The app opens on Home** (Figma `01 · Home`; added after M14 at the owner's request, 17 Dec 2026). Home has four tiles, **Voice conversation** and an **Up next today** card. **Plan** opens Today and **Communicate** opens Talk (the same screens as below). Navigate, Find facilities and Audio help aren't built yet: they open a "Not available yet" screen. Android Back goes to Home from Plan and Communicate.
 
 ```
-                 ┌──────────── Bottom tab bar ────────────┐
-                 │      [ Today ]            [ Talk ]      │
-                 └─────────┬─────────────────────┬────────┘
+                 ┌──────────────── Bottom tab bar ────────────────┐
+                 │   [ Home ]      [ Plan ]      [ Communicate ]   │
+                 └─────────────────────┬─────────────────────┬──────┘
+                   HOME: tiles Navigate · Find facilities · Plan · Communicate,
+                   [Voice conversation] → CHAT, Up next today [Details] → TASK DETAILS
                            │                     │
    ┌───────────────────────▼──────┐   ┌──────────▼──────────────────┐
    │ TODAY · Do next              │   │ TALK · All phrases          │
@@ -315,7 +317,7 @@ These are in Figma, but they come **after 10 Jan**. If a card for one of these a
 | 16–20 | NUSMods import |
 | 22–26 | Energy budget adjustments, focus timer (Pomodoro), breaks |
 | 27 | Settings and Help. A simple **About** screen in Settings may be added in week 4. Ask Luke |
-| 01 · Home | The Home screen with 4 big tiles. **Decided: the MVP opens straight on Today**, so Home comes later |
+| 01 · Home | **Built after M14** (owner's request, 17 Dec 2026): the app now opens on Home. Its Navigate, Find facilities and Audio help actions still come later |
 
 <sub>[↑ Back to contents](#contents)</sub>
 

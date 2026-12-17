@@ -1,7 +1,8 @@
-// M1a auth addendum: guest by default, header Account button, Account placeholder, and Today/Talk
-// stay usable in every sign-in state.
+// M1a auth addendum: guest by default, header Account button, Account placeholder, and every tab
+// stays usable in every sign-in state. Home update (17 Dec 2026): the app opens on Home, which has
+// no header; the Account button is on Plan (the old Today tab) and Communicate (the old Talk tab).
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
 import { headerStatus } from '../../src/components/AppHeader';
 import { describeAuthState } from '../../src/screens/AccountScreen';
@@ -20,40 +21,52 @@ import App, { AppRoot } from '../../App';
 
 jest.setTimeout(15000); // first render is slow under coverage instrumentation
 
+/** The app opened on Home; wait for its one read, then go to Plan (where the tests used to start). */
+async function openPlan(): Promise<void> {
+  expect(screen.getByRole('header', { name: 'What do you need to do?' })).toBeOnTheScreen();
+  await waitFor(() => expect(screen.queryByText('Checking what’s next…')).toBeNull());
+  await fireEvent.press(screen.getByRole('tab', { name: 'Plan' }));
+  expect(await screen.findByRole('header', { name: "Today's Plan" })).toBeOnTheScreen();
+}
+
 describe('App sign-in addendum', () => {
   beforeEach(() => { jest.clearAllMocks(); });
 
-  it('T-AUTHUI-01 the real app opens as a guest on Today, with an Account button', async () => {
+  it('T-AUTHUI-01 the real app opens as a guest; Plan has an Account button', async () => {
     await render(<App />);
+    await openPlan();
     expect(screen.getByRole('header', { name: "Today's Plan" })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: /^Account,/ }));
     expect(screen.getByRole('header', { name: 'Account' })).toBeOnTheScreen();
-    expect(screen.getByRole('tab', { name: 'Today' })).not.toBeSelected(); // no tab claims to be open
-    expect(screen.getByRole('tab', { name: 'Talk' })).not.toBeSelected();
+    for (const name of ['Home', 'Plan', 'Communicate']) {
+      expect(screen.getByRole('tab', { name })).not.toBeSelected(); // no tab claims to be open
+    }
     expect(await screen.findByText('You are using UniEnable as a guest.')).toBeOnTheScreen();
     expect(screen.getByText(/You don't need an account/)).toBeOnTheScreen();
   });
 
   it('T-AUTHUI-02 Back and the tabs both leave the Account screen', async () => {
     await render(<App />);
+    await openPlan();
     await fireEvent.press(screen.getByRole('button', { name: /^Account,/ }));
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
     expect(screen.getByRole('header', { name: "Today's Plan" })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: /^Account,/ }));
-    await fireEvent.press(screen.getByRole('tab', { name: 'Talk' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Communicate' }));
     expect(screen.getByRole('header', { name: 'Talk' })).toBeOnTheScreen();
     expect(screen.queryByRole('header', { name: 'Account' })).toBeNull();
   });
 
   it.each(['guest', 'session', 'storage-error'] as const)(
-    'T-AUTHUI-03 restore() is called once and Today and Talk open (start: %s)',
+    'T-AUTHUI-03 restore() is called once and Home, Plan and Communicate open (start: %s)',
     async (startWith) => {
       const auth = createFakeAuthService({ startWith });
       const restore = jest.spyOn(auth, 'restore');
       await render(<AppRoot services={{ ...createFakeServices(), auth }} />);
+      await openPlan();
       expect(restore).toHaveBeenCalledTimes(1);
       expect(screen.getByRole('header', { name: "Today's Plan" })).toBeOnTheScreen();
-      await fireEvent.press(screen.getByRole('tab', { name: 'Talk' }));
+      await fireEvent.press(screen.getByRole('tab', { name: 'Communicate' }));
       expect(screen.getByRole('header', { name: 'Talk' })).toBeOnTheScreen();
     },
   );
@@ -61,6 +74,7 @@ describe('App sign-in addendum', () => {
   it('T-AUTHUI-04 a startup error is shown in plain words and the app keeps working', async () => {
     const auth = createFakeAuthService({ startWith: 'storage-error' });
     await render(<AppRoot services={{ ...createFakeServices(), auth }} />);
+    await openPlan();
     await fireEvent.press(screen.getByRole('button', { name: /^Account,/ }));
     expect(await screen.findByText(/carry on as a guest/)).toBeOnTheScreen();
   });
@@ -68,6 +82,7 @@ describe('App sign-in addendum', () => {
   it('T-AUTHUI-05 signed in: shows the email, never a token', async () => {
     const auth = createFakeAuthService({ startWith: 'session' });
     await render(<AppRoot services={{ ...createFakeServices(), auth }} />);
+    await openPlan();
     await fireEvent.press(screen.getByRole('button', { name: /^Account,/ }));
     expect(await screen.findByText(`Signed in as ${EXISTING_ACCOUNT.email}.`)).toBeOnTheScreen();
     expect(screen.queryByText(new RegExp(FAKE_TOKENS.accessToken))).toBeNull();
@@ -82,6 +97,7 @@ describe('App sign-in addendum', () => {
 
   it('T-ACCT-01 guest → Create an account → signed in → Sign out, all in the real app', async () => {
     await render(<App />);
+    await openPlan();
     await fireEvent.press(screen.getByRole('button', { name: /^Account,/ }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Create an account' }));
     await fireEvent.changeText(screen.getByLabelText('Email'), 'flow@example.test');
@@ -95,6 +111,7 @@ describe('App sign-in addendum', () => {
 
   it('T-ACCT-02 the email typed is kept between Sign in and Create an account; Back returns to Account', async () => {
     await render(<App />);
+    await openPlan();
     await fireEvent.press(screen.getByRole('button', { name: /^Account,/ }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Sign in' }));
     await fireEvent.changeText(screen.getByLabelText('Email'), 'keep@example.test');
@@ -112,30 +129,33 @@ describe('App sign-in addendum', () => {
   it('T-ACCT-03 signing in from the app returns to Account; tabs still leave', async () => {
     const auth = createFakeAuthService();
     await render(<AppRoot services={{ ...createFakeServices(), auth }} />);
+    await openPlan();
     await fireEvent.press(screen.getByRole('button', { name: /^Account,/ }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Sign in' }));
     await fireEvent.changeText(screen.getByLabelText('Email'), EXISTING_ACCOUNT.email);
     await fireEvent.changeText(screen.getByLabelText('Password'), 'fake-password-one');
     await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
     expect(await screen.findByText(`Signed in as ${EXISTING_ACCOUNT.email}.`)).toBeOnTheScreen();
-    await fireEvent.press(screen.getByRole('tab', { name: 'Talk' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Communicate' }));
     expect(screen.getByRole('header', { name: 'Talk' })).toBeOnTheScreen();
   });
 
   it('T-AUTHUI-07 the Account button says the status to screen readers; the header shows it', async () => {
     await render(<App />);
+    await openPlan();
     expect(screen.getByRole('button', { name: /^Account,/ })).toHaveAccessibleName('Account, using as a guest');
     expect(screen.getByText('Guest', { includeHiddenElements: true })).toBeOnTheScreen();
   });
 
-  it('T-HDR-01 signed in: header says so, label has the email; sign out from Today in two presses', async () => {
+  it('T-HDR-01 signed in: header says so, label has the email; sign out from Plan in two presses', async () => {
     const auth = createFakeAuthService({ startWith: 'session' });
     await render(<AppRoot services={{ ...createFakeServices(), auth }} />);
+    await openPlan();
     expect(await screen.findByText('Signed in', { includeHiddenElements: true })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: `Account, signed in as ${EXISTING_ACCOUNT.email}` })).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: /^Account,/ }));
     await fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
-    await fireEvent.press(screen.getByRole('tab', { name: 'Today' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Plan' }));
     expect(screen.getByRole('header', { name: "Today's Plan" })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Account, using as a guest' })).toBeOnTheScreen();
   });

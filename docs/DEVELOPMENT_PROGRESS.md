@@ -356,3 +356,17 @@ CI (`.github/workflows/checks.yml`) and npm scripts don't reference any legacy f
 Not done (needs Luke): the team guide's "Share the app" (Expo Go link or APK) needs his Expo account; MVP freeze acceptance; commit/merge.
 
 **Next:** Luke's approval of M11–M14 and MVP freeze acceptance.
+
+---
+
+## Post-M14 addition: Home screen (17 Dec 2026)
+
+Asked for directly by the project owner ("make it the default landing screen"), outside M0–M14. Design: `docs/superpowers/specs/2026-12-17-home-screen-design.md` (approved 17 Dec 2026). Plan: `docs/superpowers/plans/2026-12-17-home-screen.md`.
+
+- The app opens on **Home** (Figma `01 · Home`): logo + UniEnable, Audio help, "What do you need to do?", tiles Navigate · Find facilities · Plan · Communicate, Voice conversation, and an **Up next today** card read from `GET /api/activities` (today only; no venue, as the API has none).
+- Tab bar is now **Home · Plan · Communicate**. Plan = the Today flow, Communicate = the Talk flow, unchanged. The Account header shows on Plan and Communicate.
+- Navigate, Find facilities and Audio help open an honest "Not available yet" screen. Voice conversation opens the Me/Them chat with "Listening isn't available yet".
+- Android Back: closes a screen shown over the tabs; otherwise goes to Home; on Home, leaves the app.
+- Large text: one tile per row from font scale 1.3; long tile and tab words hyphenate.
+- DEF-001 (Expo Go Android: no `crypto`, so the phone couldn't be identified), DEF-002 (keyboard covering Chat Send / Plan Save) and DEF-003 (campus-date rollover) are fixed and verified on the Android emulator from cold launches, 17 Dec 2026 evening: `docs/qa/2026-12-17-cold-verification/README.md`. Release recommendation stays INSUFFICIENT EVIDENCE; all 61 checks remain BLOCKED (`docs/qa/2026-12-16/CURRENT-STATUS.md`).
+

@@ -1,22 +1,29 @@
 // The app frame: loads the Figma font, keeps content inside the safe area (away from notches and
-// the home indicator), and switches between the Today and Talk tabs. The app opens on Today.
-// Based on startingkit/M1_FIRST_STEP.md section 9.2.
+// the home indicator), and switches between the Home, Plan and Communicate tabs. The app opens on
+// Home (Figma "01 · Home"; the owner's request of 17 Dec 2026). Plan is the Today flow, Communicate
+// is the Talk flow. Based on startingkit/M1_FIRST_STEP.md section 9.2.
 // Auth addendum: services come from a ServiceProvider, the app starts as a guest, a header
-// "Account" button opens the Account screen, and the screen guard can never block Today or Talk.
+// "Account" button (on Plan and Communicate) opens the Account screen, and the screen guard can
+// never block a tab.
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, StatusBar, View } from 'react-native';
+import {
+  ActivityIndicator, BackHandler, StatusBar, View,
+} from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { useFonts, AtkinsonHyperlegible_400Regular, AtkinsonHyperlegible_700Bold } from '@expo-google-fonts/atkinson-hyperlegible';
-import { canOpenScreen, type ScreenId } from './src/auth/screenAccess';
+import { canOpenScreen } from './src/auth/screenAccess';
 import { useAuthState } from './src/auth/useAuthState';
 import { AppHeader } from './src/components/AppHeader';
 import { TabBar, type TabId } from './src/components/TabBar';
+import { toIsoDate } from './src/dates';
 import { AccountScreen } from './src/screens/AccountScreen';
+import { HomeScreen } from './src/screens/HomeScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { RegisterScreen } from './src/screens/RegisterScreen';
 import { TodayFlow } from './src/screens/TodayFlow';
 import { TalkFlow } from './src/screens/TalkFlow';
-import type { Phrase } from './src/types';
+import { UnavailableScreen } from './src/screens/UnavailableScreen';
+import type { Activity, Phrase } from './src/types';
 import { createAppServices } from './src/services/appServices';
 import { ServiceProvider, type Services, useServices } from './src/services/ServiceContext';
 import { C, S } from './src/theme';
@@ -33,7 +40,29 @@ export default function App(): React.JSX.Element {
 export interface AppProps {
   /** The services to use. Tests pass fakes; the real app makes its own once. */
   services?: Services;
+  /** The time now for Home's "Up next today" (tests and the visual check fix it). Default: the phone's clock. */
+  now?: Date;
+  /** The room for a task, when one is known. The API has none, so the real app passes nothing. */
+  venueOf?: (task: Activity) => string | undefined;
 }
+
+/** What Android's Back button does (decided from the frame's state; see AppFrame). */
+export type BackAction = 'close-overlay' | 'home' | 'exit';
+
+/**
+ * Android Back: a screen over the tabs closes first; anywhere outside Home goes to Home; on Home
+ * Android does its default (leave the app). Screens inside Plan/Communicate also go to Home for now.
+ * @param state - Whether a screen is shown over the tabs, the open tab, and whether a Home shortcut is open.
+ * @returns What to do.
+ */
+export function decideBack(state: { overlay: boolean; tab: TabId; shortcut: boolean }): BackAction {
+  if (state.overlay) return 'close-overlay';
+  if (state.shortcut || state.tab !== 'home') return 'home';
+  return 'exit';
+}
+
+/** Quick-start note on the chat opened by Home's Voice conversation. */
+const VOICE_NOTE = 'Listening isn’t available yet. Type, or use Speak on a phrase.';
 
 /**
  * The root of the app, with services that tests can replace.
@@ -42,7 +71,7 @@ export interface AppProps {
  *   never left with a blank screen.
  * @returns The app.
  */
-export function AppRoot({ services }: AppProps): React.JSX.Element {
+export function AppRoot({ services, now, venueOf }: AppProps): React.JSX.Element {
   const [fontsLoaded, fontError] = useFonts({ AtkinsonHyperlegible_400Regular, AtkinsonHyperlegible_700Bold });
   const [appServices] = useState(() => services ?? createAppServices());
 
@@ -63,38 +92,78 @@ export function AppRoot({ services }: AppProps): React.JSX.Element {
       <SafeAreaProvider>
         <SafeAreaView style={S.screen} edges={['top', 'bottom', 'left', 'right']}>
           <StatusBar barStyle="dark-content" />
-          <AppFrame />
+          <AppFrame now={now} venueOf={venueOf} />
         </SafeAreaView>
       </SafeAreaProvider>
     </ServiceProvider>
   );
 }
 
+/** A Home shortcut into a flow: Back from its first screen returns to Home. */
+type Shortcut = { kind: 'details'; task: Activity } | { kind: 'chat' };
+
 /**
- * The tabs, header and Account screen. Restores the sign-in state once at start; whatever the
- * result (guest, signed in or a startup error), Today and Talk stay open.
+ * The tabs, header and the screens shown over them. Restores the sign-in state once at start;
+ * whatever the result (guest, signed in or a startup error), every tab stays open.
+ * @param props - Fixed time and venue lookup for Home (optional).
  * @returns The frame.
  */
-function AppFrame(): React.JSX.Element {
+function AppFrame({ now, venueOf }: Pick<AppProps, 'now' | 'venueOf'>): React.JSX.Element {
   const { auth } = useServices();
   const authState = useAuthState();
-  const [tab, setTab] = useState<TabId>('today');
+  const [tab, setTab] = useState<TabId>('home');
   /** An account screen shown over the tabs, or null for the tab itself. */
-  const [overlay, setOverlay] = useState<Exclude<ScreenId, TabId> | null>(null);
+  const [overlay, setOverlay] = useState<'account' | 'login' | 'register' | null>(null);
+  /** The Home action shown as "not available yet", or null. */
+  const [unavailable, setUnavailable] = useState<string | null>(null);
+  /** A Home shortcut that is open (Details or Voice conversation), or null. */
+  const [shortcut, setShortcut] = useState<Shortcut | null>(null);
   /** The student's own Talk phrases: in memory for this session only. */
   const [myPhrases, setMyPhrases] = useState<Phrase[]>([]);
   /** The email typed so far, kept between Sign in and Create an account (WCAG 3.3.7). */
   const [email, setEmail] = useState('');
+  /** Tasks whose DELETE was sent when the Plan flow was left, and hasn't answered yet: hidden everywhere. */
+  const [deleting, setDeleting] = useState<readonly string[]>([]);
+  /** Bumped when such a DELETE answers, so Home reads the tasks again. */
+  const [deleted, setDeleted] = useState(0);
+  const trackDelete = (id: string, sent: Promise<unknown>) => {
+    setDeleting((ids) => [...ids, id]);
+    void sent.finally(() => {
+      setDeleting((ids) => ids.filter((x) => x !== id));
+      setDeleted((n) => n + 1);
+    });
+  };
 
   useEffect(() => { void auth.restore(); }, [auth]); // never rejects (AuthService contract)
 
   const shown = overlay && canOpenScreen(overlay, authState) ? overlay : null;
-  const chooseTab = (next: TabId) => { setOverlay(null); setTab(next); };
-  const goTo = (screen: Exclude<ScreenId, TabId>, typed = email) => { setEmail(typed); setOverlay(screen); };
+  const notYet = unavailable !== null && canOpenScreen('unavailable', authState) ? unavailable : null;
+  const covered = shown !== null || notYet !== null;
+  const chooseTab = (next: TabId) => {
+    setOverlay(null); setUnavailable(null); setShortcut(null); setTab(next);
+  };
+  const goHome = () => chooseTab('home');
+  const goTo = (screen: 'account' | 'login' | 'register', typed = email) => { setEmail(typed); setOverlay(screen); };
+  const openShortcut = (next: Shortcut) => {
+    setOverlay(null); setUnavailable(null); setShortcut(next); setTab(next.kind === 'details' ? 'plan' : 'communicate');
+  };
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      const action = decideBack({ overlay: covered, tab, shortcut: shortcut !== null });
+      if (action === 'exit') return false;
+      if (action === 'home') goHome();
+      else if (notYet !== null) setUnavailable(null);
+      else if (shown === 'login' || shown === 'register') setOverlay('account'); // same as their own Back
+      else setOverlay(null);
+      return true;
+    });
+    return () => subscription.remove();
+  });
 
   return (
     <>
-      {!shown && <AppHeader onAccount={() => setOverlay('account')} />}
+      {!covered && tab !== 'home' && <AppHeader onAccount={() => setOverlay('account')} />}
       <View style={S.flex}>
         {shown === 'account' && (
           <AccountScreen onBack={() => setOverlay(null)} onSignIn={() => goTo('login')} onRegister={() => goTo('register')} />
@@ -107,12 +176,45 @@ function AppFrame(): React.JSX.Element {
           <RegisterScreen initialEmail={email} onDone={() => goTo('account', '')}
             onSignIn={(typed) => goTo('login', typed)} onBack={() => setOverlay('account')} />
         )}
-        {!shown && tab === 'today' && <TodayFlow />}
-        {!shown && tab === 'talk' && (
-          <TalkFlow myPhrases={myPhrases} onAddMyPhrase={(p) => setMyPhrases((list) => [...list, p])} />
+        {!shown && notYet !== null && <UnavailableScreen feature={notYet} onBack={() => setUnavailable(null)} />}
+        {!covered && tab === 'home' && (
+          <HomeScreen
+            now={now}
+            venueOf={venueOf}
+            hiddenIds={deleting}
+            refreshKey={deleted}
+            onNavigate={() => setUnavailable('Navigate')}
+            onFindFacilities={() => setUnavailable('Find facilities')}
+            onAudioHelp={() => setUnavailable('Audio help')}
+            onPlan={() => chooseTab('plan')}
+            onCommunicate={() => chooseTab('communicate')}
+            onVoice={() => openShortcut({ kind: 'chat' })}
+            onDetails={(task) => openShortcut({ kind: 'details', task })}
+          />
+        )}
+        {!covered && tab === 'plan' && (
+          // A new key when a shortcut opens or closes, so the flow starts again on the right screen.
+          <TodayFlow
+            key={shortcut?.kind === 'details' ? `home-${shortcut.task.id}` : 'tab'}
+            today={now ? toIsoDate(now) : undefined}
+            initialTask={shortcut?.kind === 'details' ? shortcut.task : undefined}
+            onExit={goHome}
+            hiddenIds={deleting}
+            onLeaveDelete={trackDelete}
+            refreshKey={deleted}
+          />
+        )}
+        {!covered && tab === 'communicate' && (
+          <TalkFlow
+            key={shortcut?.kind === 'chat' ? 'home-chat' : 'tab'}
+            myPhrases={myPhrases}
+            onAddMyPhrase={(p) => setMyPhrases((list) => [...list, p])}
+            initialChatNote={shortcut?.kind === 'chat' ? VOICE_NOTE : undefined}
+            onExit={goHome}
+          />
         )}
       </View>
-      <TabBar current={shown ? null : tab} onChange={chooseTab} />
+      <TabBar current={covered ? null : tab} onChange={chooseTab} />
     </>
   );
 }
