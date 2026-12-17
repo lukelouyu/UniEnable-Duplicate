@@ -4,7 +4,9 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { headerStatus } from '../../src/components/AppHeader';
+import { C, SIZE } from '../../src/theme';
 import { describeAuthState } from '../../src/screens/AccountScreen';
 import { EXISTING_ACCOUNT, FAKE_TOKENS } from '../fixtures/auth';
 import { createFakeAuthService } from '../mocks/fakeAuthService';
@@ -158,6 +160,43 @@ describe('App sign-in addendum', () => {
     await fireEvent.press(screen.getByRole('tab', { name: 'Plan' }));
     expect(screen.getByRole('header', { name: "Today's Plan" })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Account, using as a guest' })).toBeOnTheScreen();
+  });
+
+  it('T-HDR-03 the header keeps a gap below the Account button, so scrolled content never touches it', async () => {
+    await render(<App />);
+    await openPlan();
+    const header = screen.getByTestId('app-header');
+    expect(StyleSheet.flatten(header.props.style).paddingBottom).toBeGreaterThanOrEqual(8);
+  });
+
+  it('T-HDR-04 the header is a quiet white bar: a thin divider, grey status, Account as a text button (no fill)', async () => {
+    await render(<App />);
+    await openPlan();
+    const bar = StyleSheet.flatten(screen.getByTestId('app-header').props.style);
+    expect(bar.backgroundColor).toBe(C.paper);
+    expect(bar.borderBottomWidth).toBe(1);
+    expect(bar.borderBottomColor).toBe(C.border);
+    expect(StyleSheet.flatten(screen.getByText('Guest', { includeHiddenElements: true }).props.style).color).toBe(C.muted);
+    const account = StyleSheet.flatten(screen.getByRole('button', { name: 'Account, using as a guest' }).props.style);
+    expect(account.backgroundColor).toBeUndefined();
+    expect(account.minHeight).toBeGreaterThanOrEqual(SIZE.tapMin);
+    expect(StyleSheet.flatten(screen.getByText('Account').props.style).color).toBe(C.primary);
+  });
+
+  it('T-HDR-05 Account is found by its label and opens Account', async () => {
+    await render(<App />);
+    await openPlan();
+    await fireEvent.press(screen.getByRole('button', { name: 'Account, using as a guest' }));
+    expect(screen.getByRole('header', { name: 'Account' })).toBeOnTheScreen();
+  });
+
+  it('T-HDR-06 the header sits outside the screen\'s scrolling content', async () => {
+    await render(<App />);
+    await openPlan();
+    const types: string[] = [];
+    for (let node = screen.getByTestId('app-header').parent; node; node = node.parent) types.push(String(node.type));
+    expect(types.length).toBeGreaterThan(0);
+    expect(types.join(' ')).not.toMatch(/ScrollView/);
   });
 
   it('T-HDR-02 header status words for every state', () => {
