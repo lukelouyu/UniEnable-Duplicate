@@ -132,11 +132,11 @@ describe('App with Home', () => {
     expect(await screen.findByText('CS2113 Tutorial')).toBeOnTheScreen();
   });
 
-  it('HOME-18 Account is reachable from Plan and from Communicate', async () => {
+  it('HOME-18 Account is reachable from every tab, through the Account tab (G4)', async () => {
     await renderApp();
-    for (const tab of ['Plan', 'Communicate']) {
+    for (const tab of ['Home', 'Plan', 'Communicate']) {
       await fireEvent.press(screen.getByRole('tab', { name: tab }));
-      await fireEvent.press(await screen.findByRole('button', { name: /^Account/ }));
+      await fireEvent.press(await screen.findByRole('tab', { name: /^Account/ }));
       expect(await screen.findByRole('header', { name: 'Account' })).toBeOnTheScreen();
       await fireEvent.press(screen.getByRole('tab', { name: 'Home' }));
     }

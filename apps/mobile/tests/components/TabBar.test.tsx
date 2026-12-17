@@ -31,21 +31,23 @@ describe('TabBar', () => {
     } finally {
       await act(() => { DeviceEventEmitter.emit('keyboardDidHide', {}); });
     }
-    expect(screen.getAllByRole('tab')).toHaveLength(3);
+    expect(screen.getAllByRole('tab')).toHaveLength(4);
     expect(screen.getByRole('tab', { name: NAMES[current] })).toBeSelected();
   });
 
-  const NAMES: Record<TabId, string> = { home: 'Home', plan: 'Plan', communicate: 'Communicate' };
+  const NAMES: Record<TabId, string> = {
+    home: 'Home', plan: 'Plan', communicate: 'Communicate', account: 'Account',
+  };
 
-  it('T-TAB-01 is a tablist with exactly three tabs, Home, Plan then Communicate', async () => {
+  it('T-TAB-01 is a tablist with exactly four tabs, Home, Plan, Communicate then Account (G4)', async () => {
     await render(<TabBar current="home" onChange={() => undefined} />);
     const tabs = screen.getAllByRole('tab');
-    expect(tabs.map((t) => t.props.accessibilityLabel)).toEqual(['Home', 'Plan', 'Communicate']);
+    expect(tabs.map((t) => t.props.accessibilityLabel)).toEqual(['Home', 'Plan', 'Communicate', 'Account']);
     expect(tablistOf(tabs[0])).toBe(tablistOf(tabs[1]));
     expect(tablistOf(tabs[0])).toBe(tablistOf(tabs[2]));
   });
 
-  it.each(['home', 'plan', 'communicate'] as const)('T-TAB-02 with current=%s, only that tab is selected', async (current) => {
+  it.each(['home', 'plan', 'communicate', 'account'] as const)('T-TAB-02 with current=%s, only that tab is selected', async (current) => {
     await render(<TabBar current={current} onChange={() => undefined} />);
     for (const [id, name] of Object.entries(NAMES)) {
       if (id === current) expect(screen.getByRole('tab', { name })).toBeSelected();
@@ -58,9 +60,14 @@ describe('TabBar', () => {
     for (const name of Object.values(NAMES)) expect(screen.getByRole('tab', { name })).not.toBeSelected();
   });
 
-  it('T-TAB-03 each tab shows its word, and the open tab has a filled icon, so the state is not colour alone', async () => {
+  it('T-TAB-03 icons only (owner, 17 Dec): no words under the icons; each tab keeps its spoken name; the open tab has a filled icon', async () => {
     await render(<TabBar current="home" onChange={() => undefined} />);
-    for (const name of Object.values(NAMES)) expect(screen.getByText(name)).toBeOnTheScreen();
+    for (const name of Object.values(NAMES)) {
+      expect(screen.queryByText(name, { includeHiddenElements: true })).toBeNull();
+      expect(screen.getByRole('tab', { name })).toBeOnTheScreen();
+      // with no word below it, the icon sits in the middle of its pill
+      expect(StyleSheet.flatten(screen.getByRole('tab', { name }).props.style).justifyContent).toBe('center');
+    }
     expect(screen.getByTestId('phosphor-react-native-house-fill', { includeHiddenElements: true })).toBeOnTheScreen();
     expect(screen.queryByTestId('phosphor-react-native-calendar-blank-fill', { includeHiddenElements: true })).toBeNull();
   });
@@ -98,11 +105,6 @@ describe('TabBar', () => {
     expect(onChange).toHaveBeenCalledWith('communicate');
   });
 
-  it('T-TAB-08 tab words that must break at large text are hyphenated, not cut anywhere', async () => {
-    await render(<TabBar current="home" onChange={() => undefined} />);
-    expect(screen.getByText('Communicate').props.android_hyphenationFrequency).toBe('normal');
-  });
-
   it('T-TAB-09 on a phone narrower than Figma (360 dp) the tabs share the width instead of overflowing (review I2)', async () => {
     const window = Dimensions.get('window');
     Dimensions.set({ window: { ...window, width: 360 }, screen: { ...Dimensions.get('screen'), width: 360 } });
@@ -115,6 +117,20 @@ describe('TabBar', () => {
       }
     } finally {
       Dimensions.set({ window, screen: { ...Dimensions.get('screen'), width: window.width } });
+    }
+  });
+
+  it('G4 the Account tab can say more to screen readers', async () => {
+    await render(<TabBar current="home" onChange={() => undefined} accountLabel="Account, using as a guest" />);
+    expect(screen.getByRole('tab', { name: 'Account, using as a guest' })).toBeOnTheScreen();
+  });
+
+  it('G4 four tabs always share the width (the three-tab Figma widths would overflow)', async () => {
+    await render(<TabBar current="home" onChange={() => undefined} />);
+    for (const name of Object.values(NAMES)) {
+      const style = StyleSheet.flatten(screen.getByRole('tab', { name }).props.style) ?? {};
+      expect(style.minWidth).toBeUndefined();
+      expect(style.flex).toBe(1);
     }
   });
 

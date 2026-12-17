@@ -31,7 +31,7 @@ describe('Today flow', () => {
       expect(list).toHaveBeenLastCalledWith({ from: '2027-01-26', to: '2027-01-26', order: 'priority' });
       await act(async () => { jest.advanceTimersByTime(60_000); });
       expect(list).toHaveBeenLastCalledWith({ from: '2027-01-27', to: '2027-01-27', order: 'priority' });
-      await press('+ Add activity');
+      await press('Add activity');
       await fireEvent.changeText(screen.getByLabelText('Activity name'), 'Read chapter 3');
       await press('Save activity');
       expect(create).toHaveBeenCalledWith(expect.objectContaining({ date: '2027-01-27' }));
@@ -44,7 +44,7 @@ describe('Today flow', () => {
     const activities = createFakeActivityService();
     const create = jest.spyOn(activities, 'create');
     await renderFlow(activities);
-    await press('+ Add activity');
+    await press('Add activity');
     await fireEvent.changeText(screen.getByLabelText('Activity name'), '  Read chapter 3  ');
     await press('Save activity');
     expect(create).toHaveBeenCalledWith({
@@ -58,7 +58,7 @@ describe('Today flow', () => {
     const activities = createFakeActivityService();
     const create = jest.spyOn(activities, 'create');
     await renderFlow(activities);
-    await press('+ Add activity');
+    await press('Add activity');
     await press('Save activity');
     expect(screen.getByText('Type a name for the activity.')).toBeOnTheScreen();
     expect(create).not.toHaveBeenCalled();

@@ -6,6 +6,8 @@ import {
   act, fireEvent, render, screen,
 } from '@testing-library/react-native';
 import React from 'react';
+import { StyleSheet } from 'react-native';
+import { C, S, SIZE } from '../../src/theme';
 import { API_MESSAGES, ApiError, ApiIdentityError } from '../../src/apiErrors';
 import { TodayScreen } from '../../src/screens/TodayScreen';
 import type { ActivityService } from '../../src/services/contracts';
@@ -44,6 +46,33 @@ function manualService() {
 }
 
 describe('TodayScreen', () => {
+  it('B7 "+ Add activity" is a round light-blue + as tall as the title, with a 48 touch area, spoken as "Add activity"', async () => {
+    const onAdd = jest.fn();
+    await render(
+      <ServiceProvider services={createFakeServices({ activities: withTasks([]) })}>
+        <TodayScreen today={TODAY} onAdd={onAdd} />
+      </ServiceProvider>,
+    );
+    expect(screen.queryByText('+ Add activity')).toBeNull();
+    const add = screen.getByRole('button', { name: 'Add activity' });
+    const style = StyleSheet.flatten(add.props.style);
+    // Drawn as tall as the title (owner, 17 Dec); an invisible margin keeps the touch area 48 × 48.
+    expect(style.width).toBe(S.h1.lineHeight);
+    expect(style.height).toBe(style.width);
+    expect(style.borderRadius).toBe(style.width / 2);
+    const slop = add.props.hitSlop;
+    expect(style.height + slop.top + slop.bottom).toBeGreaterThanOrEqual(SIZE.tapMin);
+    expect(style.width + slop.left + slop.right).toBeGreaterThanOrEqual(SIZE.tapMin);
+    expect(style.backgroundColor).toBe(C.primaryLight);
+    expect(screen.getByText('+').props.style).toMatchObject({ color: C.primary });
+    const row = screen.getByTestId('today-title-row');
+    const inRow = (n: { parent: unknown } | null): boolean => { for (let x = n; x; x = x.parent as typeof n) if (x === row) return true; return false; };
+    expect(inRow(add)).toBe(true);
+    expect(inRow(screen.getByRole('header', { name: "Today's Plan" }))).toBe(true);
+    await fireEvent.press(add);
+    expect(onAdd).toHaveBeenCalledTimes(1);
+  });
+
   it('T-TODAY-01 starts on Today: title, ✓ Today chip selected, asks for today only, by priority', async () => {
     const { service, calls } = manualService();
     await renderToday(service);

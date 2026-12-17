@@ -13,7 +13,6 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { useFonts, AtkinsonHyperlegible_400Regular, AtkinsonHyperlegible_700Bold } from '@expo-google-fonts/atkinson-hyperlegible';
 import { canOpenScreen } from './src/auth/screenAccess';
 import { useAuthState } from './src/auth/useAuthState';
-import { AppHeader } from './src/components/AppHeader';
 import { TabBar, type TabId } from './src/components/TabBar';
 import { toIsoDate } from './src/dates';
 import { AccountScreen } from './src/screens/AccountScreen';
@@ -112,8 +111,8 @@ function AppFrame({ now, venueOf }: Pick<AppProps, 'now' | 'venueOf'>): React.JS
   const { auth } = useServices();
   const authState = useAuthState();
   const [tab, setTab] = useState<TabId>('home');
-  /** An account screen shown over the tabs, or null for the tab itself. */
-  const [overlay, setOverlay] = useState<'account' | 'login' | 'register' | null>(null);
+  /** Sign in or Create an account, shown over the Account tab, or null. */
+  const [overlay, setOverlay] = useState<'login' | 'register' | null>(null);
   /** The Home action shown as "not available yet", or null. */
   const [unavailable, setUnavailable] = useState<string | null>(null);
   /** A Home shortcut that is open (Details or Voice conversation), or null. */
@@ -143,7 +142,14 @@ function AppFrame({ now, venueOf }: Pick<AppProps, 'now' | 'venueOf'>): React.JS
     setOverlay(null); setUnavailable(null); setShortcut(null); setTab(next);
   };
   const goHome = () => chooseTab('home');
-  const goTo = (screen: 'account' | 'login' | 'register', typed = email) => { setEmail(typed); setOverlay(screen); };
+  const goTo = (screen: 'account' | 'login' | 'register', typed = email) => {
+    setEmail(typed);
+    if (screen === 'account') chooseTab('account');
+    else setOverlay(screen);
+  };
+  const signedIn = authState.status === 'authenticated' || authState.status === 'refreshing';
+  // G4: the status is said by the Account tab (there's no status bar at the top any more).
+  const accountLabel = signedIn ? `Account, signed in as ${authState.account.email}` : 'Account, using as a guest';
   const openShortcut = (next: Shortcut) => {
     setOverlay(null); setUnavailable(null); setShortcut(next); setTab(next.kind === 'details' ? 'plan' : 'communicate');
   };
@@ -154,27 +160,29 @@ function AppFrame({ now, venueOf }: Pick<AppProps, 'now' | 'venueOf'>): React.JS
       if (action === 'exit') return false;
       if (action === 'home') goHome();
       else if (notYet !== null) setUnavailable(null);
-      else if (shown === 'login' || shown === 'register') setOverlay('account'); // same as their own Back
-      else setOverlay(null);
+      else setOverlay(null); // Sign in / Create an account: back to the Account tab, same as their own Back
       return true;
     });
     return () => subscription.remove();
   });
 
+  // Sign in / Create an account belong to the Account tab; "not available yet" belongs to no tab.
+  let openTab: TabId | null = shown ? 'account' : tab;
+  if (notYet !== null) openTab = null;
+
   return (
     <>
-      {!covered && tab !== 'home' && <AppHeader onAccount={() => setOverlay('account')} />}
       <View style={S.flex}>
-        {shown === 'account' && (
-          <AccountScreen onBack={() => setOverlay(null)} onSignIn={() => goTo('login')} onRegister={() => goTo('register')} />
+        {!covered && tab === 'account' && (
+          <AccountScreen onBack={goHome} onSignIn={() => goTo('login')} onRegister={() => goTo('register')} />
         )}
         {shown === 'login' && (
           <LoginScreen initialEmail={email} onDone={() => goTo('account', '')}
-            onRegister={(typed) => goTo('register', typed)} onBack={() => setOverlay('account')} />
+            onRegister={(typed) => goTo('register', typed)} onBack={() => goTo('account')} />
         )}
         {shown === 'register' && (
           <RegisterScreen initialEmail={email} onDone={() => goTo('account', '')}
-            onSignIn={(typed) => goTo('login', typed)} onBack={() => setOverlay('account')} />
+            onSignIn={(typed) => goTo('login', typed)} onBack={() => goTo('account')} />
         )}
         {!shown && notYet !== null && <UnavailableScreen feature={notYet} onBack={() => setUnavailable(null)} />}
         {!covered && tab === 'home' && (
@@ -214,7 +222,7 @@ function AppFrame({ now, venueOf }: Pick<AppProps, 'now' | 'venueOf'>): React.JS
           />
         )}
       </View>
-      <TabBar current={covered ? null : tab} onChange={chooseTab} />
+      <TabBar current={openTab} onChange={chooseTab} accountLabel={accountLabel} />
     </>
   );
 }

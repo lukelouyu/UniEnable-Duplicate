@@ -86,7 +86,7 @@ describe('M11 journeys: Today', () => {
   it('T-INT-02 Today → Add → Save → Today: shown only after the API confirms; one POST, stored once', async () => {
     const server = createFakeServer();
     await openApp(server);
-    await press('+ Add activity');
+    await press('Add activity');
     await fireEvent.changeText(screen.getByLabelText('Activity name'), 'Read chapter 3');
     await press('Save activity');
     expect(await screen.findByText('Added “Read chapter 3” for Today.')).toBeOnTheScreen();
@@ -205,7 +205,7 @@ describe('M11 journeys: failure, retry and recovery', () => {
   it('T-INT-09 a save that fails keeps the typed name, is not resent by itself, and works when pressed again', async () => {
     const server = createFakeServer();
     await openApp(server);
-    await press('+ Add activity');
+    await press('Add activity');
     await fireEvent.changeText(screen.getByLabelText('Activity name'), 'Lab report');
     server.offline = true;
     await press('Save activity');
@@ -251,7 +251,7 @@ describe('M11 journeys: rapid presses and isolation', () => {
     await openApp(server);
     await card('Study session');
 
-    await press('+ Add activity');
+    await press('Add activity');
     await fireEvent.changeText(screen.getByLabelText('Activity name'), 'Quick one');
     const save = screen.getByRole('button', { name: 'Save activity' });
     await act(async () => { fireEvent.press(save); fireEvent.press(save); });
