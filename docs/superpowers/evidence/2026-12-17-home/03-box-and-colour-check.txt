@@ -1,0 +1,27 @@
+phone width 392.7 dp (Figma 390: +2.7); app top at 49.3 dp
+
+element                           Figma x,y,w,h              phone x,y,w,h     dx     dy     dw     dh  ok(±2)
+UniEnable                     (68, 22, 109, 29)       68.0,21.3,109.8,29.1    0.0   -0.7    0.8    0.1  yes
+Audio help (pill)            (236, 12, 134, 48)      238.5,12.2,134.2,48.0   -0.2    0.2    0.2    0.0  yes
+Heading                       (20, 78, 332, 35)       20.0,78.0,352.7,35.3    0.0    0.0   20.7    0.3  NO
+Tile Navigate               (20, 134, 169, 150)     20.0,134.4,170.5,150.2    0.0    0.4    1.5    0.2  yes
+Tile Find facilities       (201, 134, 169, 150)    202.5,134.4,170.2,150.2   -1.2    0.4    1.2    0.2  yes
+Tile Plan                   (20, 296, 169, 150)     20.0,296.5,170.5,149.8    0.0    0.5    1.5   -0.2  yes
+Tile Communicate           (201, 296, 169, 150)    202.5,296.5,170.2,149.8   -1.2    0.5    1.2   -0.2  yes
+Voice button                 (20, 469, 350, 60)      20.0,469.6,352.7,60.0    0.0    0.6    2.7    0.0  yes
+Card eyebrow                 (38, 577, 119, 22)      38.2,578.4,119.3,22.2    0.2    1.4    0.3    0.2  yes
+Card Details                 (261, 565, 99, 48)      264.0,565.6,99.3,48.0    0.3    0.6    0.3    0.0  yes
+Card title                   (38, 610, 192, 32)      37.8,610.4,324.7,32.0   -0.2    0.4  132.7    0.0  NO
+Card time line               (38, 655, 264, 23)      37.8,655.5,324.7,23.3   -0.2    0.5   60.7    0.3  NO
+Tab Home                      (14, 10, 102, 72)       14.2,10.0,101.8,72.0    0.2    0.0   -0.2    0.0  yes
+Tab Plan                      (125, 10, 98, 72)       124.4,10.0,98.2,72.0   -0.6    0.0    0.2    0.0  yes
+Tab Communicate              (228, 10, 150, 72)      230.9,10.0,149.8,72.0    0.2    0.0   -0.2    0.0  yes
+
+fill colours (Figma → phone):
+  screen         #F6F9FF → #F6F9FF  match
+  tile           #E4EEFF → #E4EEFF  match
+  voice          #194BBD → #194BBD  match
+  card           #FFFFFF → #FFFFFF  match
+  tab bar        #FFFFFF → #FFFFFF  match
+  selected tab   #E4EEFF → #E4EEFF  match
+  audio pill     #FFFFFF → #FFFFFF  match

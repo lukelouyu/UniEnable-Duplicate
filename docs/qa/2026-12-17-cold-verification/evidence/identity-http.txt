@@ -1,0 +1,13 @@
+readback completed False
+[17/Dec/2026 20:17:09] "GET /api/activities?from=2027-01-27&to=2027-01-27 HTTP/1.1" 200 531
+[17/Dec/2026 20:17:14] "GET /api/activities?from=2027-01-27&to=2027-01-27&order=priority HTTP/1.1" 200 531
+[17/Dec/2026 20:17:42] "POST /api/activities HTTP/1.1" 201 272
+[17/Dec/2026 20:17:43] "GET /api/activities?from=2027-01-27&to=2027-01-27&order=priority HTTP/1.1" 200 795
+[17/Dec/2026 20:17:49] "GET /api/activities HTTP/1.1" 200 795
+[17/Dec/2026 20:17:58] "PATCH /api/activities/[id] HTTP/1.1" 200 271
+[17/Dec/2026 20:18:02] "GET /api/activities HTTP/1.1" 200 794
+[17/Dec/2026 20:18:02] "PATCH /api/activities/[id] HTTP/1.1" 200 272
+[17/Dec/2026 20:18:08] "GET /api/activities HTTP/1.1" 200 795
+[17/Dec/2026 20:18:19] "GET /api/activities?from=2027-01-27&to=2027-01-27 HTTP/1.1" 200 795
+[17/Dec/2026 20:18:26] "GET /api/activities?from=2027-01-27&to=2027-01-27&order=priority HTTP/1.1" 200 795
+[17/Dec/2026 20:18:31] "GET /api/activities HTTP/1.1" 200 795

@@ -1,0 +1,21 @@
+from dev import *
+start("AC06")
+DBP = "/data/data/host.exp.exponent/databases/RKStorage-scoped-experience-%40anonymous%2Funienable-duplicate-50f1b403-3b8b-4e3a-ab0a-6a87e9cb3244"
+def q(sql): return sh("sqlite3", f"'{DBP}'", f"\"{sql}\"")
+B = "de46fdac-ce45-4939-b2fd-fda7fe18bdf5"
+p("  stored before:", q("select key,value from catalystLocalStorage where key='unienabler.deviceId'"))
+sh("am", "force-stop", "host.exp.exponent"); time.sleep(1)
+q("update catalystLocalStorage set value='bad id!' where key='unienabler.deviceId'")
+p("  stored now:", q("select value from catalystLocalStorage where key='unienabler.deviceId'"))
+M0 = mark(); sh("am", "start", "-a", "android.intent.action.VIEW", "-d", "exp://10.0.2.2:8081", "host.exp.exponent"); time.sleep(30)
+if find("Close", exact=True): tap("Close", exact=True)
+shot("01-home-no-id"); tab("Plan"); shot("02-plan-no-id"); tab("Communicate"); time.sleep(2); shot("03-talk-public-ok")
+tab("Plan"); top(); tap("+ Add activity", wait=1.5); field(0); typ("AC06 draft2"); hidekbd(); tap("When: Tomorrow")
+tap("Save activity", wait=3); x = shot("04-add-no-id")
+p("  draft kept:", "AC06 draft2" in x, "| Tomorrow kept:", "✓ Tomorrow" in x)
+p("  requests with no ID:"); since(M0)
+q(f"update catalystLocalStorage set value='{B}' where key='unienabler.deviceId'"); p("  restored:", q("select value from catalystLocalStorage where key='unienabler.deviceId'"))
+m = mark(); tap("Save activity", wait=3); shot("05-retry-saved"); since(m)
+p("  B list:", listing(B))
+p("  headerless GET:", api("GET", "/activities?from=2027-01-27&to=2027-01-27", raw=True)); p("  headerless POST:", api("POST", "/activities", {"name": "headerless", "date": "2027-01-28"}, raw=True))
+p("  public phrases headerless:", api("GET", "/phrases", raw=True)[0])

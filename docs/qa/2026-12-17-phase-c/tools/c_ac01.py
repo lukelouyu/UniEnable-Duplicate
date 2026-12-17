@@ -1,0 +1,15 @@
+from dev import *
+start("AC01")
+M0 = mark()
+tap("Close", exact=True, wait=2); x = shot("01-home-offline")
+tab("Plan"); time.sleep(2); shot("02-plan-offline")
+tap("Account, using as a guest", wait=2); shot("03-account"); tap("Back", wait=1.5); shot("04-after-account-back")
+tab("Communicate"); time.sleep(2); shot("05-talk-offline")
+tap("Open chat", wait=1.5); field(0); typ("AC01 reply"); hidekbd(); tap("Send", exact=True, wait=1.5); shot("06-chat"); tap("Back", wait=1.5)
+p("  requests while offline:"); since(M0)
+rules([])  # reconnect
+tab("Plan"); m = mark(); top()
+if find("Try again"): tap("Try again", wait=3)
+else: tap("Refresh", wait=3)
+x = shot("07-plan-recovered"); since(m)
+p("  any auth paths:", [l for l in open(PLOG, encoding="utf-8").readlines()[M0:] if "auth" in l.lower() or "login" in l.lower()])

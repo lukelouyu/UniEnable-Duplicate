@@ -1,0 +1,17 @@
+chatcold
+LaunchState: COLD
+fs1me field [55,1171][1025,1314] Send 1337 1485 keyboard up, tabs hidden
+fs1reply field [55,1171][1025,1314] Send 1337 1485 keyboard up, tabs hidden
+fs1both field [55,1171][1025,1314] Send 1337 1485 keyboard up, tabs hidden
+blank disabled, network []
+history ['Me: Which room?', 'Them: Room 210.']
+maxrepeat
+LaunchState: COLD
+fs2me field [55,1136][1025,1315] Send 1337 1485 keyboard up, tabs hidden
+fs2reply field [55,1136][1025,1315] Send 1337 1485 keyboard up, tabs hidden
+fs2both field [55,1136][1025,1315] Send 1337 1485 keyboard up, tabs hidden
+blank disabled, network []
+maxend
+history ['Me: Which room?', 'Them: Room 210.']
+[17/Dec/2026 20:26:06] "POST /api/activities HTTP/1.1" 201 273
+[17/Dec/2026 20:26:06] "GET /api/activities?from=2027-01-27&to=2027-01-27&order=priority HTTP/1.1" 200 1060
