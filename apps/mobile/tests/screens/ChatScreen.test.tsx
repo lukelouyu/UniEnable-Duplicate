@@ -1,8 +1,10 @@
 // M5: the Me / Them conversation.
 import { describe, expect, it, jest } from '@jest/globals';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import {
+  fireEvent, render, screen, within,
+} from '@testing-library/react-native';
 import React from 'react';
-import { Keyboard } from 'react-native';
+import { Keyboard, ScrollView } from 'react-native';
 import { ChatScreen } from '../../src/screens/ChatScreen';
 import { TalkFlow } from '../../src/screens/TalkFlow';
 import type { ChatService } from '../../src/services/contracts';
@@ -32,6 +34,32 @@ describe('Conversation', () => {
       expect(onBack).toHaveBeenCalledTimes(1);
     } finally {
       dismiss.mockRestore();
+    }
+  });
+
+  it('OBS-03 the message box and Send stay below the scrolling messages, above the keyboard', async () => {
+    const chat = createMemoryChatService();
+    for (let i = 0; i < 12; i += 1) chat.send(i % 2 ? 'them' : 'me', `Message ${i}`);
+    await open(chat);
+    const messages = screen.getByTestId('chat-messages');
+    const composer = screen.getByTestId('chat-composer');
+    expect(within(messages).queryByRole('button', { name: 'Send' })).toBeNull();
+    expect(within(messages).queryByLabelText('My message')).toBeNull();
+    expect(within(composer).getByRole('button', { name: 'Send' })).toBeTruthy();
+    expect(within(composer).getByLabelText('My message')).toBeTruthy();
+    expect(within(messages).getByText('Message 11')).toBeTruthy();
+  });
+
+  it('OBS-03 the messages scroll to the newest one when the list grows, so what was just sent is in view', async () => {
+    const scrollToEnd = jest.spyOn(ScrollView.prototype, 'scrollToEnd').mockImplementation(() => undefined);
+    try {
+      await open();
+      await type('My message', 'Which room?');
+      await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+      await fireEvent(screen.getByTestId('chat-messages'), 'contentSizeChange', 400, 2000);
+      expect(scrollToEnd).toHaveBeenCalled();
+    } finally {
+      scrollToEnd.mockRestore();
     }
   });
 

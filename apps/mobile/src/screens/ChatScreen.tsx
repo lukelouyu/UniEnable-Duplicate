@@ -1,16 +1,16 @@
 // Conversation (M5, Figma "Talk · shared conversation"): a typed Me / Them chat on one phone.
 // Pick who is writing, type, Send. Clear asks first. Kept in memory only (ChatService).
 // Voice (listen, record, play) is not part of M5.
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
-  Keyboard, ScrollView, Text, TextInput, View,
+  Keyboard, KeyboardAvoidingView, ScrollView, Text, TextInput, View,
 } from 'react-native';
 import { BackButton } from '../components/FormFields';
 import { Chip, InfoBanner, PrimaryButton } from '../components/UI';
 import type { ChatMessage, Speaker } from '../services/contracts';
 import { CHAT_MESSAGE_MAX } from '../services/memoryChatService';
 import { useServices } from '../services/ServiceContext';
-import { C, S } from '../theme';
+import { C, S, SIZE } from '../theme';
 
 /** Who is shown as the writer of a message (glossary: Me / Them). */
 const SPEAKER_NAME: Record<Speaker, string> = { me: 'Me', them: 'Them' };
@@ -58,6 +58,15 @@ export function ChatScreen({ onBack, note }: ChatScreenProps): React.JSX.Element
   const [speaker, setSpeaker] = useState<Speaker>('me');
   const [draft, setDraft] = useState('');
   const [confirmClear, setConfirmClear] = useState(false);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  // How many messages were on screen at the last scroll, so only a new message scrolls the list.
+  const shownCount = useRef(messages.length);
+
+  /** Brings the newest message into view after one is added (OBS-03). */
+  function onContentSizeChange(): void {
+    if (messages.length > shownCount.current) scrollRef.current?.scrollToEnd({ animated: true });
+    shownCount.current = messages.length;
+  }
 
   function send(): void {
     if (chat.send(speaker, draft)) {
@@ -75,8 +84,13 @@ export function ChatScreen({ onBack, note }: ChatScreenProps): React.JSX.Element
   const canSend = draft.trim() !== '';
 
   return (
-    <View style={S.flex}>
-      <ScrollView contentContainerStyle={S.scroll} keyboardShouldPersistTaps="handled">
+    // The message box and Send sit below the scrolling messages and move up with the keyboard,
+    // so Send is always reachable while typing (OBS-03).
+    <KeyboardAvoidingView style={S.flex} behavior="padding">
+      <ScrollView
+        ref={scrollRef}
+        testID="chat-messages"
+        onContentSizeChange={onContentSizeChange} contentContainerStyle={S.scroll} keyboardShouldPersistTaps="handled">
         <BackButton onPress={() => { Keyboard.dismiss(); onBack(); }} />
         <Text accessibilityRole="header" style={S.h1}>Conversation</Text>
         {note ? <InfoBanner tone="info">{note}</InfoBanner> : null}
@@ -88,21 +102,6 @@ export function ChatScreen({ onBack, note }: ChatScreenProps): React.JSX.Element
         {messages.length === 0
           ? <Text style={S.muted}>No messages yet. Type below and press Send.</Text>
           : messages.map((m) => <Bubble key={m.id} message={m} />)}
-
-        <View style={{ gap: 8 }}>
-          <Text style={S.label}>{speaker === 'me' ? 'My message' : 'Their message'}</Text>
-          <TextInput
-            accessibilityLabel={speaker === 'me' ? 'My message' : 'Their message'}
-            value={draft}
-            onChangeText={setDraft}
-            placeholder="Type a message…"
-            placeholderTextColor={C.muted}
-            multiline
-            maxLength={CHAT_MESSAGE_MAX}
-            style={S.field}
-          />
-          <PrimaryButton title="Send" onPress={send} disabled={!canSend} />
-        </View>
 
         {messages.length > 0 && !confirmClear && (
           <PrimaryButton title="Clear conversation" variant="outline" onPress={() => setConfirmClear(true)} />
@@ -116,6 +115,25 @@ export function ChatScreen({ onBack, note }: ChatScreenProps): React.JSX.Element
         )}
         <Text style={S.muted}>This conversation stays on this phone and is gone when you close the app.</Text>
       </ScrollView>
-    </View>
+      <View
+        testID="chat-composer"
+        style={{
+        gap: 8, paddingHorizontal: SIZE.screenPadding, paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.border,
+      }}
+      >
+        <Text style={S.label}>{speaker === 'me' ? 'My message' : 'Their message'}</Text>
+        <TextInput
+          accessibilityLabel={speaker === 'me' ? 'My message' : 'Their message'}
+          value={draft}
+          onChangeText={setDraft}
+          placeholder="Type a message…"
+          placeholderTextColor={C.muted}
+          multiline
+          maxLength={CHAT_MESSAGE_MAX}
+          style={S.field}
+        />
+        <PrimaryButton title="Send" onPress={send} disabled={!canSend} />
+      </View>
+    </KeyboardAvoidingView>
   );
 }
