@@ -1,9 +1,9 @@
 // The bottom tab bar (Figma "01 · Home"): Home, Plan and Communicate.
 // Based on startingkit/M1_FIRST_STEP.md section 6, plus: a separate word AND a filled icon for the
 // open tab (not only colour), and sizes that grow with the largest text.
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  Pressable, Text, useWindowDimensions, View,
+  Keyboard, Pressable, Text, useWindowDimensions, View,
 } from 'react-native';
 import type { IconProps } from 'phosphor-react-native';
 // One file per icon (an official export of the package). Importing from 'phosphor-react-native'
@@ -64,11 +64,22 @@ export interface TabBarProps {
  * The bottom tab bar. Shows which tab is open with a light-blue background, a filled icon,
  * blue text and, for screen readers, the "selected" state.
  * @param props - The open tab and the change handler.
- * @returns The tab bar.
+ * @returns The tab bar, or nothing while the software keyboard is open.
  */
-export function TabBar({ current, onChange }: TabBarProps): React.JSX.Element {
+export function TabBar({ current, onChange }: TabBarProps): React.JSX.Element | null {
   // The Figma widths need the Figma 390 dp; narrower phones (360 dp is common) share the width.
   const fitsFigma = useWindowDimensions().width >= 390;
+  // Leave the resized window to the form so its fields and actions can scroll into view.
+  const [typing, setTyping] = useState(() => Keyboard.isVisible?.() ?? false);
+  useEffect(() => {
+    const shown = Keyboard.addListener('keyboardDidShow', () => setTyping(true));
+    const hidden = Keyboard.addListener('keyboardDidHide', () => setTyping(false));
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, []);
+  if (typing) return null;
 
   return (
     <View style={S.tabBar} accessibilityRole="tablist">

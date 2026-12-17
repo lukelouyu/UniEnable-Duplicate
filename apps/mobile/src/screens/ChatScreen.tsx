@@ -2,7 +2,9 @@
 // Pick who is writing, type, Send. Clear asks first. Kept in memory only (ChatService).
 // Voice (listen, record, play) is not part of M5.
 import React, { useState } from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import {
+  Keyboard, ScrollView, Text, TextInput, View,
+} from 'react-native';
 import { BackButton } from '../components/FormFields';
 import { Chip, InfoBanner, PrimaryButton } from '../components/UI';
 import type { ChatMessage, Speaker } from '../services/contracts';
@@ -75,7 +77,7 @@ export function ChatScreen({ onBack, note }: ChatScreenProps): React.JSX.Element
   return (
     <View style={S.flex}>
       <ScrollView contentContainerStyle={S.scroll} keyboardShouldPersistTaps="handled">
-        <BackButton onPress={onBack} />
+        <BackButton onPress={() => { Keyboard.dismiss(); onBack(); }} />
         <Text accessibilityRole="header" style={S.h1}>Conversation</Text>
         {note ? <InfoBanner tone="info">{note}</InfoBanner> : null}
         <View style={S.wrap} accessibilityLabel="Who is writing">

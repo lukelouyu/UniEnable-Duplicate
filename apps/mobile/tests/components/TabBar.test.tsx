@@ -2,9 +2,9 @@
 import {
   describe, expect, it, jest,
 } from '@jest/globals';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
-import { Dimensions, StyleSheet } from 'react-native';
+import { DeviceEventEmitter, Dimensions, StyleSheet } from 'react-native';
 import { pressOnSpace, TabBar } from '../../src/components/TabBar';
 import type { TabId } from '../../src/components/TabBar';
 import { SIZE } from '../../src/theme';
@@ -23,6 +23,18 @@ function tablistOf(tab: Instance): Instance {
 }
 
 describe('TabBar', () => {
+  it.each(['plan', 'communicate'] as const)('DEF-002 hides tabs while typing on %s and restores the selection', async (current) => {
+    await render(<TabBar current={current} onChange={() => undefined} />);
+    try {
+      await act(() => { DeviceEventEmitter.emit('keyboardDidShow', { endCoordinates: { height: 300 } }); });
+      expect(screen.queryAllByRole('tab')).toHaveLength(0);
+    } finally {
+      await act(() => { DeviceEventEmitter.emit('keyboardDidHide', {}); });
+    }
+    expect(screen.getAllByRole('tab')).toHaveLength(3);
+    expect(screen.getByRole('tab', { name: NAMES[current] })).toBeSelected();
+  });
+
   const NAMES: Record<TabId, string> = { home: 'Home', plan: 'Plan', communicate: 'Communicate' };
 
   it('T-TAB-01 is a tablist with exactly three tabs, Home, Plan then Communicate', async () => {

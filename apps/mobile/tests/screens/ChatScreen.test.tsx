@@ -2,6 +2,7 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
+import { Keyboard } from 'react-native';
 import { ChatScreen } from '../../src/screens/ChatScreen';
 import { TalkFlow } from '../../src/screens/TalkFlow';
 import type { ChatService } from '../../src/services/contracts';
@@ -21,6 +22,19 @@ async function open(chat: ChatService = createMemoryChatService(), onBack = jest
 const type = async (label: string, text: string) => fireEvent.changeText(screen.getByLabelText(label), text);
 
 describe('Conversation', () => {
+  it('DEF-002 dismisses the keyboard when going back from a draft', async () => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
+    try {
+      const { onBack } = await open();
+      await type('My message', 'Which room?');
+      await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+      expect(dismiss).toHaveBeenCalled();
+      expect(onBack).toHaveBeenCalledTimes(1);
+    } finally {
+      dismiss.mockRestore();
+    }
+  });
+
   it('T-CHAT-01 empty at first; Send is disabled until there is text (spaces do not count)', async () => {
     await open();
     expect(screen.getByText(/No messages yet/)).toBeOnTheScreen();
