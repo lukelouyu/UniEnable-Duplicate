@@ -14,7 +14,8 @@
     "test:jest": "jest",
     "test:coverage": "jest --coverage",
     "lint": "eslint .",
-    "try:plan": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/try-plan.ts"
+    "try:plan": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/try-plan.ts",
+    "test:acceptance": "jest -c acceptance/jest.config.js"
   },
   "dependencies": {
     "@expo-google-fonts/atkinson-hyperlegible": "^0.4.1",
