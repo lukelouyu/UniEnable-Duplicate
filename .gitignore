@@ -12,9 +12,7 @@ apps/mobile/.env.local
 # decides to share the e2e-test-governance skill; then commit .claude/skills/ on its own.
 .claude/
 
-# QA raw evidence stays out of git: screenshots and UI dumps (about 40 MB). Reports, scripts
-# and small text results are committed. Every excluded file is listed with its SHA-256 in
-# docs/qa/EVIDENCE_MANIFEST.md; the files themselves are stored outside the repo.
-docs/qa/**/*.png
+# QA screenshots (docs/qa/**/*.png) are committed (owner, 17 Dec). UI dumps stay out of git;
+# each is listed with its SHA-256 in docs/qa/EVIDENCE_MANIFEST.md.
 docs/qa/**/*.xml
 docs/superpowers/evidence/**/*.png

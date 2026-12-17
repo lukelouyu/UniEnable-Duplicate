@@ -1,6 +1,9 @@
-# QA evidence kept out of git
+# QA evidence: files and checksums
 
-Generated 17 Dec 2026 (step 5). These files are git-ignored (`.gitignore`: `*.png`, `*.xml` under docs/qa and docs/superpowers/evidence; `*.log` everywhere). The reports link to them by path.
+Generated 17 Dec 2026 (step 5).
+
+**Update, 17 Dec 2026:** the QA screenshots (`docs/qa/**/*.png`) are now committed to git at the owner's request. The `.xml` UI dumps, `docs/superpowers/evidence` screenshots and `*.log` files are still git-ignored. The checksums below still identify every file. The rest of this section describes the setup before that change.
+ These files are git-ignored (`.gitignore`: `*.png`, `*.xml` under docs/qa and docs/superpowers/evidence; `*.log` everywhere). The reports link to them by path.
 
 **Where they are stored:** `UniEnable App/UniEnable-QA-evidence/` (a sibling folder next to the repo, outside git, chosen by the owner on 17 Dec 2026). Paths inside it are the same as here (`docs/qa/...`). It also holds `SHA256SUMS` and a copy of this manifest. The originals are still in this working copy, git-ignored, so the reports' image links work locally.
 
