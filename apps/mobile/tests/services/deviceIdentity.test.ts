@@ -169,6 +169,33 @@ describe('generateRandomDeviceId', () => {
       Object.defineProperty(globalThis, 'crypto', { value: original, configurable: true });
     }
   });
+
+  it('T-ID-23 DEF-001: no Web Crypto (Expo Go Hermes) but a secure byte source is given: a version-4 UUID from it', () => {
+    const original = globalThis.crypto;
+    const random = jest.spyOn(Math, 'random');
+    Object.defineProperty(globalThis, 'crypto', { value: undefined, configurable: true });
+    try {
+      const id = generateRandomDeviceId((n) => new Uint8Array(n).fill(0xab));
+      expect(id).toBe('abababab-abab-4bab-abab-abababababab');
+      expect(isValidDeviceId(id)).toBe(true);
+      expect(random).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(globalThis, 'crypto', { value: original, configurable: true });
+    }
+  });
+
+  it('T-ID-24 a byte source that fails or gives the wrong length: generator-unavailable, no ID', () => {
+    const original = globalThis.crypto;
+    Object.defineProperty(globalThis, 'crypto', { value: undefined, configurable: true });
+    try {
+      expect(() => generateRandomDeviceId(() => { throw new Error('no native module'); }))
+        .toThrow(expect.objectContaining({ reason: 'generator-unavailable' }));
+      expect(() => generateRandomDeviceId(() => new Uint8Array(4)))
+        .toThrow(expect.objectContaining({ reason: 'generator-unavailable' }));
+    } finally {
+      Object.defineProperty(globalThis, 'crypto', { value: original, configurable: true });
+    }
+  });
 });
 
 describe('identity + api.ts together (the injection seam)', () => {

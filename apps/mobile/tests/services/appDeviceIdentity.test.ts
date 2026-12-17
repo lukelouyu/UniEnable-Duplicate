@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createApiClient } from '../../src/api';
 import { API_MESSAGES } from '../../src/apiErrors';
-import { asyncStorageAdapter } from '../../src/services/appDeviceIdentity';
+import { appGenerateDeviceId, asyncStorageAdapter } from '../../src/services/appDeviceIdentity';
 import { createDeviceIdentityService, DEVICE_ID_STORAGE_KEY } from '../../src/services/deviceIdentity';
 import { jsonResponse } from '../mocks/fakeFetch';
 
@@ -25,6 +25,18 @@ describe('app device identity', () => {
       expect(await createDeviceIdentityService({ storage: asyncStorageAdapter }).getDeviceId()).toBe(old);
     },
   );
+
+  it('T-DEV-05 DEF-001: with no Web Crypto (Expo Go), the app still makes a valid ID and saves it', async () => {
+    const original = globalThis.crypto;
+    Object.defineProperty(globalThis, 'crypto', { value: undefined, configurable: true });
+    try {
+      const id = await createDeviceIdentityService({ storage: asyncStorageAdapter, generateId: appGenerateDeviceId }).getDeviceId();
+      expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+      expect(await AsyncStorage.getItem('unienabler.deviceId')).toBe(id);
+    } finally {
+      Object.defineProperty(globalThis, 'crypto', { value: original, configurable: true });
+    }
+  });
 
   it('T-DEV-03 three calls at once make one ID', async () => {
     const identity = createDeviceIdentityService({ storage: asyncStorageAdapter });
