@@ -31,20 +31,21 @@ export function HomeTile({ label, Icon, onPress }: HomeTileProps): React.JSX.Ele
         borderRadius: 22,
         backgroundColor: C.tile,
         alignItems: 'center',
-        // Figma: icon 17 from the top, label 6 under it (top-aligned, not centred).
-        paddingTop: 17,
+        // Icon and word fill the tile: centred top to bottom (owner, 17 Dec; was Figma's top-aligned).
+        justifyContent: 'center',
+        paddingTop: 16,
         paddingBottom: 16,
-        paddingHorizontal: 10,
+        paddingHorizontal: 16, // a clear gap between the words and the tile's edges (owner, 17 Dec)
         opacity: pressed ? 0.7 : 1,
       })}
     >
       <View accessible={false} importantForAccessibility="no-hide-descendants">
-        <Icon size={47} color={C.primary} weight="duotone" />
+        <Icon size={56} color={C.primary} weight="duotone" />
       </View>
       <Text
         android_hyphenationFrequency="normal" // a word that must break gets a hyphen
         style={{
-        marginTop: 6, fontFamily: F.bold, fontSize: 21, lineHeight: 26, color: C.ink, textAlign: 'center',
+        marginTop: 6, fontFamily: F.bold, fontSize: 18, lineHeight: 22, color: C.ink, textAlign: 'center',
       }}
       >
         {label}

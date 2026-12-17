@@ -7,7 +7,7 @@ import React from 'react';
 import { DeviceEventEmitter, Dimensions, StyleSheet } from 'react-native';
 import { pressOnSpace, TabBar } from '../../src/components/TabBar';
 import type { TabId } from '../../src/components/TabBar';
-import { SIZE } from '../../src/theme';
+import { C, SIZE } from '../../src/theme';
 
 type Instance = ReturnType<typeof screen.getByRole>;
 
@@ -134,6 +134,17 @@ describe('TabBar', () => {
     }
   });
 
+  it('T-TAB-09 the bar is a round pill with a 2 px outline, and the open tab is a round pill (owner, 17 Dec)', async () => {
+    await render(<TabBar current="home" onChange={() => undefined} />);
+    const bar = StyleSheet.flatten(tablistOf(screen.getByRole('tab', { name: 'Home' })).props.style);
+    expect(bar.borderWidth).toBe(2);
+    expect(bar.borderColor).toBe(C.border);
+    expect(bar.borderRadius).toBeGreaterThanOrEqual(999);
+    const tab = StyleSheet.flatten(screen.getByRole('tab', { name: 'Home' }).props.style);
+    expect(tab.borderRadius).toBeGreaterThanOrEqual(999);
+    expect(tab.minHeight).toBeGreaterThanOrEqual(SIZE.tapMin);
+  });
+
   it('T-TAB-05 the bar and tabs use minimum sizes (≥ 48), not fixed heights, so large text can grow them', async () => {
     await render(<TabBar current="home" onChange={() => undefined} />);
     const style = (el: Instance) => Object.assign({}, ...[el.props.style].flat(Infinity).filter(Boolean));
@@ -144,6 +155,6 @@ describe('TabBar', () => {
     expect(tab.height).toBeUndefined();
     expect(tab.width).toBeUndefined();
     expect(bar.height).toBeUndefined();
-    expect(bar.minHeight).toBe(SIZE.tabBarHeight);
+    expect(bar.minHeight ?? SIZE.tapMin).toBeGreaterThanOrEqual(SIZE.tapMin); // the pill (owner, 17 Dec) replaced Figma's 98-tall bar
   });
 });

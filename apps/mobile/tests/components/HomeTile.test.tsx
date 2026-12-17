@@ -21,6 +21,24 @@ describe('HomeTile', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it('T-HTILE-03 the words keep a clear gap from the tile\'s edges (owner, 17 Dec)', async () => {
+    await render(<HomeTile label="Find facilities" Icon={CompassIcon} onPress={() => undefined} />);
+    const style = StyleSheet.flatten(screen.getByRole('button', { name: 'Find facilities' }).props.style) ?? {};
+    expect(style.paddingHorizontal).toBeGreaterThanOrEqual(16);
+  });
+
+  it('T-HTILE-04 the icon and word sit in the middle of the tile, filling it (owner, 17 Dec)', async () => {
+    await render(<HomeTile label="Plan" Icon={CompassIcon} onPress={() => undefined} />);
+    const style = StyleSheet.flatten(screen.getByRole('button', { name: 'Plan' }).props.style) ?? {};
+    expect(style.justifyContent).toBe('center');
+    expect(style.paddingTop).toBe(style.paddingBottom);
+  });
+
+  it('T-HTILE-05 tile words are 18 pt, the same as button words (owner, 17 Dec)', async () => {
+    await render(<HomeTile label="Plan" Icon={CompassIcon} onPress={() => undefined} />);
+    expect(StyleSheet.flatten(screen.getByText('Plan').props.style).fontSize).toBe(18);
+  });
+
   it('T-HTILE-02 long labels wrap (no line limit) and the icon is hidden from screen readers', async () => {
     await render(<HomeTile label="Find facilities" Icon={CompassIcon} onPress={() => undefined} />);
     expect(screen.getByText('Find facilities').props.numberOfLines).toBeUndefined();

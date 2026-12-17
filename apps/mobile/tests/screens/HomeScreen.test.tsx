@@ -188,6 +188,17 @@ describe('HomeScreen at large text', () => {
     expect(screen.getAllByTestId('home-tile-row')).toHaveLength(4);
   });
 
+  it('HOME-24 the tiles are narrower, with wider gaps around and between them (owner, 17 Dec)', async () => {
+    fontScale(1);
+    await renderHome(createFakeActivityService());
+    const grid = StyleSheet.flatten(screen.getByTestId('home-tiles').props.style);
+    expect(grid.marginHorizontal).toBeGreaterThanOrEqual(12);
+    expect(grid.gap).toBeGreaterThanOrEqual(20);
+    for (const row of screen.getAllByTestId('home-tile-row')) {
+      expect(StyleSheet.flatten(row.props.style).gap).toBeGreaterThanOrEqual(20);
+    }
+  });
+
   it('HOME-23c a tile label that must break is hyphenated, not cut anywhere', async () => {
     await renderHome(createFakeActivityService());
     expect(screen.getByText('Communicate').props.android_hyphenationFrequency).toBe('normal');

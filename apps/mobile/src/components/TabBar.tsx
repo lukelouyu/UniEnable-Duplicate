@@ -50,6 +50,14 @@ export function pressOnSpace(event: SpaceKeyEvent, press: () => void): void {
   }
 }
 
+const PILL = {
+  flexDirection: 'row', backgroundColor: C.paper, borderWidth: 2, borderColor: C.border,
+  borderRadius: 999, padding: 6, gap: 4,
+} as const;
+const ROUND_TAB = {
+  flex: 1, minHeight: 56, borderRadius: 999, justifyContent: 'center', paddingTop: 0, paddingBottom: 0,
+} as const;
+
 /** Props of TabBar. */
 export interface TabBarProps {
   /** The tab that is open now, or null when another screen (Account) is open. */
@@ -80,7 +88,9 @@ export function TabBar({ current, onChange, accountLabel }: TabBarProps): React.
   if (typing) return null;
 
   return (
-    <View style={S.tabBar} accessibilityRole="tablist">
+    // A floating round pill with a 2 px outline (owner, 17 Dec), on the screen's background.
+    <View style={{ backgroundColor: C.background, paddingHorizontal: SIZE.screenPadding, paddingTop: 8, paddingBottom: 16 }}>
+    <View style={PILL} accessibilityRole="tablist">
       {TABS.map(({ id, label, Icon }) => {
         const selected = id === current;
         return (
@@ -95,7 +105,7 @@ export function TabBar({ current, onChange, accountLabel }: TabBarProps): React.
             // can't tell which tab is open (found in the M1a browser check).
             aria-selected={selected}
             // Four tabs always share the width: the three-tab Figma widths would overflow.
-            style={({ pressed }) => [S.tab, { flex: 1, justifyContent: 'center' }, selected && S.tabSelected, { opacity: pressed ? 0.7 : 1 }]}
+            style={({ pressed }) => [S.tab, ROUND_TAB, selected && S.tabSelected, { opacity: pressed ? 0.7 : 1 }]}
           >
             {/* Icons only, no words under them (owner, 17 Dec); the name is still spoken (accessibilityLabel).
                 The open tab's icon is filled as well as the light pill, so the state isn't colour alone. */}
@@ -103,6 +113,7 @@ export function TabBar({ current, onChange, accountLabel }: TabBarProps): React.
           </Pressable>
         );
       })}
+    </View>
     </View>
   );
 }

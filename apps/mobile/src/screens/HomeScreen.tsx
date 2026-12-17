@@ -64,7 +64,7 @@ function tileRows(perRow: number, tiles: React.JSX.Element[]): React.JSX.Element
   const rows: React.JSX.Element[] = [];
   for (let i = 0; i < tiles.length; i += perRow) {
     rows.push(
-      <View key={i} testID="home-tile-row" style={{ flexDirection: 'row', gap: 12 }}>
+      <View key={i} testID="home-tile-row" style={{ flexDirection: 'row', gap: 20 }}>
         {tiles.slice(i, i + perRow)}
       </View>,
     );
@@ -162,7 +162,8 @@ export function HomeScreen({
         What do you need to do?
       </Text>
 
-      <View style={{ marginTop: 21, gap: 12 }}>
+      {/* Narrower tiles with wider gaps around and between them (owner, 17 Dec). */}
+      <View testID="home-tiles" style={{ marginTop: 21, marginHorizontal: 12, gap: 20 }}>
         {tileRows(fontScale >= ONE_TILE_PER_ROW_FROM ? 1 : 2, [
           <HomeTile key="navigate" label="Navigate" Icon={CompassIcon} onPress={onNavigate} />,
           <HomeTile key="find" label="Find facilities" Icon={MapPinIcon} onPress={onFindFacilities} />,
