@@ -44,7 +44,7 @@ type LoadState =
 
 /** Props of TodayScreen. */
 export interface TodayScreenProps {
-  /** Today's date ('YYYY-MM-DD'). Defaults to the phone's date; tests pass a fixed one. */
+  /** Today's campus date ('YYYY-MM-DD'). Tests can pass a fixed one. */
   today?: string;
   /** What pressing a task does. Without it, cards can't be pressed. */
   onOpenTask?: (task: Activity) => void;

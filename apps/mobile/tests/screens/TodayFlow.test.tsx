@@ -3,7 +3,7 @@ import {
   describe, expect, it, jest,
 } from '@jest/globals';
 import {
-  fireEvent, render, screen,
+  act, fireEvent, render, screen,
 } from '@testing-library/react-native';
 import React from 'react';
 import { API_MESSAGES, ApiError, ApiUnavailableError } from '../../src/apiErrors';
@@ -21,6 +21,25 @@ async function renderFlow(activities: ActivityService, planning?: PlanningServic
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
 
 describe('Today flow', () => {
+  it('DEF-003 refreshes an open Plan at campus midnight and adds to the new day', async () => {
+    jest.useFakeTimers({ now: new Date('2027-01-26T15:59:00Z') });
+    try {
+      const activities = createFakeActivityService();
+      const list = jest.spyOn(activities, 'list');
+      const create = jest.spyOn(activities, 'create');
+      await render(<ServiceProvider services={createFakeServices({ activities })}><TodayFlow /></ServiceProvider>);
+      expect(list).toHaveBeenLastCalledWith({ from: '2027-01-26', to: '2027-01-26', order: 'priority' });
+      await act(async () => { jest.advanceTimersByTime(60_000); });
+      expect(list).toHaveBeenLastCalledWith({ from: '2027-01-27', to: '2027-01-27', order: 'priority' });
+      await press('+ Add activity');
+      await fireEvent.changeText(screen.getByLabelText('Activity name'), 'Read chapter 3');
+      await press('Save activity');
+      expect(create).toHaveBeenCalledWith(expect.objectContaining({ date: '2027-01-27' }));
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('T-FLOW-01 M7 Add: name only → saved with the agreed defaults → shown on Today with a notice', async () => {
     const activities = createFakeActivityService();
     const create = jest.spyOn(activities, 'create');

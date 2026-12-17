@@ -1,4 +1,4 @@
-// Calendar dates as the API writes them: 'YYYY-MM-DD' strings, in the phone's local time.
+// Calendar dates as the API writes them: 'YYYY-MM-DD' strings, in Singapore time.
 // Date maths is done in UTC on purpose, so a daylight-saving change can't skip or repeat a day.
 
 /** The date ranges the Today screen offers (its chips). */
@@ -13,15 +13,23 @@ export interface DateRange {
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
 
-const pad = (n: number): string => String(n).padStart(2, '0');
+// Singapore stays at UTC+8 year-round. Shift only instants, never API date strings.
+function campusTimestamp(now: Date): string {
+  return new Date(now.getTime() + 8 * 60 * 60 * 1000).toISOString();
+}
+
+/** The campus clock in HH:mm, for comparing with activity times. */
+export function campusTime(now: Date): string {
+  return campusTimestamp(now).slice(11, 16);
+}
 
 /**
- * The phone's local calendar date.
+ * The campus calendar date, regardless of the phone's time zone.
  * @param now - The moment to read (defaults to now).
  * @returns The date as 'YYYY-MM-DD'.
  */
 export function toIsoDate(now: Date = new Date()): string {
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  return campusTimestamp(now).slice(0, 10);
 }
 
 /**

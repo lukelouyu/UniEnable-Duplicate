@@ -10,7 +10,7 @@
 import React, {
   useCallback, useEffect, useRef, useState,
 } from 'react';
-import { Text, View } from 'react-native';
+import { AppState, Text, View } from 'react-native';
 import { ApiRequestError } from '../apiErrors';
 import { changeErrorMessage } from '../changeErrors';
 import { InfoBanner, PrimaryButton } from '../components/UI';
@@ -34,7 +34,7 @@ type FlowView =
 
 /** Props of TodayFlow. */
 export interface TodayFlowProps {
-  /** Today's date (YYYY-MM-DD). Defaults to the phone's date; tests pass a fixed one. */
+  /** Today's campus date (YYYY-MM-DD). Tests can pass a fixed one. */
   today?: string;
 }
 
@@ -58,7 +58,26 @@ function rangeShowing(date: string, today: string): DateRangeId | null {
  * @returns The current Today screen.
  */
 export function TodayFlow({ today: givenToday }: TodayFlowProps = {}): React.JSX.Element {
-  const today = givenToday ?? toIsoDate();
+  const [campusDay, setCampusDay] = useState(() => toIsoDate());
+  const today = givenToday ?? campusDay;
+  useEffect(() => {
+    if (givenToday) return undefined;
+    // The OS may suspend the midnight timer while the app is in the background.
+    let timer: ReturnType<typeof setTimeout>;
+    const recheck = () => {
+      clearTimeout(timer);
+      const now = new Date();
+      const day = toIsoDate(now);
+      setCampusDay(day);
+      const midnight = Date.parse(`${addDays(day, 1)}T00:00:00+08:00`);
+      timer = setTimeout(recheck, midnight - now.getTime());
+    };
+    recheck();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') recheck();
+    });
+    return () => { clearTimeout(timer); subscription.remove(); };
+  }, [givenToday]);
   const { activities } = useServices();
   const [view, setView] = useState<FlowView>({ name: 'list' });
   const [range, setRange] = useState<DateRangeId>('today');
