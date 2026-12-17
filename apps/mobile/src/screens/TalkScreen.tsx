@@ -84,7 +84,6 @@ export function TalkScreen({
         {onAddPhrase && <PrimaryButton title="+ My phrase" variant="quiet" onPress={onAddPhrase} />}
       </View>
       {onOpenChat && <PrimaryButton title="Open chat" variant="quiet" onPress={onOpenChat} />}
-      <Text style={S.muted}>Tap a card to show it big.</Text>
 
       {load.status === 'loading' && (
         <View accessibilityLabel="Loading phrases" accessibilityState={{ busy: true }} style={{ padding: 24 }}>

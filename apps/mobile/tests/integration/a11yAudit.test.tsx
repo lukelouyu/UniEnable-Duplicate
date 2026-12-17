@@ -1,7 +1,7 @@
 // M12 accessibility pass, automated part: visits every MVP screen of the real app (fake server,
 // no network) and checks, on each one, the rules from AGENTS.md:
 // - every button and tab has a role and a non-empty name (what a screen reader says);
-// - every button and tab is at least 48 tall (minHeight, so it can grow with large text);
+// - every button and tab is at least 48 tall (minHeight, so it can grow with large text; a touch margin counts);
 // - every text box has a visible-label name.
 // This can't hear a screen reader or measure a real phone: see DEVELOPMENT_PROGRESS.md M12 for
 // what was checked by hand and what still needs a device.
@@ -9,7 +9,7 @@ import {
   describe, expect, it, jest,
 } from '@jest/globals';
 import {
-  fireEvent, render, screen,
+  fireEvent, render, screen, waitFor as settle,
 } from '@testing-library/react-native';
 import React from 'react';
 import { StyleSheet } from 'react-native';
@@ -52,7 +52,10 @@ function auditScreen(where: string): string[] {
   for (const node of controls) {
     const name = String(node.props.accessibilityLabel ?? node.props['aria-label'] ?? '').trim();
     const style = StyleSheet.flatten(node.props.style) ?? {};
-    const tall = Math.max(Number(style.minHeight ?? 0), Number(style.height ?? 0));
+    // A control drawn smaller (e.g. the round "+") counts its invisible touch margin (hitSlop).
+    const slop = node.props.hitSlop ?? {};
+    const extra = typeof slop === 'number' ? 2 * slop : Number(slop.top ?? 0) + Number(slop.bottom ?? 0);
+    const tall = Math.max(Number(style.minHeight ?? 0), Number(style.height ?? 0)) + extra;
     if (!name) problems.push(`${where}: a ${node.props.accessibilityRole ?? node.props.role} has no name`);
     if (tall < 48) problems.push(`${where}: "${name}" is ${tall} tall (needs 48)`);
   }
@@ -77,8 +80,21 @@ describe('M12 accessibility audit: every MVP screen', () => {
     const problems: string[] = [];
     const visit = async (where: string, waitFor: () => Promise<unknown>) => { await waitFor(); problems.push(...auditScreen(where)); };
 
+    // Home update (17 Dec 2026): the app opens on Home; its unbuilt actions open "not available yet".
+    await visit('Home', async () => {
+      await screen.findByRole('header', { name: 'What do you need to do?' });
+      await settle(() => expect(screen.queryByText('Checking what’s next…')).toBeNull());
+    });
+    await press('Navigate');
+    await visit('Not available yet', () => screen.findByRole('header', { name: 'Navigate' }));
+    await press('Back');
+    await press('Voice conversation');
+    await visit('Chat from Home', () => screen.findByLabelText('My message'));
+    await press(/Back/);
+    await fireEvent.press(await screen.findByRole('tab', { name: 'Plan' }));
+
     await visit('Today', () => screen.findByRole('button', { name: /Study session/ }));
-    await press('+ Add activity');
+    await press('Add activity');
     await visit('Quick add', () => screen.findByRole('header', { name: 'Quick add' }));
     await press(/Back/);
     await press(/Study session/);
@@ -96,7 +112,7 @@ describe('M12 accessibility audit: every MVP screen', () => {
     await visit('Plan saved', () => screen.findByRole('header', { name: 'Plan saved' }));
     await press('Return to Today');
 
-    await fireEvent.press(screen.getByRole('tab', { name: 'Talk' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Communicate' }));
     await visit('Talk', () => screen.findByRole('button', { name: 'I need a break.' }));
     await press('I need a break.');
     await visit('Show phrase', () => screen.findByRole('button', { name: 'Speak' }));
@@ -106,7 +122,7 @@ describe('M12 accessibility audit: every MVP screen', () => {
     await press(/Back/);
     await press('Open chat');
     await visit('Chat', () => screen.findByLabelText('My message'));
-    await press(/^Account/);
+    await fireEvent.press(await screen.findByRole('tab', { name: /^Account/ }));
     await visit('Account', () => screen.findByRole('header', { name: /Account/ }));
     await press('Sign in');
     await visit('Sign in', () => screen.findByLabelText('Email'));

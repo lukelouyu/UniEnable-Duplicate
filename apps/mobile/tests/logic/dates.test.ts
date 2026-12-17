@@ -5,9 +5,15 @@ import {
 } from '../../src/dates';
 
 describe('dates', () => {
-  it('T-DATE-01 toIsoDate gives the LOCAL date with zero padding', () => {
-    expect(toIsoDate(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
-    expect(toIsoDate(new Date(2026, 11, 16, 0, 0))).toBe('2026-12-16');
+  it('T-DATE-01 gives the Singapore date with zero padding', () => {
+    expect(toIsoDate(new Date('2026-01-05T23:59:00+08:00'))).toBe('2026-01-05');
+    expect(toIsoDate(new Date('2026-12-16T00:00:00+08:00'))).toBe('2026-12-16');
+  });
+
+  it('DEF-003 changes the campus day at 16:00 UTC, including year end', () => {
+    expect(toIsoDate(new Date('2027-01-26T15:59:59.999Z'))).toBe('2027-01-26');
+    expect(toIsoDate(new Date('2027-01-26T16:00:00Z'))).toBe('2027-01-27');
+    expect(toIsoDate(new Date('2026-12-31T16:00:00Z'))).toBe('2027-01-01');
   });
 
   it.each([

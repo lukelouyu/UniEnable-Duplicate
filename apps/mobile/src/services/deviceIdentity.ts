@@ -56,19 +56,44 @@ export function isValidDeviceId(value: unknown): value is string {
   return typeof value === 'string' && DEVICE_ID_PATTERN.test(value);
 }
 
+/** A secure random byte source, e.g. expo-crypto's getRandomBytes. */
+export type SecureRandomBytes = (count: number) => Uint8Array;
+
 /**
- * Makes a random UUID with the platform's secure random source (Web Crypto).
- * Never falls back to Math.random.
+ * @param fallback - The byte source to use.
+ * @returns 16 secure random bytes.
+ * @throws DeviceIdentityError('generator-unavailable') if the source fails or gives the wrong length.
+ */
+function fallbackBytes(fallback: SecureRandomBytes): Uint8Array {
+  let bytes: Uint8Array;
+  try {
+    bytes = fallback(16);
+  } catch (cause) {
+    throw new DeviceIdentityError('generator-unavailable', cause);
+  }
+  if (!(bytes instanceof Uint8Array) || bytes.length !== 16) throw new DeviceIdentityError('generator-unavailable');
+  return bytes;
+}
+
+/**
+ * Makes a random UUID with the platform's secure random source (Web Crypto), or, where there is
+ * none (Expo Go's Hermes, DEF-001), with the secure byte source given. Never falls back to Math.random.
+ * @param fallback - Secure bytes to use when Web Crypto is missing.
  * @returns A UUID such as `3f2b...-...`.
  * @throws DeviceIdentityError('generator-unavailable') if there is no secure random source.
  */
-export function generateRandomDeviceId(): string {
+export function generateRandomDeviceId(fallback?: SecureRandomBytes): string {
   const { crypto } = globalThis;
   if (crypto && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
   }
+  let bytes: Uint8Array | null = null;
   if (crypto && typeof crypto.getRandomValues === 'function') {
-    const bytes = crypto.getRandomValues(new Uint8Array(16));
+    bytes = crypto.getRandomValues(new Uint8Array(16));
+  } else if (fallback) {
+    bytes = fallbackBytes(fallback);
+  }
+  if (bytes) {
     bytes[6] = (bytes[6] & 0x0f) | 0x40; // eslint-disable-line no-bitwise -- UUID version 4
     bytes[8] = (bytes[8] & 0x3f) | 0x80; // eslint-disable-line no-bitwise -- UUID variant
     const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');

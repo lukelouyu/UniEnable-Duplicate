@@ -1,12 +1,13 @@
-// M1a-FR02, FR03: the tab bar on its own, with a mock change handler.
+// M1a-FR02, FR03 (Home update, 17 Dec 2026): the tab bar on its own, with a mock change handler.
 import {
   describe, expect, it, jest,
 } from '@jest/globals';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
+import { DeviceEventEmitter, Dimensions, StyleSheet } from 'react-native';
 import { pressOnSpace, TabBar } from '../../src/components/TabBar';
 import type { TabId } from '../../src/components/TabBar';
-import { SIZE } from '../../src/theme';
+import { C, SIZE } from '../../src/theme';
 
 type Instance = ReturnType<typeof screen.getByRole>;
 
@@ -22,33 +23,62 @@ function tablistOf(tab: Instance): Instance {
 }
 
 describe('TabBar', () => {
-  it('T-TAB-01 is a tablist with exactly two tabs, Today then Talk', async () => {
-    await render(<TabBar current="today" onChange={() => undefined} />);
-    const tabs = screen.getAllByRole('tab');
-    expect(tabs.map((t) => t.props.accessibilityLabel)).toEqual(['Today', 'Talk']);
-    expect(tablistOf(tabs[0])).toBe(tablistOf(tabs[1]));
-  });
-
-  it.each(['today', 'talk'] as const)('T-TAB-02 with current=%s, only that tab is selected', async (current) => {
+  it.each(['plan', 'communicate'] as const)('DEF-002 hides tabs while typing on %s and restores the selection', async (current) => {
     await render(<TabBar current={current} onChange={() => undefined} />);
-    const other = current === 'today' ? 'Talk' : 'Today';
-    const open = current === 'today' ? 'Today' : 'Talk';
-    expect(screen.getByRole('tab', { name: open })).toBeSelected();
-    expect(screen.getByRole('tab', { name: other })).not.toBeSelected();
+    try {
+      await act(() => { DeviceEventEmitter.emit('keyboardDidShow', { endCoordinates: { height: 300 } }); });
+      expect(screen.queryAllByRole('tab')).toHaveLength(0);
+    } finally {
+      await act(() => { DeviceEventEmitter.emit('keyboardDidHide', {}); });
+    }
+    expect(screen.getAllByRole('tab')).toHaveLength(4);
+    expect(screen.getByRole('tab', { name: NAMES[current] })).toBeSelected();
   });
 
-  it('T-TAB-03 each tab shows its word, so the state is not colour alone', async () => {
-    await render(<TabBar current="today" onChange={() => undefined} />);
-    expect(screen.getByText('Today')).toBeOnTheScreen();
-    expect(screen.getByText('Talk')).toBeOnTheScreen();
+  const NAMES: Record<TabId, string> = {
+    home: 'Home', plan: 'Plan', communicate: 'Communicate', account: 'Account',
+  };
+
+  it('T-TAB-01 is a tablist with exactly four tabs, Home, Plan, Communicate then Account (G4)', async () => {
+    await render(<TabBar current="home" onChange={() => undefined} />);
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs.map((t) => t.props.accessibilityLabel)).toEqual(['Home', 'Plan', 'Communicate', 'Account']);
+    expect(tablistOf(tabs[0])).toBe(tablistOf(tabs[1]));
+    expect(tablistOf(tabs[0])).toBe(tablistOf(tabs[2]));
+  });
+
+  it.each(['home', 'plan', 'communicate', 'account'] as const)('T-TAB-02 with current=%s, only that tab is selected', async (current) => {
+    await render(<TabBar current={current} onChange={() => undefined} />);
+    for (const [id, name] of Object.entries(NAMES)) {
+      if (id === current) expect(screen.getByRole('tab', { name })).toBeSelected();
+      else expect(screen.getByRole('tab', { name })).not.toBeSelected();
+    }
+  });
+
+  it('T-TAB-02b with current=null (a screen over the tabs), no tab is selected', async () => {
+    await render(<TabBar current={null} onChange={() => undefined} />);
+    for (const name of Object.values(NAMES)) expect(screen.getByRole('tab', { name })).not.toBeSelected();
+  });
+
+  it('T-TAB-03 icons only (owner, 17 Dec): no words under the icons; each tab keeps its spoken name; the open tab has a filled icon', async () => {
+    await render(<TabBar current="home" onChange={() => undefined} />);
+    for (const name of Object.values(NAMES)) {
+      expect(screen.queryByText(name, { includeHiddenElements: true })).toBeNull();
+      expect(screen.getByRole('tab', { name })).toBeOnTheScreen();
+      // with no word below it, the icon sits in the middle of its pill
+      expect(StyleSheet.flatten(screen.getByRole('tab', { name }).props.style).justifyContent).toBe('center');
+    }
+    expect(screen.getByTestId('phosphor-react-native-house-fill', { includeHiddenElements: true })).toBeOnTheScreen();
+    expect(screen.queryByTestId('phosphor-react-native-calendar-blank-fill', { includeHiddenElements: true })).toBeNull();
   });
 
   it.each([
-    ['Talk', 'talk'],
-    ['Today', 'today'],
+    ['Home', 'home'],
+    ['Plan', 'plan'],
+    ['Communicate', 'communicate'],
   ] as const)('T-TAB-04 pressing %s calls onChange(%s) once', async (name, id) => {
     const onChange = jest.fn<(tab: TabId) => void>();
-    await render(<TabBar current="today" onChange={onChange} />);
+    await render(<TabBar current="plan" onChange={onChange} />);
     await fireEvent.press(screen.getByRole('tab', { name }));
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenCalledWith(id);
@@ -70,21 +100,61 @@ describe('TabBar', () => {
 
   it('T-TAB-07 a Space key-down on a tab calls onChange with that tab', async () => {
     const onChange = jest.fn<(tab: TabId) => void>();
-    await render(<TabBar current="today" onChange={onChange} />);
-    await fireEvent(screen.getByRole('tab', { name: 'Talk' }), 'keyDown', { nativeEvent: { key: ' ' }, preventDefault: () => undefined });
-    expect(onChange).toHaveBeenCalledWith('talk');
+    await render(<TabBar current="home" onChange={onChange} />);
+    await fireEvent(screen.getByRole('tab', { name: 'Communicate' }), 'keyDown', { nativeEvent: { key: ' ' }, preventDefault: () => undefined });
+    expect(onChange).toHaveBeenCalledWith('communicate');
+  });
+
+  it('T-TAB-09 on a phone narrower than Figma (360 dp) the tabs share the width instead of overflowing (review I2)', async () => {
+    const window = Dimensions.get('window');
+    Dimensions.set({ window: { ...window, width: 360 }, screen: { ...Dimensions.get('screen'), width: 360 } });
+    try {
+      await render(<TabBar current="home" onChange={() => undefined} />);
+      for (const name of ['Home', 'Plan', 'Communicate']) {
+        const style = StyleSheet.flatten(screen.getByRole('tab', { name }).props.style) ?? {};
+        expect(style.minWidth).toBeUndefined();
+        expect(style.flex).toBe(1);
+      }
+    } finally {
+      Dimensions.set({ window, screen: { ...Dimensions.get('screen'), width: window.width } });
+    }
+  });
+
+  it('G4 the Account tab can say more to screen readers', async () => {
+    await render(<TabBar current="home" onChange={() => undefined} accountLabel="Account, using as a guest" />);
+    expect(screen.getByRole('tab', { name: 'Account, using as a guest' })).toBeOnTheScreen();
+  });
+
+  it('G4 four tabs always share the width (the three-tab Figma widths would overflow)', async () => {
+    await render(<TabBar current="home" onChange={() => undefined} />);
+    for (const name of Object.values(NAMES)) {
+      const style = StyleSheet.flatten(screen.getByRole('tab', { name }).props.style) ?? {};
+      expect(style.minWidth).toBeUndefined();
+      expect(style.flex).toBe(1);
+    }
+  });
+
+  it('T-TAB-09 the bar is a round pill with a 2 px outline, and the open tab is a round pill (owner, 17 Dec)', async () => {
+    await render(<TabBar current="home" onChange={() => undefined} />);
+    const bar = StyleSheet.flatten(tablistOf(screen.getByRole('tab', { name: 'Home' })).props.style);
+    expect(bar.borderWidth).toBe(2);
+    expect(bar.borderColor).toBe(C.border);
+    expect(bar.borderRadius).toBeGreaterThanOrEqual(999);
+    const tab = StyleSheet.flatten(screen.getByRole('tab', { name: 'Home' }).props.style);
+    expect(tab.borderRadius).toBeGreaterThanOrEqual(999);
+    expect(tab.minHeight).toBeGreaterThanOrEqual(SIZE.tapMin);
   });
 
   it('T-TAB-05 the bar and tabs use minimum sizes (≥ 48), not fixed heights, so large text can grow them', async () => {
-    await render(<TabBar current="today" onChange={() => undefined} />);
+    await render(<TabBar current="home" onChange={() => undefined} />);
     const style = (el: Instance) => Object.assign({}, ...[el.props.style].flat(Infinity).filter(Boolean));
-    const todayTab = screen.getByRole('tab', { name: 'Today' });
-    const tab = style(todayTab);
-    const bar = style(tablistOf(todayTab));
+    const homeTab = screen.getByRole('tab', { name: 'Home' });
+    const tab = style(homeTab);
+    const bar = style(tablistOf(homeTab));
     expect(tab.minHeight).toBeGreaterThanOrEqual(SIZE.tapMin);
     expect(tab.height).toBeUndefined();
     expect(tab.width).toBeUndefined();
     expect(bar.height).toBeUndefined();
-    expect(bar.minHeight).toBe(SIZE.tabBarHeight);
+    expect(bar.minHeight ?? SIZE.tapMin).toBeGreaterThanOrEqual(SIZE.tapMin); // the pill (owner, 17 Dec) replaced Figma's 98-tall bar
   });
 });

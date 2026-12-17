@@ -18,7 +18,8 @@ export const C = {
   ink: '#10233F',          // main text, headings
   muted: '#475970',        // second-line text (times, places, "Must do · Due today")
   primary: '#194BBD',      // main buttons, links, selected things, icons
-  primaryLight: '#E1EBFF', // light blue buttons ("Open chat"), selected tab, selected chip
+  primaryLight: '#E1EBFF', // light blue buttons ("Open chat"), selected chip
+  tile: '#E4EEFF',         // Home tiles and the selected tab (Figma "01 · Home")
   background: '#F6F9FF',   // the screen behind everything
   paper: '#FFFFFF',        // cards, the bottom tab bar
   border: '#CEDCF1',       // card outlines
@@ -43,8 +44,8 @@ export const SIZE = {
   screenPadding: 20,  // space at the left and right of every screen
   gap: 12,            // space between cards
   tapMin: 48,         // nothing you can tap is shorter than this
-  tabBarHeight: 82,
-  tabIcon: 26,
+  tabBarHeight: 98,   // Figma "01 · Home" navigation bar
+  tabIcon: 28,
   phraseIcon: 74
 };
 
@@ -93,10 +94,11 @@ export const S = StyleSheet.create({
   chipText: { fontFamily: F.bold, fontSize: 17, color: C.primary },
 
   // Bottom tab bar. min sizes, not fixed ones, so the bar grows with the largest text instead of cutting it off.
-  tabBar: { minHeight: SIZE.tabBarHeight, backgroundColor: C.paper, flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', paddingHorizontal: 4, paddingVertical: 7 },
-  tab: { minWidth: 92, minHeight: 68, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 17, alignItems: 'center', justifyContent: 'center', gap: 4 },
-  tabSelected: { backgroundColor: C.primaryLight },
-  tabText: { fontFamily: F.bold, fontSize: 16, color: C.ink },
+  // Figma "01 · Home": bar 98 tall, tabs 72 tall from 10 down, 14 in from the left and 12 from the right.
+  tabBar: { minHeight: SIZE.tabBarHeight, backgroundColor: C.paper, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', paddingLeft: 14, paddingRight: 12, paddingTop: 10, paddingBottom: 16 },
+  tab: { minHeight: 72, flexShrink: 1, paddingHorizontal: 8, paddingTop: 7, paddingBottom: 6, borderRadius: 18, alignItems: 'center', gap: 5 },
+  tabSelected: { backgroundColor: C.tile },
+  tabText: { fontFamily: F.bold, fontSize: 18, lineHeight: 22, color: C.ink, textAlign: 'center' },
   tabTextSelected: { color: C.primary },
 
   // Notices

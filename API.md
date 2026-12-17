@@ -12,7 +12,7 @@
 |---|---|---|
 | `GET` | `/api/health` | Is the API running? Gives `{ "ok": true }` |
 | `GET` | `/api/activities` | This phone's tasks, with their `priorityScore`. Add `?order=priority`, `?order=demand` or `?order=chronological` (the default). Only some days: `?from=2026-12-16&to=2026-12-22` (either one is optional) |
-| `POST` | `/api/activities` | Add a task (body below). Gives back `{ "item": … }` |
+| `POST` | `/api/activities` | Add a task (body below). Gives back `{ "item": … }` (`201`). Send an `Idempotency-Key` header to make resends safe (see below) |
 | `PATCH` | `/api/activities/:id` | Change a task. Mark done or not done: `{ "completed": true }`. Edit: send only the fields that change, e.g. `{ "name": "Essay draft", "durationMin": 45 }`. Gives back `{ "item": … }` |
 | `DELETE` | `/api/activities/:id` | Delete a task. Gives `{ "deleted": true }` |
 | `GET` | `/api/phrases` | The 9 Talk phrase cards |
@@ -78,6 +78,14 @@ It gives **`409`** with a plain message, and saves nothing, when:
 - the tasks changed since the plan was made: *"Your tasks changed since this plan was made. Please make a new plan."*
 
 For a `409`, show the message and offer to make a new plan.
+
+## Safe resends (`Idempotency-Key`)
+
+`POST /api/activities` takes an optional `Idempotency-Key` header: a new random value (8–64 letters, numbers or dashes) for each task the student adds. If the same phone sends the same key again, for example because the network lost the first answer and resent the request, you get the task that was already made, with `200`, and no second task. `api.ts` does this for you.
+
+- A bad key gives `400` and saves nothing.
+- No key: works as before, and every request makes a new task.
+- Keys are per phone. A key is remembered only while its task exists.
 
 ## Which phone? (`X-Device-Id`)
 

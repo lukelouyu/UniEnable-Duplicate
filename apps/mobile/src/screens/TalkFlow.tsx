@@ -16,6 +16,10 @@ export interface TalkFlowProps {
   onAddMyPhrase: (phrase: Phrase) => void;
   /** Called whenever a phrase is picked (by a card, or by Save and show). */
   onSelect?: (phrase: Phrase) => void;
+  /** Opens straight on the chat (Home's Voice conversation), with this note. */
+  initialChatNote?: string;
+  /** Back from that first chat: return where the student came from (Home). */
+  onExit?: () => void;
 }
 
 /**
@@ -23,8 +27,12 @@ export interface TalkFlowProps {
  * @param props - See TalkFlowProps.
  * @returns The current Talk screen.
  */
-export function TalkFlow({ myPhrases, onAddMyPhrase, onSelect = () => undefined }: TalkFlowProps): React.JSX.Element {
-  const [view, setView] = useState<'grid' | 'my-phrase' | 'show' | 'chat'>('grid');
+export function TalkFlow({
+  myPhrases, onAddMyPhrase, onSelect = () => undefined, initialChatNote, onExit,
+}: TalkFlowProps): React.JSX.Element {
+  const [view, setView] = useState<'grid' | 'my-phrase' | 'show' | 'chat' | 'home-chat'>(
+    initialChatNote === undefined ? 'grid' : 'home-chat',
+  );
   const [selected, setSelected] = useState<Phrase | null>(null);
 
   function select(phrase: Phrase): void {
@@ -40,6 +48,7 @@ export function TalkFlow({ myPhrases, onAddMyPhrase, onSelect = () => undefined 
   }
 
   if (view === 'chat') return <ChatScreen onBack={() => setView('grid')} />;
+  if (view === 'home-chat') return <ChatScreen note={initialChatNote} onBack={onExit ?? (() => setView('grid'))} />;
   if (view === 'show') return <ShowPhraseScreen phrase={selected} onBack={() => setView('grid')} />;
   if (view === 'my-phrase') return <MyPhraseScreen onSave={save} onCancel={() => setView('grid')} />;
   return <TalkScreen myPhrases={myPhrases} onShow={select} onAddPhrase={() => setView('my-phrase')} onOpenChat={() => setView('chat')} />;

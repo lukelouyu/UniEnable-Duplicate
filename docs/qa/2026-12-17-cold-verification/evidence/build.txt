@@ -1,0 +1,9 @@
+Metro is running in CI mode, reloads are disabled. Remove CI=true to enable watch mode.
+http://127.0.0.1:8081/apps/mobile/index.ts.bundle?platform=android&dev=true&hot=false&lazy=true&transform.engine=hermes&transform.bytecode=1&transform.routerRoot=app&unstable_transformProfile=hermes-stable 99dfcdaf30306a95e47ffb01b7cd2ad15670dc72bc2016782f18a4108f538a4c 4658772
+bundle SHA256 99dfcdaf30306a95e47ffb01b7cd2ad15670dc72bc2016782f18a4108f538a4c source SHA256 bc08b32474a45bd78bd9b5da261fa4f3488a3c8fc792fa3508ef71c96bd48ea4
+LaunchState: COLD
+readback [('CL2Save1', '2027-01-27', False), ('CL2Dbl', '2027-01-27', False), ('ColdQA3Read', '2027-01-27', False)]
+readback completed True
+readback completed False
+LaunchState: COLD
+readback completed False

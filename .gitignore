@@ -7,3 +7,14 @@ web-build/
 .env
 .env.local
 apps/mobile/.env.local
+
+# Claude Code's local settings and skills (per machine). Remove this line if the team
+# decides to share the e2e-test-governance skill; then commit .claude/skills/ on its own.
+.claude/
+
+# QA raw evidence stays out of git: screenshots and UI dumps (about 40 MB). Reports, scripts
+# and small text results are committed. Every excluded file is listed with its SHA-256 in
+# docs/qa/EVIDENCE_MANIFEST.md; the files themselves are stored outside the repo.
+docs/qa/**/*.png
+docs/qa/**/*.xml
+docs/superpowers/evidence/**/*.png

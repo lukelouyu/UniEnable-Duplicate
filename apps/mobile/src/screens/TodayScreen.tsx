@@ -4,7 +4,7 @@
 // on Today and Tomorrow, not on 7 days. Rules for the sections: docs/M1B_REQUIREMENTS_AND_TESTS.md (D1–D8).
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, ScrollView, Text, View,
+  ActivityIndicator, Pressable, ScrollView, Text, View,
 } from 'react-native';
 import { todaySections } from '../activityOrder';
 import { describeActivity } from '../activityText';
@@ -13,7 +13,9 @@ import { TaskCard } from '../components/TaskCard';
 import { Chip, InlineError, PrimaryButton } from '../components/UI';
 import { rangeFor, toIsoDate, type DateRangeId } from '../dates';
 import { useServices } from '../services/ServiceContext';
-import { C, S } from '../theme';
+import {
+  C, F, S, SIZE,
+} from '../theme';
 import type { Activity } from '../types';
 
 /** One range chip: its id, its word, the screen title, and the empty-state message. */
@@ -23,6 +25,20 @@ interface RangeDefinition {
   title: string;
   empty: string;
 }
+
+/**
+ * The round "+" (UI plan B7). Drawn as tall as the title (S.h1 line height, owner 17 Dec);
+ * an invisible touch margin (ADD_SLOP) keeps the area you can press at least SIZE.tapMin.
+ */
+const ADD_SIZE = S.h1.lineHeight;
+const ADD_SLOP = Math.ceil((SIZE.tapMin - ADD_SIZE) / 2);
+const ADD_BUTTON = {
+  width: ADD_SIZE, height: ADD_SIZE, borderRadius: ADD_SIZE / 2,
+  alignItems: 'center', justifyContent: 'center', backgroundColor: C.primaryLight,
+  borderWidth: 1.5, borderColor: C.border,
+} as const;
+// The "+" is a symbol, not words: capped so it stays inside the circle at the largest text.
+const ADD_PLUS = { fontFamily: F.bold, fontSize: 26, lineHeight: 30, color: C.primary } as const;
 
 const RANGES: readonly RangeDefinition[] = [
   {
@@ -44,7 +60,7 @@ type LoadState =
 
 /** Props of TodayScreen. */
 export interface TodayScreenProps {
-  /** Today's date ('YYYY-MM-DD'). Defaults to the phone's date; tests pass a fixed one. */
+  /** Today's campus date ('YYYY-MM-DD'). Tests can pass a fixed one. */
   today?: string;
   /** What pressing a task does. Without it, cards can't be pressed. */
   onOpenTask?: (task: Activity) => void;
@@ -65,7 +81,7 @@ export interface TodayScreenProps {
  * @param error - What list() rejected with.
  * @returns The sentence.
  */
-function loadErrorMessage(error: unknown): string {
+export function loadErrorMessage(error: unknown): string {
   const base = 'Couldn’t load your tasks.';
   return error instanceof ApiRequestError ? `${base} ${error.message}` : `${base} Check your connection, then try again.`;
 }
@@ -121,12 +137,23 @@ export function TodayScreen({
 
   return (
     <ScrollView contentContainerStyle={S.scroll}>
-      {onAdd && (
-        <View style={{ alignSelf: 'flex-end' }}>
-          <PrimaryButton title="+ Add activity" variant="quiet" onPress={onAdd} />
-        </View>
-      )}
-      <Text accessibilityRole="header" style={S.h1}>{range.title}</Text>
+      {/* UI plan B7: a round light-blue "+" on the title row, so Plan my day stays the only solid button. */}
+      <View testID="today-title-row" style={[S.row, { justifyContent: 'space-between', gap: 12 }]}>
+        <Text accessibilityRole="header" style={[S.h1, { flexShrink: 1 }]}>{range.title}</Text>
+        {onAdd && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Add activity"
+            onPress={onAdd}
+            hitSlop={{
+              top: ADD_SLOP, bottom: ADD_SLOP, left: ADD_SLOP, right: ADD_SLOP,
+            }}
+            style={({ pressed }) => [ADD_BUTTON, { opacity: pressed ? 0.7 : 1 }]}
+          >
+            <Text style={ADD_PLUS} maxFontSizeMultiplier={1.2}>+</Text>
+          </Pressable>
+        )}
+      </View>
 
       <View style={S.wrap}>
         {RANGES.map((r) => (

@@ -10,7 +10,8 @@
 // - Every answer is checked against types.ts at runtime (apiValidation.ts).
 // - Nothing is retried automatically. Adding, changing, deleting and adopting a plan are not
 //   safe to send twice; the caller decides what to do (see the error's `kind`).
-import { appDeviceIdentity } from './services/appDeviceIdentity';
+import { appDeviceIdentity, appGenerateDeviceId } from './services/appDeviceIdentity';
+import { generateRandomDeviceId } from './services/deviceIdentity';
 import { normalizeApiBaseUrl, resolveApiBaseUrl } from './apiConfig';
 import {
   API_MESSAGES,
@@ -74,6 +75,8 @@ export interface ApiClientOptions {
   fetch?: FetchLike;
   /** Milliseconds before a request gives up. Default: DEFAULT_TIMEOUT_MS. */
   timeoutMs?: number;
+  /** Makes a random Idempotency-Key for each new task. Default: a random UUID from Web Crypto. */
+  newIdempotencyKey?: () => string;
 }
 
 type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'DELETE';
@@ -84,6 +87,8 @@ interface RequestSpec {
   path: string;
   access: 'public' | 'scoped';
   body?: unknown;
+  /** Sent as Idempotency-Key, so a resent create gives back the first task (DEF-004). */
+  idempotencyKey?: string;
 }
 
 /**
@@ -96,6 +101,17 @@ export function createApiClient(options: ApiClientOptions) {
   const baseUrl = normalizeApiBaseUrl(options.baseUrl);
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const doFetch: FetchLike = options.fetch ?? ((url, init) => globalThis.fetch(url, init));
+  const makeKey = options.newIdempotencyKey ?? (() => generateRandomDeviceId());
+
+  /** A fresh key for one save, or none if no secure random source is available (the save still goes). */
+  function idempotencyKey(): string | undefined {
+    try {
+      const key = makeKey();
+      return DEVICE_ID.test(key) ? key : undefined;
+    } catch {
+      return undefined;
+    }
+  }
 
   /**
    * Gets the device ID for a scoped request.
@@ -127,6 +143,9 @@ export function createApiClient(options: ApiClientOptions) {
     const headers: Record<string, string> = { Accept: 'application/json' };
     if (spec.access === 'scoped') {
       headers['X-Device-Id'] = await deviceIdHeader();
+    }
+    if (spec.idempotencyKey) {
+      headers['Idempotency-Key'] = spec.idempotencyKey;
     }
     const init: Omit<FetchInit, 'signal'> = { method: spec.method, headers };
     if (spec.body !== undefined) {
@@ -212,10 +231,14 @@ export function createApiClient(options: ApiClientOptions) {
       return sendAndRead({ method: 'GET', path, access: 'scoped' }, items(readActivity));
     },
 
-    /** Adds a task. POST /api/activities. Not safe to resend: on an uncertain failure, reload the list. */
+    /**
+     * Adds a task. POST /api/activities, with a new Idempotency-Key for each call: if the network
+     * resends this request, the server gives back the same task (200) instead of a second one.
+     * Calling it again is a new task. On an uncertain failure, reload the list.
+     */
     createActivity: (task: NewActivity): Promise<{ item: Activity }> => sendAndRead(
       {
-        method: 'POST', path: '/api/activities', access: 'scoped', body: task,
+        method: 'POST', path: '/api/activities', access: 'scoped', body: task, idempotencyKey: idempotencyKey(),
       },
       item,
     ),
@@ -284,4 +307,6 @@ export type ApiClient = ReturnType<typeof createApiClient>;
  * The app's API client: Luke's API (or EXPO_PUBLIC_API_URL), with this phone's device ID from the
  * fail-closed DeviceIdentityService (M6; same storage key as the old deviceId.ts).
  */
-export const api: ApiClient = createApiClient({ baseUrl: API_BASE, getDeviceId: () => appDeviceIdentity.getDeviceId() });
+export const api: ApiClient = createApiClient({
+  baseUrl: API_BASE, getDeviceId: () => appDeviceIdentity.getDeviceId(), newIdempotencyKey: appGenerateDeviceId,
+});
