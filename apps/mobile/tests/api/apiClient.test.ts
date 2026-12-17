@@ -74,6 +74,36 @@ describe('request contract: method, URL, headers and body', () => {
     });
   });
 
+  it('DEF-004 createActivity(): sends a fresh Idempotency-Key per save, so a resent create makes one task', async () => {
+    const keys = ['key-aaaa-0001', 'key-bbbb-0002'];
+    const fake = createFakeFetch(jsonResponse(201, { item: fixedEventWire }), jsonResponse(201, { item: fixedEventWire }), jsonResponse(200, { items: [] }));
+    const client = createApiClient({
+      baseUrl: BASE, getDeviceId: async () => DEVICE_ID, fetch: fake.fetch, newIdempotencyKey: () => keys.shift() ?? 'unused',
+    });
+    await client.createActivity(minimalNewActivity);
+    await client.createActivity(minimalNewActivity);
+    await client.activities();
+    expect(fake.calls[0].init.headers['Idempotency-Key']).toBe('key-aaaa-0001');
+    expect(fake.calls[1].init.headers['Idempotency-Key']).toBe('key-bbbb-0002');
+    expect(fake.calls[2].init.headers['Idempotency-Key']).toBeUndefined();
+  });
+
+  it('DEF-004 createActivity(): a 200 replay of an earlier create is read like a 201', async () => {
+    const fake = createFakeFetch(jsonResponse(200, { item: fixedEventWire }));
+    const client = createApiClient({ baseUrl: BASE, getDeviceId: async () => DEVICE_ID, fetch: fake.fetch });
+    await expect(client.createActivity(minimalNewActivity)).resolves.toEqual({ item: fixedEvent });
+    expect(fake.calls[0].init.headers['Idempotency-Key']).toMatch(/^[A-Za-z0-9-]{8,64}$/);
+  });
+
+  it('DEF-004 createActivity(): if no key can be made, the save still goes out without one', async () => {
+    const fake = createFakeFetch(jsonResponse(201, { item: fixedEventWire }));
+    const client = createApiClient({
+      baseUrl: BASE, getDeviceId: async () => DEVICE_ID, fetch: fake.fetch, newIdempotencyKey: () => { throw new Error('no random'); },
+    });
+    await expect(client.createActivity(minimalNewActivity)).resolves.toEqual({ item: fixedEvent });
+    expect(fake.calls[0].init.headers['Idempotency-Key']).toBeUndefined();
+  });
+
   it.each([true, false])('T-API-04 updateCompleted(id, %s): PATCH sets completed explicitly (not a toggle)', async (completed) => {
     const { client, calls } = setup([jsonResponse(200, { item: { ...fixedEventWire, completed } })]);
     const result = await client.updateCompleted(IDS.tutorial, completed);
