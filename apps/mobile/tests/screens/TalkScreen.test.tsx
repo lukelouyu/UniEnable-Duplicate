@@ -30,6 +30,12 @@ describe('Talk grid', () => {
     expect(screen.getByText('I need help')).toBeOnTheScreen(); // the short label is on the card
   });
 
+  it('T-TALK-07 no "Tap a card to show it big." line (owner, 17 Dec)', async () => {
+    await show();
+    await screen.findByRole('button', { name: SEED_PHRASES[0].text });
+    expect(screen.queryByText('Tap a card to show it big.', { includeHiddenElements: true })).toBeNull();
+  });
+
   it('T-TALK-02 pressing a card hands exactly that phrase to onShow', async () => {
     const onShow = jest.fn();
     await show({ onShow });

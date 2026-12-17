@@ -8,7 +8,7 @@ import { changeErrorMessage } from '../changeErrors';
 import { BackButton, TextField } from '../components/FormFields';
 import { Chip, InlineError, PrimaryButton } from '../components/UI';
 import {
-  buildNewTask, IMPORTANCE_OPTIONS, TASK_NAME_MAX, taskNameProblem, WHEN_OPTIONS,
+  buildNewTask, IMPORTANCE_OPTIONS, taskNameProblem, WHEN_OPTIONS,
 } from '../newTask';
 import type { Importance, When } from '../quickAdd';
 import { useServices } from '../services/ServiceContext';
@@ -62,11 +62,9 @@ export function AddTaskScreen({ today, onSaved, onBack }: AddTaskScreenProps): R
     <ScrollView contentContainerStyle={S.scroll} keyboardShouldPersistTaps="handled">
       <BackButton onPress={onBack} />
       <Text accessibilityRole="header" style={S.h1}>Quick add</Text>
-      <Text style={S.eyebrow}>Only a name is required</Text>
 
       <TextField
         label="Activity name"
-        hint={`For example: Read chapter 3. Up to ${TASK_NAME_MAX} characters.`}
         value={name}
         onChangeText={setName}
         error={nameError}
@@ -94,8 +92,6 @@ export function AddTaskScreen({ today, onSaved, onBack }: AddTaskScreenProps): R
           ))}
         </View>
       </View>
-
-      <Text style={S.muted}>It goes in your list as “Any time in a window”: 30 minutes, between 08:00 and 22:00.</Text>
 
       {saveError && <InlineError>{saveError}</InlineError>}
       <PrimaryButton title={saving ? 'Saving…' : 'Save activity'} onPress={() => { void save(); }} disabled={saving} />
