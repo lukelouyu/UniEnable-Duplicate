@@ -22,6 +22,43 @@ npm run dev
 - The app opens at http://localhost:8081.
 - The app uses Luke's online API. Try it in your browser: https://unienabler-api.onrender.com/api/phrases (all endpoints: https://unienabler-api.onrender.com/api/docs).
 
+## Dev build (v0.2.0 onward)
+
+v0.2.0 features need native modules that Expo Go can't load, so we run the app in an **EAS development build** instead of Expo Go. You need a free Expo account.
+
+```powershell
+npm install -g eas-cli
+```
+
+```powershell
+cd apps/mobile; eas login
+```
+
+```powershell
+eas build --profile development --platform android
+```
+
+(Use `--platform ios` for iPhone; that needs an Apple developer account.) Install the build on your phone from the link EAS gives you, then start the app server:
+
+```powershell
+cd apps/mobile; npx expo start --dev-client
+```
+
+Open the UniEnable dev app on your phone and pick the server. Rebuild only when a native package is added; normal code changes reload as before.
+
+### Feature flags
+
+Each v0.2.0 feature is off until its flag is on. The flags live in `apps/mobile/src/featureFlags.ts`. To turn one on, add a line to `apps/mobile/.env.local` and restart with `npx expo start -c`:
+
+| Flag | Env variable | Feature |
+|---|---|---|
+| `accountsEnabled` | `EXPO_PUBLIC_FLAG_ACCOUNTS=true` | Real accounts |
+| `seriesEnabled` | `EXPO_PUBLIC_FLAG_SERIES=true` | Set-time classes and series |
+| `remindersEnabled` | `EXPO_PUBLIC_FLAG_REMINDERS=true` | Reminders |
+| `nusmodsEnabled` | `EXPO_PUBLIC_FLAG_NUSMODS=true` | NUSMods import |
+| `voiceEnabled` | `EXPO_PUBLIC_FLAG_VOICE=true` | Voice input and Audio help |
+| `focusEnabled` | `EXPO_PUBLIC_FLAG_FOCUS=true` | Focus timer |
+
 ## What's in this repo
 
 ```

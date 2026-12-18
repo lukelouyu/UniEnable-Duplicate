@@ -17,3 +17,7 @@ This is **UniEnabler 2.0**: a React Native (Expo) app in `apps/mobile`. The API 
 - **Follow the Figma design** in `startingkit/design/`. Use colours and styles from `apps/mobile/src/theme.ts`.
 - **Fake data only.** No real names, phone numbers, student data or secrets in Git. The API has no login: never put it on the public internet.
 - Priority of a task = `urgency² × (importance + commitment)`, ratings 1–5. If any rating is missing, the API returns `null`.
+
+## Dev build and feature flags (v0.2.0)
+- The app runs in an **EAS development build** (`apps/mobile/eas.json`, profile `development`), not Expo Go, because v0.2.0 adds native modules. See `README.md` "Dev build".
+- Every v0.2.0 track is behind one flag in `apps/mobile/src/featureFlags.ts`, all off by default. With a flag off the app must behave exactly like v0.1.0. Screens call `isEnabled(...)`; never read `EXPO_PUBLIC_FLAG_*` env vars anywhere else.
