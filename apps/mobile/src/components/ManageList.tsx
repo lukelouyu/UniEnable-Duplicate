@@ -44,6 +44,8 @@ export interface ManageListProps<F extends string> {
   notice?: string | null;
   /** The round "+" on the title row (My activities). */
   onAdd?: () => void;
+  /** More buttons on the title row, left of the "+" (e.g. NUSMods). */
+  titleButtons?: React.ReactNode;
   /** Extra buttons under the title, e.g. "+ My phrase". */
   actions?: React.ReactNode;
 }
@@ -54,7 +56,7 @@ export interface ManageListProps<F extends string> {
  */
 export function ManageList<F extends string>({
   title, filters, filter, onFilter, picker, search, onSearch, searchLabel, items, error, onRetry, empty,
-  onEdit, onDelete, deleteLabel, notice, actions, onAdd,
+  onEdit, onDelete, deleteLabel, notice, actions, onAdd, titleButtons,
 }: ManageListProps<F>): React.JSX.Element {
   const [asking, setAsking] = useState<ManageItem | null>(null);
 
@@ -62,7 +64,12 @@ export function ManageList<F extends string>({
     <ScrollView contentContainerStyle={S.scroll} keyboardShouldPersistTaps="handled">
       <View style={[S.row, { justifyContent: 'space-between', gap: 12 }]}>
         <Text accessibilityRole="header" style={[S.h1, { flexShrink: 1 }]}>{title}</Text>
-        {onAdd && <AddButton onPress={onAdd} />}
+        {(titleButtons || onAdd) && (
+          <View style={[S.row, { gap: 12 }]}>
+            {titleButtons}
+            {onAdd && <AddButton onPress={onAdd} />}
+          </View>
+        )}
       </View>
       {actions}
       {picker ?? (filters && onFilter && (

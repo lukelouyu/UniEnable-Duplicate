@@ -7,6 +7,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { changeErrorMessage } from '../changeErrors';
 import { AddTypeTabs } from '../components/AddTypeTabs';
 import { BackButton, TextField } from '../components/FormFields';
+import { NusmodsButton } from '../components/NusmodsButtons';
 import { Chip, InlineError, PrimaryButton } from '../components/UI';
 import {
   buildNewTask, IMPORTANCE_OPTIONS, taskNameProblem, WHEN_OPTIONS,
@@ -110,7 +111,7 @@ export function AddTaskScreen({
         <PrimaryButton title="Set a time window" variant="quiet" onPress={onAddFlexible} disabled={saving} />
       )}
       {onImportNusmods && (
-        <PrimaryButton title="Import from NUSMods" variant="quiet" onPress={onImportNusmods} disabled={saving} />
+        <NusmodsButton title="Import from NUSMods" onPress={onImportNusmods} disabled={saving} />
       )}
     </ScrollView>
   );

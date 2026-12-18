@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { changeErrorMessage } from '../changeErrors';
 import { BackButton, TextField } from '../components/FormFields';
+import { NusmodsButton } from '../components/NusmodsButtons';
 import { InfoBanner, InlineError, PrimaryButton } from '../components/UI';
 import { useServices } from '../services/ServiceContext';
 import { C, S } from '../theme';
@@ -390,6 +391,7 @@ function ManageScreen({
     setPending(null);
     try {
       await nusmods.remove(batch.id);
+      setItems((now) => now && now.filter((b) => b.id !== batch.id)); // gone now, not after the re-read
       setNotice(`Removed the ${batch.semesterName} import. Your own tasks were not touched.`);
     } catch (e) {
       setNotice(changeErrorMessage('remove this import', e));
@@ -451,7 +453,7 @@ function ManageScreen({
           </View>
         ))}
       </View>
-      <PrimaryButton title="Import a timetable" onPress={() => { void commit(); onImportNew(); }} />
+      <NusmodsButton title="Import a timetable" onPress={() => { void commit(); onImportNew(); }} />
     </ScrollView>
   );
 }

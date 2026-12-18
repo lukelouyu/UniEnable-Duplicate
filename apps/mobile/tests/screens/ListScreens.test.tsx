@@ -133,3 +133,25 @@ describe('My activities "+"', () => {
     expect(screen.queryByRole('button', { name: 'Add activity' })).toBeNull();
   });
 });
+
+describe('My activities NUSMods button', () => {
+  it('sits left of the "+" and opens NUSMods', async () => {
+    const onNusmods = jest.fn();
+    await render(
+      <ServiceProvider services={createFakeServices({ activities: createFakeActivityService([lab]) })}>
+        <ActivityListScreen today={TODAY} onAdd={() => undefined} onNusmods={onNusmods} />
+      </ServiceProvider>,
+    );
+    const buttons = screen.getAllByRole('button').map((b) => b.props.accessibilityLabel as string);
+    const nus = buttons.indexOf('NUSMods timetable: import, update or remove');
+    expect(nus).toBeGreaterThanOrEqual(0);
+    expect(buttons.indexOf('Add activity')).toBe(nus + 1);
+    await fireEvent.press(screen.getByRole('button', { name: 'NUSMods timetable: import, update or remove' }));
+    expect(onNusmods).toHaveBeenCalled();
+  });
+
+  it('is hidden without onNusmods (flag off)', async () => {
+    await showActivities([lab]);
+    expect(screen.queryByRole('button', { name: /NUSMods/ })).toBeNull();
+  });
+});
