@@ -24,6 +24,7 @@ import { isEnabled } from '../featureFlags';
 import { AddTaskScreen } from './AddTaskScreen';
 import { FixedTaskScreen } from './FixedTaskScreen';
 import { FlexibleTaskScreen } from './FlexibleTaskScreen';
+import { NusmodsFlow } from './NusmodsFlow';
 import { PlanDayScreen } from './PlanDayScreen';
 import { TaskDetailsScreen } from './TaskDetailsScreen';
 import { TodayScreen } from './TodayScreen';
@@ -34,6 +35,7 @@ type FlowView =
   | { name: 'add' }
   | { name: 'fixed' }
   | { name: 'flexible' }
+  | { name: 'nusmods' }
   | { name: 'details'; task: Activity; fromHome?: boolean }
   | { name: 'plan'; date: string };
 
@@ -98,7 +100,9 @@ export function TodayFlow({
     });
     return () => { clearTimeout(timer); subscription.remove(); };
   }, [givenToday]);
-  const { activities, series } = useServices();
+  const { activities, series, nusmods } = useServices();
+  /** Track D is on: the flag, and a NUSMods service to talk to. */
+  const nusmodsOn = isEnabled('nusmodsEnabled') && nusmods !== undefined;
   /** Track B is on: the flag, and a series service to talk to. */
   const seriesOn = isEnabled('seriesEnabled') && series !== undefined;
   const [view, setView] = useState<FlowView>(
@@ -192,6 +196,7 @@ export function TodayFlow({
         onBack={() => setView({ name: 'list' })}
         onAddFixed={seriesOn ? () => setView({ name: 'fixed' }) : undefined}
         onAddFlexible={seriesOn ? () => setView({ name: 'flexible' }) : undefined}
+        onImportNusmods={nusmodsOn ? () => setView({ name: 'nusmods' }) : undefined}
       />
     );
   }
@@ -212,6 +217,9 @@ export function TodayFlow({
         }}
       />
     );
+  }
+  if (view.name === 'nusmods') {
+    return <NusmodsFlow start="paste" onBack={() => setView({ name: 'add' })} onDone={seriesChanged} />;
   }
   if (view.name === 'flexible') {
     return <FlexibleTaskScreen today={today} onSaved={added} onBack={() => setView({ name: 'add' })} />;

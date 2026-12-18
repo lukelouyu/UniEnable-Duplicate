@@ -9,7 +9,8 @@
 import type { AuthSessionResponse } from './api';
 import type { Account } from './authTypes';
 import type {
-  Activity, Demand, Phrase, Plan, PlanItem, PlanMissed, PlanRound, Series,
+  Activity, Demand, NonTeachingDate, NusmodsCounts, NusmodsDiff, NusmodsEntry, NusmodsImport, NusmodsPreview,
+  NusmodsReimport, Phrase, Plan, PlanItem, PlanMissed, PlanRound, Series,
 } from './types';
 
 type JsonObject = Record<string, unknown>;
@@ -324,4 +325,116 @@ export function readSeriesBody(body: unknown): Series | null {
     series.skippedDates = skipped;
   }
   return series;
+}
+
+// ---------- NUSMods import (Track D) ----------
+
+const isCount = (v: unknown): v is number => isInteger(v) && v >= 0;
+const IMPORT_STATUSES = ['previewed', 'imported', 'reimported', 'failed'] as const;
+
+function readCounts(value: unknown): NusmodsCounts | null {
+  if (!isJsonObject(value)) return null;
+  const { classes, exams, sessions } = value;
+  if (!isCount(classes) || !isCount(exams) || !isCount(sessions)) return null;
+  return { classes, exams, sessions };
+}
+
+/** Reads one NUSMods entry (a class or an exam). */
+export function readNusmodsEntry(value: unknown): NusmodsEntry | null {
+  if (!isJsonObject(value)) return null;
+  const {
+    id, kind, moduleCode, lessonType, classNo, day, startTime, endTime, venue,
+  } = value;
+  if (!isNonEmptyString(id) || (kind !== 'class' && kind !== 'exam') || !isNonEmptyString(moduleCode)) return null;
+  if (!isString(lessonType) || !isString(classNo) || !isString(day) || !isTime(startTime) || !isTime(endTime)) return null;
+  const dates = readList(value.dates, (d) => (isDate(d) ? d : null));
+  if (!dates) return null;
+  const entry: NusmodsEntry = {
+    id, kind, moduleCode, lessonType, classNo, day, startTime, endTime, venue: isString(venue) ? venue : '', dates,
+  };
+  const { conflict } = value;
+  if (isJsonObject(conflict)) {
+    const c = conflict;
+    if (!isNonEmptyString(c.id) || !isString(c.name) || !isDate(c.date) || !isTime(c.startTime) || !isTime(c.endTime)) return null;
+    entry.conflict = {
+      id: c.id, name: c.name, date: c.date, startTime: c.startTime, endTime: c.endTime,
+    };
+  } else if (conflict === null) {
+    entry.conflict = null;
+  }
+  if (isCount(value.editedSessions)) entry.editedSessions = value.editedSessions;
+  return entry;
+}
+
+function readNonTeaching(value: unknown): NonTeachingDate | null {
+  if (!isJsonObject(value)) return null;
+  const { start, end, label } = value;
+  return isDate(start) && isDate(end) && isString(label) ? { start, end, label } : null;
+}
+
+/** Reads the answer of POST /api/nusmods/preview. */
+export function readNusmodsPreview(body: unknown): NusmodsPreview | null {
+  if (!isJsonObject(body)) return null;
+  const { link, semester } = body;
+  if (!isString(link) || !isJsonObject(semester)) return null;
+  if (!isNonEmptyString(semester.id) || !isString(semester.name) || !isString(semester.year)) return null;
+  const entries = readList(body.entries, readNusmodsEntry);
+  const nonTeachingDates = readList(body.nonTeachingDates, readNonTeaching);
+  const counts = readCounts(body.counts);
+  if (!entries || !nonTeachingDates || !counts) return null;
+  return {
+    link, semester: { id: semester.id, name: semester.name, year: semester.year }, entries, nonTeachingDates, counts,
+  };
+}
+
+/** Reads one saved import. */
+export function readNusmodsImport(value: unknown): NusmodsImport | null {
+  if (!isJsonObject(value)) return null;
+  const {
+    id, link, semester, semesterName, status, createdAt, updatedAt,
+  } = value;
+  if (!isNonEmptyString(id) || !isString(link) || !isString(semester) || !isString(semesterName)) return null;
+  const knownStatus = IMPORT_STATUSES.find((s) => s === status);
+  if (!knownStatus || !isString(createdAt) || !isString(updatedAt)) return null;
+  const counts = readCounts(value.counts);
+  if (!counts) return null;
+  return {
+    id, link, semester, semesterName, status: knownStatus, createdAt, updatedAt, counts,
+  };
+}
+
+/** Reads `{ "import": {...} }`. */
+export function readNusmodsImportBody(body: unknown): NusmodsImport | null {
+  return isJsonObject(body) ? readNusmodsImport(body.import) : null;
+}
+
+function readDiff(value: unknown): NusmodsDiff | null {
+  if (!isJsonObject(value)) return null;
+  const added = readList(value.added, readNusmodsEntry);
+  const removed = readList(value.removed, readNusmodsEntry);
+  const changed = readList(value.changed, (c) => {
+    if (!isJsonObject(c) || !isString(c.group)) return null;
+    const before = readList(c.before, readNusmodsEntry);
+    const after = readList(c.after, readNusmodsEntry);
+    return before && after ? { group: c.group, before, after } : null;
+  });
+  if (!added || !removed || !changed || !isCount(value.unchanged)) return null;
+  return {
+    added, changed, removed, unchanged: value.unchanged,
+  };
+}
+
+/** Reads the answer of POST /api/nusmods/reimport. */
+export function readNusmodsReimport(body: unknown): NusmodsReimport | null {
+  if (!isJsonObject(body) || typeof body.applied !== 'boolean') return null;
+  const diff = readDiff(body.diff);
+  if (!diff) return null;
+  const result: NusmodsReimport = { diff, applied: body.applied };
+  if (body.applied) {
+    const saved = readNusmodsImport(body.import);
+    if (!saved) return null;
+    result.import = saved;
+    if (isCount(body.sessionsKept)) result.sessionsKept = body.sessionsKept;
+  }
+  return result;
 }

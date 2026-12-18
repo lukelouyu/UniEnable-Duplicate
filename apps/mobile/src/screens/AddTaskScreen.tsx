@@ -27,6 +27,8 @@ export interface AddTaskScreenProps {
   onAddFixed?: () => void;
   /** Track B: opens the flexible work form with a time window. */
   onAddFlexible?: () => void;
+  /** Track D: opens the NUSMods import. */
+  onImportNusmods?: () => void;
 }
 
 /**
@@ -35,7 +37,7 @@ export interface AddTaskScreenProps {
  * @returns The screen.
  */
 export function AddTaskScreen({
-  today, onSaved, onBack, onAddFixed, onAddFlexible,
+  today, onSaved, onBack, onAddFixed, onAddFlexible, onImportNusmods,
 }: AddTaskScreenProps): React.JSX.Element {
   const { activities } = useServices();
   const [name, setName] = useState('');
@@ -106,6 +108,9 @@ export function AddTaskScreen({
 
       {onAddFlexible && (
         <PrimaryButton title="Set a time window" variant="quiet" onPress={onAddFlexible} disabled={saving} />
+      )}
+      {onImportNusmods && (
+        <PrimaryButton title="Import from NUSMods" variant="quiet" onPress={onImportNusmods} disabled={saving} />
       )}
     </ScrollView>
   );

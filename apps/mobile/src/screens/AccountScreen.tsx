@@ -6,6 +6,7 @@ import { useAuthState } from '../auth/useAuthState';
 import { BackButton } from '../components/FormFields';
 import { PrimaryButton } from '../components/UI';
 import { useServices } from '../services/ServiceContext';
+import { NusmodsFlow } from './NusmodsFlow';
 import type { AuthState } from '../authTypes';
 import { isEnabled } from '../featureFlags';
 import { S } from '../theme';
@@ -43,7 +44,10 @@ export interface AccountScreenProps {
  * @returns The screen.
  */
 export function AccountScreen({ onBack, onSignIn, onRegister }: AccountScreenProps): React.JSX.Element {
-  const { auth } = useServices();
+  const { auth, nusmods } = useServices();
+  /** Track D: the NUSMods imports screen is open. */
+  const [managing, setManaging] = useState(false);
+  const nusmodsOn = isEnabled('nusmodsEnabled') && nusmods !== undefined;
   const state = useAuthState();
   const [note, setNote] = useState<string | null>(null);
   const signedIn = state.status === 'authenticated' || state.status === 'refreshing';
@@ -52,6 +56,11 @@ export function AccountScreen({ onBack, onSignIn, onRegister }: AccountScreenPro
   async function signOut(): Promise<void> {
     const { revoked } = await auth.signOut();
     setNote(revoked ? 'You have signed out.' : 'You have signed out on this phone.');
+  }
+
+  if (managing) {
+    const close = (message?: string) => { setManaging(false); setNote(message ?? null); };
+    return <NusmodsFlow start="manage" onBack={() => close()} onDone={close} />;
   }
 
   return (
@@ -73,6 +82,9 @@ export function AccountScreen({ onBack, onSignIn, onRegister }: AccountScreenPro
           <PrimaryButton title="Sign in" onPress={() => { setNote(null); onSignIn(); }} disabled={busy} />
           <PrimaryButton title="Create an account" variant="outline" onPress={() => { setNote(null); onRegister(); }} disabled={busy} />
         </>
+      )}
+      {nusmodsOn && (
+        <PrimaryButton title="NUSMods imports" variant="quiet" onPress={() => { setNote(null); setManaging(true); }} />
       )}
       <BackButton onPress={onBack} />
     </ScrollView>
