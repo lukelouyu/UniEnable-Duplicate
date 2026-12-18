@@ -57,14 +57,14 @@ type InputRef = React.ComponentRef<typeof TextInput>;
 
 const announce = (text: string): void => { AccessibilityInfo.announceForAccessibility(text); };
 
-function StepButton({ label, sign, onPress, disabled, testID }: {
-  label: string; sign: '−' | '+'; onPress: () => void; disabled?: boolean; testID: string;
+function StepButton({ label, sign, onPress, disabled, testID, grow }: {
+  label: string; sign: '−' | '+'; onPress: () => void; disabled?: boolean; testID: string; grow?: boolean;
 }): React.JSX.Element {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} testID={testID} disabled={disabled} onPress={onPress}
       hitSlop={4}
       style={({ pressed }) => ({
-        width: 48, height: 48, borderRadius: 12, borderWidth: 1, borderColor: C.border, backgroundColor: C.paper,
+        minWidth: 48, height: 48, flex: grow ? 1 : undefined, borderRadius: 12, borderWidth: 1, borderColor: C.border, backgroundColor: C.paper,
         alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.55 : pressed ? 0.7 : 1,
       })}>
       <Text style={{ fontFamily: F.bold, fontSize: 24, color: disabled ? C.muted : C.primary }}>{sign}</Text>
@@ -98,7 +98,7 @@ function Segment({
       accessibilityState={{ disabled }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }, { name: 'activate' }]}
       onAccessibilityAction={action}
-      style={{ gap: 4, alignSelf: inline ? 'stretch' : 'flex-start', minWidth: inline ? undefined : 100 }}>
+      style={{ gap: 4, alignSelf: 'stretch', ...(inline ? null : { flex: 1, minWidth: 90 }) }}>
       <Text style={S.muted}>{name}</Text>
       {/* inline: [ value ] [−] [+] on one line. Otherwise − and + sit under the box, so Day, Month and Year fit one row. */}
       <View style={inline ? { flexDirection: 'row', alignItems: 'center', gap: 8 } : { gap: 4 }}>
@@ -112,9 +112,9 @@ function Segment({
         }]} />
       <View style={{ flexDirection: 'row', gap: inline ? 8 : 4 }}>
         <StepButton label={`${spokenName} down`} sign="−" onPress={() => onStep(-1)} disabled={disabled}
-          testID={`${testID} down`} />
+          testID={`${testID} down`} grow={!inline} />
         <StepButton label={`${spokenName} up`} sign="+" onPress={() => onStep(1)} disabled={disabled}
-          testID={`${testID} up`} />
+          testID={`${testID} up`} grow={!inline} />
       </View>
       </View>
     </View>
