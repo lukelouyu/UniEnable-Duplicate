@@ -12,6 +12,11 @@ export interface MyPhraseScreenProps {
   /** Called with the checked text (not yet trimmed) and its category. */
   onSave: (text: string, group: PhraseGroup) => void;
   onCancel: () => void;
+  /** Editing: the phrase's current text and group, and the screen's words. */
+  initialText?: string;
+  initialGroup?: PhraseGroup;
+  title?: string;
+  saveTitle?: string;
 }
 
 /**
@@ -19,9 +24,11 @@ export interface MyPhraseScreenProps {
  * @param props - What Save and Cancel do.
  * @returns The screen.
  */
-export function MyPhraseScreen({ onSave, onCancel }: MyPhraseScreenProps): React.JSX.Element {
-  const [text, setText] = useState('');
-  const [group, setGroup] = useState<PhraseGroup>('Talking');
+export function MyPhraseScreen({
+  onSave, onCancel, initialText = '', initialGroup = 'Talking', title = 'My phrase', saveTitle = 'Save and show',
+}: MyPhraseScreenProps): React.JSX.Element {
+  const [text, setText] = useState(initialText);
+  const [group, setGroup] = useState<PhraseGroup>(initialGroup);
   const [error, setError] = useState<string | null>(null);
 
   function save(): void {
@@ -33,7 +40,7 @@ export function MyPhraseScreen({ onSave, onCancel }: MyPhraseScreenProps): React
   return (
     <ScrollView contentContainerStyle={S.scroll} keyboardShouldPersistTaps="handled">
       <BackButton onPress={onCancel} />
-      <Text accessibilityRole="header" style={S.h1}>My phrase</Text>
+      <Text accessibilityRole="header" style={S.h1}>{title}</Text>
       <Text style={S.body}>Write a phrase you use often.</Text>
       <TextField
         label="My phrase"
@@ -52,7 +59,7 @@ export function MyPhraseScreen({ onSave, onCancel }: MyPhraseScreenProps): React
           ))}
         </View>
       </View>
-      <PrimaryButton title="Save and show" onPress={save} />
+      <PrimaryButton title={saveTitle} onPress={save} />
       <PrimaryButton title="Cancel" variant="outline" onPress={onCancel} />
       <Text style={S.muted}>Your phrases are kept until you close the app.</Text>
     </ScrollView>

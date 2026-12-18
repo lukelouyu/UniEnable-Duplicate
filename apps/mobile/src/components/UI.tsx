@@ -4,14 +4,15 @@ import { Platform, Pressable, Text, View } from 'react-native';
 import { C, S } from '../theme';
 
 // A big button. variant: 'primary' (blue), 'outline' (white with a border) or 'quiet' (light blue).
-export function PrimaryButton({ title, onPress, variant = 'primary', disabled = false }: {
-  title: string; onPress: () => void; variant?: 'primary' | 'outline' | 'quiet'; disabled?: boolean;
+// `label` is the spoken name when it should say more than the visible words (e.g. "Edit Lab").
+export function PrimaryButton({ title, label = title, onPress, variant = 'primary', disabled = false }: {
+  title: string; label?: string; onPress: () => void; variant?: 'primary' | 'outline' | 'quiet'; disabled?: boolean;
 }) {
   const solid = variant === 'primary';
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={title}
+      accessibilityLabel={label}
       accessibilityState={{ disabled }}
       onPress={onPress}
       disabled={disabled}

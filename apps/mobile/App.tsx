@@ -16,6 +16,10 @@ import { useAuthState } from './src/auth/useAuthState';
 import { TabBar, type TabId } from './src/components/TabBar';
 import { toIsoDate } from './src/dates';
 import { AccountScreen } from './src/screens/AccountScreen';
+import { ActivityListScreen } from './src/screens/ActivityListScreen';
+import { PhraseListScreen } from './src/screens/PhraseListScreen';
+import { isEnabled } from './src/featureFlags';
+import { applyChanges, NO_CHANGES, type PhraseChanges } from './src/lists/phraseChanges';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { RegisterScreen } from './src/screens/RegisterScreen';
@@ -119,6 +123,14 @@ function AppFrame({ now, venueOf }: Pick<AppProps, 'now' | 'venueOf'>): React.JS
   const [shortcut, setShortcut] = useState<Shortcut | null>(null);
   /** The student's own Talk phrases: in memory for this session only. */
   const [myPhrases, setMyPhrases] = useState<Phrase[]>([]);
+  /** Edits and deletes of phrases, and when each own phrase was added (this session only). */
+  const [phraseChanges, setPhraseChanges] = useState<PhraseChanges>(NO_CHANGES);
+  /**
+   * How Plan / Communicate was opened. With the lists flag on, the bottom tab opens the activity
+   * or phrase list; Home's Plan and Communicate cards (and shortcuts) open Today's Plan and Talk.
+   */
+  const [viaCard, setViaCard] = useState(false);
+  const listsOn = isEnabled('listsEnabled');
   /** The email typed so far, kept between Sign in and Create an account (WCAG 3.3.7). */
   const [email, setEmail] = useState('');
   /** Tasks whose DELETE was sent when the Plan flow was left, and hasn't answered yet: hidden everywhere. */
@@ -138,10 +150,14 @@ function AppFrame({ now, venueOf }: Pick<AppProps, 'now' | 'venueOf'>): React.JS
   const shown = overlay && canOpenScreen(overlay, authState) ? overlay : null;
   const notYet = unavailable !== null && canOpenScreen('unavailable', authState) ? unavailable : null;
   const covered = shown !== null || notYet !== null;
-  const chooseTab = (next: TabId) => {
-    setOverlay(null); setUnavailable(null); setShortcut(null); setTab(next);
+  const chooseTab = (next: TabId, card = false) => {
+    setOverlay(null); setUnavailable(null); setShortcut(null); setViaCard(card); setTab(next);
   };
   const goHome = () => chooseTab('home');
+  const addMyPhrase = (p: Phrase) => {
+    setMyPhrases((list) => [...list, p]);
+    setPhraseChanges((c) => ({ ...c, addedOn: { ...c.addedOn, [p.id]: toIsoDate(now) } }));
+  };
   const goTo = (screen: 'account' | 'login' | 'register', typed = email) => {
     setEmail(typed);
     if (screen === 'account') chooseTab('account');
@@ -151,7 +167,7 @@ function AppFrame({ now, venueOf }: Pick<AppProps, 'now' | 'venueOf'>): React.JS
   // G4: the status is said by the Account tab (there's no status bar at the top any more).
   const accountLabel = signedIn ? `Account, signed in as ${authState.account.email}` : 'Account, using as a guest';
   const openShortcut = (next: Shortcut) => {
-    setOverlay(null); setUnavailable(null); setShortcut(next); setTab(next.kind === 'details' ? 'plan' : 'communicate');
+    setOverlay(null); setUnavailable(null); setShortcut(next); setViaCard(true); setTab(next.kind === 'details' ? 'plan' : 'communicate');
   };
 
   useEffect(() => {
@@ -194,13 +210,14 @@ function AppFrame({ now, venueOf }: Pick<AppProps, 'now' | 'venueOf'>): React.JS
             onNavigate={() => setUnavailable('Navigate')}
             onFindFacilities={() => setUnavailable('Find facilities')}
             onAudioHelp={() => setUnavailable('Audio help')}
-            onPlan={() => chooseTab('plan')}
-            onCommunicate={() => chooseTab('communicate')}
+            onPlan={() => chooseTab('plan', true)}
+            onCommunicate={() => chooseTab('communicate', true)}
             onVoice={() => openShortcut({ kind: 'chat' })}
             onDetails={(task) => openShortcut({ kind: 'details', task })}
           />
         )}
-        {!covered && tab === 'plan' && (
+        {!covered && tab === 'plan' && listsOn && !viaCard && <ActivityListScreen today={toIsoDate(now)} />}
+        {!covered && tab === 'plan' && (!listsOn || viaCard) && (
           // A new key when a shortcut opens or closes, so the flow starts again on the right screen.
           <TodayFlow
             key={shortcut?.kind === 'details' ? `home-${shortcut.task.id}` : 'tab'}
@@ -212,11 +229,16 @@ function AppFrame({ now, venueOf }: Pick<AppProps, 'now' | 'venueOf'>): React.JS
             refreshKey={deleted}
           />
         )}
-        {!covered && tab === 'communicate' && (
+        {!covered && tab === 'communicate' && listsOn && !viaCard && (
+          <PhraseListScreen today={toIsoDate(now)} myPhrases={myPhrases} changes={phraseChanges} onChange={setPhraseChanges}
+            onAddMyPhrase={addMyPhrase} />
+        )}
+        {!covered && tab === 'communicate' && (!listsOn || viaCard) && (
           <TalkFlow
             key={shortcut?.kind === 'chat' ? 'home-chat' : 'tab'}
             myPhrases={myPhrases}
-            onAddMyPhrase={(p) => setMyPhrases((list) => [...list, p])}
+            onAddMyPhrase={addMyPhrase}
+            adjust={(list) => applyChanges(list, phraseChanges)}
             initialChatNote={shortcut?.kind === 'chat' ? VOICE_NOTE : undefined}
             onExit={goHome}
           />
