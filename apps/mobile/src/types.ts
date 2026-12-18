@@ -96,6 +96,81 @@ export interface NewSeries {
 /** Fields a series edit can change. */
 export type SeriesChanges = Partial<Pick<NewSeries, 'name' | 'startTime' | 'endTime' | 'demand' | 'importance' | 'urgency' | 'commitment'>>;
 
+// ---------- NUSMods import (Track D) ----------
+
+/** One thing on the NUSMods review screen: a class (a weekly series) or an exam (one task). */
+export interface NusmodsEntry {
+  /** Stable key, e.g. "CS2113|Tutorial|5|Thursday|10:00" or "CS2113|Exam". */
+  id: string;
+  kind: 'class' | 'exam';
+  moduleCode: string;
+  /** "Lecture", "Tutorial", … or "Exam". */
+  lessonType: string;
+  /** "" for an exam. */
+  classNo: string;
+  day: string;
+  startTime: string;
+  endTime: string;
+  venue: string;
+  /** Every date it happens on, holidays already left out. */
+  dates: string[];
+  /** Preview only: a set-time task this would overlap. */
+  conflict?: { id: string; name: string; date: string; startTime: string; endTime: string } | null;
+  /** Re-import only: sessions the student changed themself (kept as their own tasks). */
+  editedSessions?: number;
+}
+
+/** How many classes, exams and sessions. */
+export interface NusmodsCounts {
+  classes: number;
+  exams: number;
+  sessions: number;
+}
+
+/** A holiday or break in the semester. start === end for one day. */
+export interface NonTeachingDate {
+  start: string;
+  end: string;
+  label: string;
+}
+
+/** POST /api/nusmods/preview. Nothing is saved. */
+export interface NusmodsPreview {
+  link: string;
+  semester: { id: string; name: string; year: string };
+  entries: NusmodsEntry[];
+  nonTeachingDates: NonTeachingDate[];
+  counts: NusmodsCounts;
+}
+
+/** One saved import (GET /api/nusmods/imports). */
+export interface NusmodsImport {
+  id: string;
+  link: string;
+  semester: string;
+  semesterName: string;
+  status: 'previewed' | 'imported' | 'reimported' | 'failed';
+  createdAt: string;
+  updatedAt: string;
+  counts: NusmodsCounts;
+}
+
+/** What re-import would change. A tutorial-group switch is one `changed` item. */
+export interface NusmodsDiff {
+  added: NusmodsEntry[];
+  changed: { group: string; before: NusmodsEntry[]; after: NusmodsEntry[] }[];
+  removed: NusmodsEntry[];
+  unchanged: number;
+}
+
+/** POST /api/nusmods/reimport. `import` and the session counts come only when applied. */
+export interface NusmodsReimport {
+  diff: NusmodsDiff;
+  applied: boolean;
+  import?: NusmodsImport;
+  sessionsKept?: number;
+}
+
 /** What you send to add a task (POST /api/activities). Leave a field out, or send null, when the student didn't say. */
 export interface NewActivity {
   name: string;

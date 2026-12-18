@@ -25,11 +25,12 @@ import {
   errorFromResponse,
 } from './apiErrors';
 import {
-  readAuthSession, readAccount, readDeleted, readSeriesBody, readItem, readItems, readActivity, readPhrase, readPlan, readRevoked,
+  readAuthSession, readAccount, readDeleted, readSeriesBody, readNusmodsPreview, readNusmodsImport, readNusmodsImportBody,
+  readNusmodsReimport, readItem, readItems, readActivity, readPhrase, readPlan, readRevoked,
 } from './apiValidation';
 import type { Account } from './authTypes';
 import type {
-  Activity, ActivityChanges, ActivityQuery, NewActivity, NewSeries, Phrase, Plan, PlanPreferences, Series, SeriesChanges,
+  Activity, ActivityChanges, ActivityQuery, NewActivity, NewSeries, NusmodsImport, NusmodsPreview, NusmodsReimport, Phrase, Plan, PlanPreferences, Series, SeriesChanges,
   SeriesScope,
 } from './types';
 
@@ -387,6 +388,50 @@ export function createApiClient(options: ApiClientOptions) {
     /** Deletes sessions of a series. DELETE /api/series/:id?scope=…&session=… */
     deleteSeries: (id: string, scope: SeriesScope, sessionId: string | null): Promise<{ deleted: boolean }> => sendAndRead(
       { method: 'DELETE', path: seriesPath(id, scope, sessionId), access: 'scoped' },
+      (body) => (readDeleted(body) ? { deleted: true } : null),
+    ),
+
+    // ---------- NUSMods import (Track D, need X-Device-Id) ----------
+
+    /** Reads a NUSMods share link: classes, exams, holidays and clashes. Saves nothing. POST /api/nusmods/preview. */
+    nusmodsPreview: (link: string): Promise<NusmodsPreview> => sendAndRead(
+      {
+        method: 'POST', path: '/api/nusmods/preview', access: 'scoped', body: { link },
+      },
+      readNusmodsPreview,
+    ),
+
+    /**
+     * Saves the chosen entries. POST /api/nusmods/import. A clash is ApiError kind 'conflict'
+     * (409) and nothing is saved. Not safe to repeat: on an uncertain failure, reload the imports.
+     */
+    nusmodsImport: (link: string, entryIds: string[]): Promise<NusmodsImport> => sendAndRead(
+      {
+        method: 'POST', path: '/api/nusmods/import', access: 'scoped', body: { link, entryIds },
+      },
+      readNusmodsImportBody,
+    ),
+
+    /**
+     * Compares a new link with an import. With confirm false nothing is saved (the review step);
+     * with confirm true the changes are applied. POST /api/nusmods/reimport.
+     */
+    nusmodsReimport: (batchId: string, link: string, confirm: boolean): Promise<NusmodsReimport> => sendAndRead(
+      {
+        method: 'POST', path: '/api/nusmods/reimport', access: 'scoped', body: { batchId, link, confirm },
+      },
+      readNusmodsReimport,
+    ),
+
+    /** This phone's (or account's) imports. GET /api/nusmods/imports. */
+    nusmodsImports: (): Promise<NusmodsImport[]> => sendAndRead(
+      { method: 'GET', path: '/api/nusmods/imports', access: 'scoped' },
+      (body) => readItems(body, readNusmodsImport),
+    ),
+
+    /** Removes an import's classes and exams; manual tasks stay. DELETE /api/nusmods/entries/:id. */
+    nusmodsRemove: (batchId: string): Promise<{ deleted: boolean }> => sendAndRead(
+      { method: 'DELETE', path: `/api/nusmods/entries/${encodeURIComponent(batchId)}`, access: 'scoped' },
       (body) => (readDeleted(body) ? { deleted: true } : null),
     ),
 

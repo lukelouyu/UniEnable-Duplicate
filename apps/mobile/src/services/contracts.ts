@@ -12,7 +12,7 @@ import type {
 } from '../authTypes';
 import type {
   Activity, ActivityChanges, ActivityQuery, AdoptPlanRequest, NewActivity, Phrase, Plan, PlanRequest,
-  NewSeries, Series, SeriesChanges, SeriesScope,
+  NewSeries, NusmodsImport, NusmodsPreview, NusmodsReimport, Series, SeriesChanges, SeriesScope,
 } from '../types';
 
 /**
@@ -232,4 +232,23 @@ export interface AuthService {
    * @returns Whether the server confirmed it (see SignOutResult).
    */
   signOut(): Promise<SignOutResult>;
+}
+
+/**
+ * NUSMods import (Track D). Nothing is saved until importEntries or applyReimport.
+ * Imported classes and exams come back from ActivityService like any other task.
+ */
+export interface NusmodsService {
+  /** Reads a share link. Saves nothing. */
+  preview(link: string): Promise<NusmodsPreview>;
+  /** Saves the chosen entries as one import. */
+  importEntries(link: string, entryIds: string[]): Promise<NusmodsImport>;
+  /** What re-importing this link would change. Saves nothing. */
+  compare(batchId: string, link: string): Promise<NusmodsReimport>;
+  /** Applies a re-import the student confirmed. */
+  applyReimport(batchId: string, link: string): Promise<NusmodsReimport>;
+  /** The saved imports, newest first. */
+  list(): Promise<NusmodsImport[]>;
+  /** Removes an import's classes and exams. Manual tasks stay. */
+  remove(batchId: string): Promise<void>;
 }
