@@ -4,11 +4,13 @@
 // "Edit activity" (08.2) is not in the MVP. Delete asks first (M9), then hands over to the Today
 // flow, which keeps Undo open until the student leaves the Today screen.
 import React, { useRef, useState } from 'react';
+import { addMinutes, endTimeProblem, minutesBetween } from '../dateTimeInput';
 import { ScrollView, Text, View } from 'react-native';
 import { describeActivity } from '../activityText';
 import { ApiRequestError } from '../apiErrors';
 import { changeErrorMessage } from '../changeErrors';
 import { ConfirmationDialog } from '../components/ConfirmationDialog';
+import { DateField, TimeField } from '../components/DateTimeFields';
 import { BackButton, TextField } from '../components/FormFields';
 import { ScopeChooser } from '../components/ScopeChooser';
 import { timesProblem } from '../seriesForm';
@@ -139,10 +141,16 @@ export function TaskDetailsScreen({
         <Text style={S.h3}>{task.name}</Text>
         {mode === 'edit' && (
           <>
-            <TextField label="Start time" hint="Hours:minutes, like 14:00" value={newStart} onChangeText={setNewStart}
-              autoComplete="off" keyboardType="numbers-and-punctuation" editable={!saving} />
-            <TextField label="End time" hint="Hours:minutes, like 16:00" value={newEnd} onChangeText={setNewEnd}
-              error={timesError} autoComplete="off" keyboardType="numbers-and-punctuation" editable={!saving} />
+            <TimeField label="Start time" value={newStart} disabled={saving} onChange={(t) => {
+              const end = addMinutes(t, Math.max(minutesBetween(newStart, newEnd), 30));
+              setNewStart(t);
+              setNewEnd(end);
+              setTimesError(endTimeProblem(t, end));
+            }} />
+            <TimeField label="End time" value={newEnd} error={timesError} disabled={saving} onChange={(t) => {
+              setNewEnd(t);
+              setTimesError(endTimeProblem(newStart, t));
+            }} />
           </>
         )}
         <ScopeChooser question={mode === 'edit' ? 'Change which sessions?' : 'Delete which sessions?'}

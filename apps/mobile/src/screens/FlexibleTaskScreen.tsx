@@ -1,8 +1,10 @@
 // Track B (Figma 12): add flexible work. A time window and how long it takes; Plan my day finds
 // the best time inside the window and keeps it clear of set-time classes.
 import React, { useRef, useState } from 'react';
+import { endTimeProblem } from '../dateTimeInput';
 import { ScrollView, Text, View } from 'react-native';
 import { changeErrorMessage } from '../changeErrors';
+import { DateField, TimeField } from '../components/DateTimeFields';
 import { BackButton, TextField } from '../components/FormFields';
 import { Chip, InlineError, PrimaryButton } from '../components/UI';
 import { taskNameProblem } from '../newTask';
@@ -73,12 +75,15 @@ export function FlexibleTaskScreen({ today, onSaved, onBack }: FlexibleTaskScree
       <Text style={S.muted}>Plan my day picks the best time inside your window.</Text>
       <TextField label="Activity name" value={name} onChangeText={setName} error={errors.name}
         autoComplete="off" autoCapitalize="sentences" editable={!saving} />
-      <TextField label="Date" hint="Year-month-day, like 2027-01-11" value={date} onChangeText={setDate}
-        error={errors.date} autoComplete="off" editable={!saving} />
-      <TextField label="Earliest start" hint="Hours:minutes, like 08:00" value={startTime} onChangeText={setStartTime}
-        autoComplete="off" keyboardType="numbers-and-punctuation" editable={!saving} />
-      <TextField label="Finish by" hint="Hours:minutes, like 22:00" value={endTime} onChangeText={setEndTime}
-        error={errors.times} autoComplete="off" keyboardType="numbers-and-punctuation" editable={!saving} />
+      <DateField label="Date" value={date} onChange={setDate} today={today} error={errors.date} disabled={saving} />
+      <TimeField label="Earliest start" value={startTime} disabled={saving} onChange={(t) => {
+        setStartTime(t);
+        setErrors((e) => ({ ...e, times: endTimeProblem(t, endTime) }));
+      }} />
+      <TimeField label="Finish by" value={endTime} error={errors.times} disabled={saving} onChange={(t) => {
+        setEndTime(t);
+        setErrors((e) => ({ ...e, times: endTimeProblem(startTime, t) }));
+      }} />
 
       <View style={{ gap: 8 }}>
         <Text accessibilityRole="header" style={S.label}>How long it takes</Text>

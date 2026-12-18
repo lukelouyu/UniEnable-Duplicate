@@ -6,10 +6,12 @@ import React, { useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { ApiRequestError } from '../apiErrors';
 import { changeErrorMessage } from '../changeErrors';
+import { DateField, TimeField } from '../components/DateTimeFields';
 import { AddTypeTabs } from '../components/AddTypeTabs';
 import { BackButton, TextField } from '../components/FormFields';
 import { Chip, InlineError, PrimaryButton } from '../components/UI';
 import { dayLabel } from '../dates';
+import { addMinutes, dateShort, defaultTimes, endTimeProblem, minutesBetween, previousTimes, rememberTimes, timeShort } from '../dateTimeInput';
 import { taskNameProblem } from '../newTask';
 import {
   buildFixedTask, buildSeries, dateProblem, DEFAULT_RATING, reviewSummary, teachingDates, timesProblem,
@@ -43,8 +45,9 @@ export function FixedTaskScreen({ today, onSaved, onBack, onSwitchToFlexible }: 
   const { activities, series } = useServices();
   const [name, setName] = useState('');
   const [date, setDate] = useState(today);
-  const [startTime, setStartTime] = useState('');
-  const [endTime, setEndTime] = useState('');
+  // Never blank: the last class's times, else the next hour for an hour (SC 3.3.7).
+  const [startTime, setStartTime] = useState(() => defaultTimes().start);
+  const [endTime, setEndTime] = useState(() => defaultTimes().end);
   const [importance, setImportance] = useState(DEFAULT_RATING);
   const [repeats, setRepeats] = useState(false);
   const [weeks, setWeeks] = useState(WEEK_OPTIONS[0].weeks);
@@ -72,6 +75,7 @@ export function FixedTaskScreen({ today, onSaved, onBack, onSwitchToFlexible }: 
     setSaveError(null);
     try {
       const { first, count } = await send();
+      rememberTimes(startTime, endTime);
       onSaved(first, count);
     } catch (e) {
       // A clash (409) comes with a message naming the other class: show it as it is.
@@ -104,7 +108,7 @@ export function FixedTaskScreen({ today, onSaved, onBack, onSwitchToFlexible }: 
       <ScrollView key="review" contentContainerStyle={S.scroll}>
         <BackButton onPress={() => setReview(null)} label="Back to the class" />
         <Text accessibilityRole="header" style={S.h1}>Check the weeks</Text>
-        <Text style={S.body}>{`${name.trim()}, every ${weekdayName(review[0].date)} ${startTime.trim()}–${endTime.trim()}.`}</Text>
+        <Text style={S.body}>{`${name.trim()}, every ${weekdayName(review[0].date)} ${startTime}–${endTime}, ${dateShort(review[0].date)} to ${dateShort(review[review.length - 1].date)}.`}</Text>
         <Text style={S.h3} accessibilityLiveRegion="polite">{reviewSummary(review)}</Text>
         <Text style={S.muted}>Turn off any week with no class, such as a public holiday.</Text>
         <View style={{ gap: 8 }}>
@@ -152,12 +156,25 @@ export function FixedTaskScreen({ today, onSaved, onBack, onSwitchToFlexible }: 
       <Text style={S.muted}>A class keeps its time. Plan my day never puts other work over it.</Text>
       <TextField label="Class name" value={name} onChangeText={setName} error={errors.name}
         autoComplete="off" autoCapitalize="sentences" editable={!saving} />
-      <TextField label={repeats ? 'First class date' : 'Date'} hint="Year-month-day, like 2027-01-11"
-        value={date} onChangeText={setDate} error={errors.date} autoComplete="off" editable={!saving} />
-      <TextField label="Start time" hint="Hours:minutes, like 14:00" value={startTime} onChangeText={setStartTime}
-        autoComplete="off" keyboardType="numbers-and-punctuation" editable={!saving} />
-      <TextField label="End time" hint="Hours:minutes, like 16:00" value={endTime} onChangeText={setEndTime}
-        error={errors.times} autoComplete="off" keyboardType="numbers-and-punctuation" editable={!saving} />
+      <DateField label={repeats ? 'First class date' : 'Date'} value={date} onChange={setDate} today={today}
+        error={errors.date} disabled={saving} />
+      <TimeField label="Start time" value={startTime} disabled={saving} onChange={(t) => {
+        // Moving the start keeps the class the same length.
+        const length = Math.max(minutesBetween(startTime, endTime), 60);
+        setStartTime(t);
+        const end = addMinutes(t, length);
+        setEndTime(end);
+        setErrors((e) => ({ ...e, times: endTimeProblem(t, end) }));
+      }} />
+      <TimeField label="End time" value={endTime} error={errors.times} disabled={saving} onChange={(t) => {
+        setEndTime(t);
+        setErrors((e) => ({ ...e, times: endTimeProblem(startTime, t) }));
+      }} />
+      {previousTimes() && (previousTimes()?.start !== startTime || previousTimes()?.end !== endTime) && (
+        <PrimaryButton variant="quiet" disabled={saving}
+          title={`Same time as last class (${timeShort(previousTimes()?.start ?? startTime)})`}
+          onPress={() => { const p = previousTimes(); if (p) { setStartTime(p.start); setEndTime(p.end); setErrors((e) => ({ ...e, times: null })); } }} />
+      )}
 
       <View style={{ gap: 8 }}>
         <Text accessibilityRole="header" style={S.label}>Importance</Text>

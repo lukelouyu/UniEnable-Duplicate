@@ -14,6 +14,7 @@ import { ServiceProvider } from '../../src/services/ServiceContext';
 import type { Activity, Series } from '../../src/types';
 import { fixedEvent } from '../fixtures/activities';
 import { createFakeServices } from '../mocks/fakeServices';
+import { pickTime } from '../mocks/datetimepicker';
 
 const TODAY = '2026-12-17';
 const session: Activity = { ...fixedEvent, seriesId: '7', occurrenceIndex: 2 };
@@ -74,8 +75,8 @@ describe('ScopeChooser', () => {
 describe('FixedTaskScreen', () => {
   async function fill() {
     await fireEvent.changeText(screen.getByLabelText('Class name'), 'Lecture');
-    await fireEvent.changeText(screen.getByLabelText('Start time'), '14:00');
-    await fireEvent.changeText(screen.getByLabelText('End time'), '16:00');
+    await pickTime('Start time', '14:00');
+    await pickTime('End time', '16:00');
   }
 
   it('a one-off class is saved with no duration', async () => {
@@ -146,8 +147,8 @@ describe('TaskDetailsScreen for a series session', () => {
       </ServiceProvider>,
     );
     await press('Change the time');
-    await fireEvent.changeText(screen.getByLabelText('Start time'), '15:00');
-    await fireEvent.changeText(screen.getByLabelText('End time'), '17:00');
+    await pickTime('Start time', '15:00');
+    await pickTime('End time', '17:00');
     await fireEvent.press(screen.getByRole('radio', { name: 'Whole series' }));
     await press('Save the new time');
     expect(series.update).toHaveBeenCalledWith('7', 'all', session.id, { startTime: '15:00', endTime: '17:00' });
