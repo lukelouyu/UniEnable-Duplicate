@@ -4,7 +4,8 @@
 // - phrases: the API's GET /api/phrases (M4);
 // - speech: Expo Speech (M3b);
 // - chat: the Me / Them conversation, in memory only (M5);
-// - auth: the in-memory sign-in mock (createMockAuthService, until M1c);
+// - auth: the real sign-in through /api/auth when accountsEnabled is on (Track A); while the flag
+//   is off, the v0.1.0 in-memory mock (createMockAuthService) and no sign-in request is sent;
 // - everything else: not-ready stand-ins, replaced by the milestone that builds each one.
 import type { Services } from './ServiceContext';
 import { createExpoSpeechService } from './expoSpeechService';
@@ -14,6 +15,11 @@ import { createRemotePhraseService } from './remotePhraseService';
 import { createRemotePlanningService } from './remotePlanningService';
 import { createMemoryChatService } from './memoryChatService';
 import { createMockAuthService } from './mockAuthService';
+import { createRemoteAuthService } from './remoteAuthService';
+import { appSession } from '../auth/session';
+import { createTokenStorage } from '../auth/tokenStorage';
+import { isEnabled } from '../featureFlags';
+import type { AuthService } from './contracts';
 import { throwsNotReady } from './notReady';
 
 /**
@@ -22,9 +28,25 @@ import { throwsNotReady } from './notReady';
  * @returns The services.
  */
 /** The parts of the api.ts client the app's services use. */
-export type AppClient = Pick<ApiClient, 'phrases' | 'activities' | 'createActivity' | 'updateCompleted' | 'deleteActivity' | 'plan' | 'adoptPlan'>;
+export type AppClient = Pick<ApiClient, 'phrases' | 'activities' | 'createActivity' | 'updateCompleted' | 'deleteActivity' | 'plan' | 'adoptPlan'>
+  & Partial<Pick<ApiClient, 'register' | 'login' | 'refreshSession' | 'logout'>>;
 
-export function createAppServices(client: AppClient = api): Services {
+/**
+ * The sign-in service: real when accountsEnabled is on and the client can sign in, else the mock.
+ * Tests can pass their own with `auth`.
+ */
+function chooseAuth(client: AppClient, auth?: AuthService): AuthService {
+  if (auth) return auth;
+  const { register, login, refreshSession, logout } = client;
+  if (isEnabled('accountsEnabled') && register && login && refreshSession && logout) {
+    return createRemoteAuthService({
+      register, login, refreshSession, logout,
+    }, createTokenStorage(), appSession);
+  }
+  return createMockAuthService();
+}
+
+export function createAppServices(client: AppClient = api, auth?: AuthService): Services {
   return {
     activities: createRemoteActivityService(client), // M6–M9, device-scoped
     phrases: createRemotePhraseService(client), // M4: GET /api/phrases (live check 16 Dec 2026)
@@ -37,6 +59,6 @@ export function createAppServices(client: AppClient = api): Services {
       subscribe: () => () => undefined,
     },
     planning: createRemotePlanningService(client), // M10
-    auth: createMockAuthService(),
+    auth: chooseAuth(client, auth), // Track A behind accountsEnabled
   };
 }

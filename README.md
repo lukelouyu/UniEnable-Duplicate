@@ -83,5 +83,5 @@ Progress, architecture and test plans: [docs/](docs/DEVELOPMENT_PROGRESS.md).
 ## Rules
 
 - **Saved information lives on the API, never on the phone.** See [startingkit/TEAMMATE_GUIDE.md section 7.5](startingkit/TEAMMATE_GUIDE.md#75-saving-always-on-lukes-server-never-on-the-phone).
-- **The API has no login yet.** Use fake data only, and don't put it on the public internet until it has one.
+- **Accounts are optional.** Guest is the default; sign-in is behind the `accountsEnabled` flag. Use fake data only.
 - **Accessibility is required:** every button has a label and is at least 48 tall, and screens work with the largest text size and a screen reader.

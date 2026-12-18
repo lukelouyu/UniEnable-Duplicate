@@ -52,8 +52,11 @@ export type AuthState =
   | { status: 'guest' }
   /** Signing in or creating an account. */
   | { status: 'authenticating' }
-  /** Signed in. */
-  | { status: 'authenticated'; account: Account }
+  /**
+   * Signed in. `claimedTasks` is set right after signing in when this phone's guest tasks moved
+   * into the account, so the Account screen can say so once.
+   */
+  | { status: 'authenticated'; account: Account; claimedTasks?: number }
   /** Signed in, while a new access token is being fetched. */
   | { status: 'refreshing'; account: Account }
   /**
