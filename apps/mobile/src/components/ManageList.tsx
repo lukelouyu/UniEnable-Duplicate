@@ -18,9 +18,12 @@ export interface ManageItem {
 /** Props of ManageList. */
 export interface ManageListProps<F extends string> {
   title: string;
-  filters: readonly { id: F; label: string }[];
-  filter: F;
-  onFilter: (next: F) => void;
+  /** Filter chips; leave out when `picker` is given. */
+  filters?: readonly { id: F; label: string }[];
+  filter?: F;
+  onFilter?: (next: F) => void;
+  /** A control shown in place of the chips, e.g. a day picker. */
+  picker?: React.ReactNode;
   search: string;
   onSearch: (text: string) => void;
   /** e.g. "Search activities". */
@@ -47,7 +50,7 @@ export interface ManageListProps<F extends string> {
  * @param props - See ManageListProps.
  */
 export function ManageList<F extends string>({
-  title, filters, filter, onFilter, search, onSearch, searchLabel, items, error, onRetry, empty,
+  title, filters, filter, onFilter, picker, search, onSearch, searchLabel, items, error, onRetry, empty,
   onEdit, onDelete, deleteLabel, notice, actions,
 }: ManageListProps<F>): React.JSX.Element {
   const [asking, setAsking] = useState<ManageItem | null>(null);
@@ -56,12 +59,14 @@ export function ManageList<F extends string>({
     <ScrollView contentContainerStyle={S.scroll} keyboardShouldPersistTaps="handled">
       <Text accessibilityRole="header" style={S.h1}>{title}</Text>
       {actions}
-      <View style={S.wrap}>
-        {filters.map((f) => (
-          <Chip key={f.id} title={f.id === filter ? `✓ ${f.label}` : f.label} label={`Show: ${f.label}`}
-            selected={f.id === filter} onPress={() => onFilter(f.id)} />
-        ))}
-      </View>
+      {picker ?? (filters && onFilter && (
+        <View style={S.wrap}>
+          {filters.map((f) => (
+            <Chip key={f.id} title={f.id === filter ? `✓ ${f.label}` : f.label} label={`Show: ${f.label}`}
+              selected={f.id === filter} onPress={() => onFilter(f.id)} />
+          ))}
+        </View>
+      ))}
       <TextInput
         accessibilityLabel={searchLabel} placeholder={searchLabel} placeholderTextColor={C.muted}
         value={search} onChangeText={onSearch} returnKeyType="search" autoCorrect={false} clearButtonMode="while-editing"

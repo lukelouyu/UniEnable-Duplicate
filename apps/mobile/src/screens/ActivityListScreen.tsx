@@ -1,4 +1,4 @@
-// The Plan tab (bottom bar): every activity in a time range, a search box, and Edit / Delete on
+// The Plan tab (bottom bar): every activity on one day (a day picker), a search box, and Edit / Delete on
 // each one. Edit opens the task details screen (change the time, a series' scope). A series
 // session's Delete also opens details, where the student picks this session, later ones or the
 // whole series. Today's Plan (Do next, Plan my day) is still reached from Home's Plan card.
@@ -6,10 +6,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ApiRequestError } from '../apiErrors';
 import { changeErrorMessage } from '../changeErrors';
 import { describeActivity } from '../activityText';
+import { DateField } from '../components/DateTimeField';
 import { ManageList } from '../components/ManageList';
 import { dayLabel } from '../dates';
 import { isEnabled } from '../featureFlags';
-import { ACTIVITY_FILTERS, activityRange, matchesSearch, type ActivityFilter } from '../lists/listFilters';
+import { matchesSearch } from '../lists/listFilters';
 import { useServices } from '../services/ServiceContext';
 import type { Activity } from '../types';
 import { TaskDetailsScreen } from './TaskDetailsScreen';
@@ -28,12 +29,13 @@ type Load = { key: string; items: Activity[] | null; error: string | null };
  */
 export function ActivityListScreen({ today }: ActivityListScreenProps): React.JSX.Element {
   const { activities, series } = useServices();
-  const [filter, setFilter] = useState<ActivityFilter>('week');
+  const [day, setDay] = useState(today);
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState<{ task: Activity; deleting: boolean } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
-  const { from, to } = activityRange(filter, today);
+  const from = day;
+  const to = day;
   const key = `${from}|${to}|${reload}`;
   const [load, setLoad] = useState<Load | null>(null);
   const latest = useRef(key);
@@ -84,9 +86,7 @@ export function ActivityListScreen({ today }: ActivityListScreenProps): React.JS
   return (
     <ManageList
       title="My activities"
-      filters={ACTIVITY_FILTERS}
-      filter={filter}
-      onFilter={(f) => { setFilter(f); setNotice(null); }}
+      picker={<DateField label="Day" value={day} today={today} onChange={(d) => { setDay(d); setNotice(null); }} />}
       search={search}
       onSearch={setSearch}
       searchLabel="Search activities"
@@ -97,7 +97,7 @@ export function ActivityListScreen({ today }: ActivityListScreenProps): React.JS
       })) ?? null}
       error={current?.error}
       onRetry={() => setReload((n) => n + 1)}
-      empty={search.trim() ? 'No activities match your search.' : 'No activities in this time.'}
+      empty={search.trim() ? 'No activities match your search.' : 'No activities on this day.'}
       onEdit={(id) => {
         const task = current?.items?.find((a) => a.id === id);
         if (task) { setNotice(null); setOpen({ task, deleting: false }); }

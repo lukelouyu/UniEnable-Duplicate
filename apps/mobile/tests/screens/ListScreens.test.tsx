@@ -11,8 +11,8 @@ import { fixedEvent } from '../fixtures/activities';
 import { createFakeActivityService, createFakeServices } from '../mocks/fakeServices';
 
 const TODAY = '2026-12-17';
-const lab: Activity = { ...fixedEvent, id: 'lab', name: 'Chemistry lab', date: '2026-12-20' };
-const later: Activity = { ...fixedEvent, id: 'later', name: 'Essay draft', date: '2027-01-10' };
+const lab: Activity = { ...fixedEvent, id: 'lab', name: 'Chemistry lab', date: TODAY };
+const later: Activity = { ...fixedEvent, id: 'later', name: 'Essay draft', date: '2026-12-18' };
 
 async function showActivities(list: Activity[]) {
   const activities = createFakeActivityService(list);
@@ -22,12 +22,13 @@ async function showActivities(list: Activity[]) {
 }
 
 describe('ActivityListScreen', () => {
-  it('shows the next 7 days, and All reaches further', async () => {
+  it('shows the chosen day only', async () => {
     await showActivities([fixedEvent, lab, later]);
     expect(await screen.findByText('Chemistry lab')).toBeOnTheScreen();
     expect(screen.queryByText('Essay draft')).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Show: All' }));
+    await fireEvent.press(screen.getByTestId('Day day up'));
     expect(await screen.findByText('Essay draft')).toBeOnTheScreen();
+    expect(screen.queryByText('Chemistry lab')).toBeNull();
   });
 
   it('search narrows the list', async () => {
