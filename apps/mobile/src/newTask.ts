@@ -79,3 +79,14 @@ export function buildNewTask({ name, when, importance }: QuickAddAnswers, today:
     ...ratingsFromWords(importance, when),
   };
 }
+
+/**
+ * Track C: adds the chosen reminder to a new task. No reminder (null) sends nothing, so the
+ * body stays exactly as before when reminders are off.
+ * @param task - The new task.
+ * @param minutes - Minutes before the start, or null.
+ * @returns The task, with reminderMinutes when one was chosen.
+ */
+export function withReminder(task: NewActivity, minutes: number | null): NewActivity {
+  return minutes === null ? task : { ...task, reminderMinutes: minutes };
+}

@@ -23,6 +23,10 @@ import { createTokenStorage } from '../auth/tokenStorage';
 import { isEnabled } from '../featureFlags';
 import type { AuthService } from './contracts';
 import { throwsNotReady } from './notReady';
+import { createNotificationScheduler, type ReminderDriver } from './notificationScheduler';
+import { createExpoReminderDriver } from './expoReminderDriver';
+import { withReminders } from './withReminders';
+import { toIsoDate } from '../dates';
 
 /**
  * Builds the app's services. Create once and keep the same object.
@@ -74,7 +78,17 @@ function chooseAuth(client: AppClient, auth?: AuthService): AuthService {
   return createMockAuthService();
 }
 
-export function createAppServices(client: AppClient = api, auth?: AuthService): Services {
+export function createAppServices(client: AppClient = api, auth?: AuthService, reminderDriver?: ReminderDriver): Services {
+  const services = createBaseServices(client, auth);
+  if (!isEnabled('remindersEnabled')) return services; // v0.1.0: no notification, no permission prompt
+  const reminders = createNotificationScheduler({
+    driver: reminderDriver ?? createExpoReminderDriver(),
+    loadActivities: () => services.activities.list({ from: toIsoDate() }),
+  });
+  return withReminders(services, reminders); // Track C behind remindersEnabled
+}
+
+function createBaseServices(client: AppClient, auth?: AuthService): Services {
   return {
     activities: createRemoteActivityService(client), // M6–M9, device-scoped
     phrases: createRemotePhraseService(client), // M4: GET /api/phrases (live check 16 Dec 2026)

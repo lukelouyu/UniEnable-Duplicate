@@ -15,7 +15,8 @@ import { Chip, InlineError, PrimaryButton } from '../components/UI';
 import { dayLabel } from '../dates';
 import { addDays } from '../dates';
 import { addMinutes, dateShort, isTime, defaultTimes, endTimeProblem, minutesBetween, previousTimes, rememberTimes, timeShort } from '../dateTimeInput';
-import { taskNameProblem } from '../newTask';
+import { taskNameProblem, withReminder } from '../newTask';
+import { ReminderField } from '../components/ReminderField';
 import {
   buildFixedTask, buildSeries, dateProblem, DEFAULT_RATING, reviewSummary, teachingDates, timesProblem,
   CUSTOM_LENGTHS, DEFAULT_WEEKS, MAX_WEEKS, REPEAT_LENGTHS, repeatKey, untilProblem, weekdayName, weeksUntil, type ReviewDate,
@@ -53,6 +54,7 @@ export function FixedTaskScreen({ today, onSaved, onBack, onSwitchToFlexible }: 
   const [endTime, setEndTime] = useState(() => defaultTimes().end);
   const [importance, setImportance] = useState(DEFAULT_RATING);
   const [repeats, setRepeats] = useState(false);
+  const [reminder, setReminder] = useState<number | null>(null);
   // Custom (any weekly event) is the default; School semester is the shortcut for a term timetable.
   const [plan, setPlan] = useState<'custom' | 'semester'>('custom');
   const [length, setLength] = useState(repeatKey(CUSTOM_LENGTHS[0]));
@@ -101,7 +103,7 @@ export function FixedTaskScreen({ today, onSaved, onBack, onSwitchToFlexible }: 
     setSaveError(null);
     if (!check()) return;
     if (!repeats) {
-      void save(async () => ({ first: await activities.create(buildFixedTask(answers())), count: 1 }));
+      void save(async () => ({ first: await activities.create(withReminder(buildFixedTask(answers()), reminder)), count: 1 }));
       return;
     }
     if (plan === 'semester') {
@@ -278,6 +280,9 @@ export function FixedTaskScreen({ today, onSaved, onBack, onSwitchToFlexible }: 
           )}
         </View>
       )}
+
+      {/* A weekly series has no reminder yet: it can be set on each class from its details. */}
+      {!repeats && <ReminderField value={reminder} onChange={setReminder} disabled={saving} />}
 
       {saveError && <InlineError>{saveError}</InlineError>}
       <PrimaryButton title={saveLabel}

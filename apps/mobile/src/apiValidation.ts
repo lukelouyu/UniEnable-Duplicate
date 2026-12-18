@@ -98,7 +98,8 @@ export function readActivity(value: unknown): Activity | null {
   const seriesId = optional(value, 'seriesId', isNonEmptyString);
   const occurrenceIndex = optional(value, 'occurrenceIndex', (v): v is number => isInteger(v) && v >= 0);
   const seriesOverride = optional(value, 'seriesOverride', (v): v is boolean => typeof v === 'boolean');
-  if (!seriesId.ok || !occurrenceIndex.ok || !seriesOverride.ok) {
+  const reminderMinutes = optional(value, 'reminderMinutes', (v): v is number => isInteger(v) && v >= 1 && v <= 1440);
+  if (!seriesId.ok || !occurrenceIndex.ok || !seriesOverride.ok || !reminderMinutes.ok) {
     return null;
   }
   if (!durationMin.ok || !energy.ok || !sensory.ok || !plannedStart.ok || !plannedEnd.ok) {
@@ -124,6 +125,7 @@ export function readActivity(value: unknown): Activity | null {
   if (durationMin.value !== undefined) activity.durationMin = durationMin.value;
   if (energy.value !== undefined) activity.energy = energy.value;
   if (sensory.value !== undefined) activity.sensory = sensory.value;
+  if (reminderMinutes.value !== undefined) activity.reminderMinutes = reminderMinutes.value;
   if (plannedStart.value !== undefined && plannedEnd.value !== undefined) {
     activity.plannedStart = plannedStart.value;
     activity.plannedEnd = plannedEnd.value;
