@@ -103,7 +103,7 @@ export function AppRoot({ services, now, venueOf }: AppProps): React.JSX.Element
 }
 
 /** A Home shortcut into a flow: Back from its first screen returns to Home. */
-type Shortcut = { kind: 'details'; task: Activity } | { kind: 'chat' };
+type Shortcut = { kind: 'details'; task: Activity } | { kind: 'chat' } | { kind: 'add' };
 
 /**
  * The tabs, header and the screens shown over them. Restores the sign-in state once at start;
@@ -131,6 +131,8 @@ function AppFrame({ now, venueOf }: Pick<AppProps, 'now' | 'venueOf'>): React.JS
    */
   const [viaCard, setViaCard] = useState(false);
   const listsOn = isEnabled('listsEnabled');
+  /** Said once by My activities when it opens again after the "+" (e.g. "Added …"). */
+  const [listNotice, setListNotice] = useState<string | null>(null);
   /** The email typed so far, kept between Sign in and Create an account (WCAG 3.3.7). */
   const [email, setEmail] = useState('');
   /** Tasks whose DELETE was sent when the Plan flow was left, and hasn't answered yet: hidden everywhere. */
@@ -154,6 +156,8 @@ function AppFrame({ now, venueOf }: Pick<AppProps, 'now' | 'venueOf'>): React.JS
     setOverlay(null); setUnavailable(null); setShortcut(null); setViaCard(card); setTab(next);
   };
   const goHome = () => chooseTab('home');
+  /** Back from Add a task opened by My activities' "+": the list again, with what happened. */
+  const backToList = (message?: string) => { setListNotice(message ?? null); chooseTab('plan'); };
   const addMyPhrase = (p: Phrase) => {
     setMyPhrases((list) => [...list, p]);
     setPhraseChanges((c) => ({ ...c, addedOn: { ...c.addedOn, [p.id]: toIsoDate(now) } }));
@@ -167,11 +171,15 @@ function AppFrame({ now, venueOf }: Pick<AppProps, 'now' | 'venueOf'>): React.JS
   // G4: the status is said by the Account tab (there's no status bar at the top any more).
   const accountLabel = signedIn ? `Account, signed in as ${authState.account.email}` : 'Account, using as a guest';
   const openShortcut = (next: Shortcut) => {
-    setOverlay(null); setUnavailable(null); setShortcut(next); setViaCard(true); setTab(next.kind === 'details' ? 'plan' : 'communicate');
+    setOverlay(null); setUnavailable(null); setShortcut(next); setViaCard(true); setTab(next.kind === 'chat' ? 'communicate' : 'plan');
   };
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!covered && shortcut?.kind === 'add') {
+        backToList(); // Android Back from Add a task goes back to My activities, like its own Back
+        return true;
+      }
       const action = decideBack({ overlay: covered, tab, shortcut: shortcut !== null });
       if (action === 'exit') return false;
       if (action === 'home') goHome();
@@ -216,14 +224,22 @@ function AppFrame({ now, venueOf }: Pick<AppProps, 'now' | 'venueOf'>): React.JS
             onDetails={(task) => openShortcut({ kind: 'details', task })}
           />
         )}
-        {!covered && tab === 'plan' && listsOn && !viaCard && <ActivityListScreen today={toIsoDate(now)} />}
+        {!covered && tab === 'plan' && listsOn && !viaCard && (
+          <ActivityListScreen
+            key={listNotice ?? 'list'}
+            today={toIsoDate(now)}
+            initialNotice={listNotice}
+            onAdd={() => { setListNotice(null); openShortcut({ kind: 'add' }); }}
+          />
+        )}
         {!covered && tab === 'plan' && (!listsOn || viaCard) && (
           // A new key when a shortcut opens or closes, so the flow starts again on the right screen.
           <TodayFlow
-            key={shortcut?.kind === 'details' ? `home-${shortcut.task.id}` : 'tab'}
+            key={shortcut?.kind === 'details' ? `home-${shortcut.task.id}` : shortcut?.kind ?? 'tab'}
             today={now ? toIsoDate(now) : undefined}
             initialTask={shortcut?.kind === 'details' ? shortcut.task : undefined}
-            onExit={goHome}
+            startOnAdd={shortcut?.kind === 'add'}
+            onExit={shortcut?.kind === 'add' ? backToList : goHome}
             hiddenIds={deleting}
             onLeaveDelete={trackDelete}
             refreshKey={deleted}

@@ -136,3 +136,30 @@ describe('Today flow', () => {
     expect(adopt).toHaveBeenLastCalledWith({ date: TODAY, preferences: { energyBudget: 15 }, items: [{ id: 'a1', start: '09:00', end: '09:30' }] });
   });
 });
+
+describe('Today flow opened on Add (My activities "+")', () => {
+  async function renderOnAdd(onExit: (message?: string) => void) {
+    const activities = createFakeActivityService();
+    await render(
+      <ServiceProvider services={createFakeServices({ activities })}>
+        <TodayFlow today={TODAY} startOnAdd onExit={onExit} />
+      </ServiceProvider>,
+    );
+  }
+
+  it('opens on Add; Back leaves the flow', async () => {
+    const onExit = jest.fn();
+    await renderOnAdd(onExit);
+    expect(screen.getByLabelText('Activity name')).toBeOnTheScreen();
+    await press('Back');
+    expect(onExit).toHaveBeenCalledWith();
+  });
+
+  it('a save leaves the flow and says what was added', async () => {
+    const onExit = jest.fn();
+    await renderOnAdd(onExit);
+    await fireEvent.changeText(screen.getByLabelText('Activity name'), 'Read chapter 3');
+    await press('Save activity');
+    expect(onExit).toHaveBeenCalledWith('Added “Read chapter 3” for Today.');
+  });
+});

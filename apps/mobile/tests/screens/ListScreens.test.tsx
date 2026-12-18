@@ -114,3 +114,22 @@ describe('PhraseListScreen', () => {
     expect(screen.getByText('Can you write it down?')).toBeOnTheScreen();
   });
 });
+
+describe('My activities "+"', () => {
+  it('is shown only with onAdd, and opens Add', async () => {
+    const onAdd = jest.fn();
+    await render(
+      <ServiceProvider services={createFakeServices({ activities: createFakeActivityService([lab]) })}>
+        <ActivityListScreen today={TODAY} onAdd={onAdd} initialNotice="Added “Gym” for Today." />
+      </ServiceProvider>,
+    );
+    expect(screen.getByText('Added “Gym” for Today.')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Add activity' }));
+    expect(onAdd).toHaveBeenCalled();
+  });
+
+  it('has no "+" without onAdd', async () => {
+    await showActivities([lab]);
+    expect(screen.queryByRole('button', { name: 'Add activity' })).toBeNull();
+  });
+});
