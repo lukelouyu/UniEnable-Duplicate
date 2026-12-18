@@ -32,7 +32,7 @@ export function DayPicker({ label, value, today, onChange }: DayPickerProps): Re
   const [draft, setDraft] = useState<string | null>(null);
   return (
     <View style={{ gap: 10 }}>
-      <PrimaryButton title={`📅 ${longDate(value)}`} label={`${label}: ${longDate(value)}. Change day`} variant="outline" onPress={() => setDraft(value)} />
+      <PrimaryButton title={longDate(value)} label={`${label}: ${longDate(value)}. Change day`} variant="outline" onPress={() => setDraft(value)} />
       <Modal visible={draft !== null} transparent animationType="fade" onRequestClose={() => setDraft(null)}>
         <View style={{ flex: 1, justifyContent: 'center', padding: 20, backgroundColor: 'rgba(16, 35, 63, 0.55)' }}>
           <View accessibilityViewIsModal aria-modal role="dialog" accessibilityLabel={`Choose ${label.toLowerCase()}`} style={[S.card, { gap: 14, padding: 20 }]}>
