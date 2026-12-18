@@ -199,7 +199,8 @@ export function TodayFlow({
     return (
       <FixedTaskScreen
         today={today}
-        onBack={() => setView({ name: 'add' })}
+        onBack={() => setView({ name: 'list' })}
+        onSwitchToFlexible={() => setView({ name: 'add' })}
         onSaved={(task, count) => {
           if (count === 1) {
             added(task);

@@ -6,6 +6,7 @@ import React, { useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { ApiRequestError } from '../apiErrors';
 import { changeErrorMessage } from '../changeErrors';
+import { AddTypeTabs } from '../components/AddTypeTabs';
 import { BackButton, TextField } from '../components/FormFields';
 import { Chip, InlineError, PrimaryButton } from '../components/UI';
 import { dayLabel } from '../dates';
@@ -24,6 +25,8 @@ export interface FixedTaskScreenProps {
   /** Called once with the first saved session (or the one-off task). */
   onSaved: (task: Activity, sessions: number) => void;
   onBack: () => void;
+  /** Switches to the Flexible tab. The Fixed / Flexible tabs show only when given. */
+  onSwitchToFlexible?: () => void;
 }
 
 const IMPORTANCE = [
@@ -36,7 +39,7 @@ const IMPORTANCE = [
  * The set-time class form and its weekly review.
  * @param props - See FixedTaskScreenProps.
  */
-export function FixedTaskScreen({ today, onSaved, onBack }: FixedTaskScreenProps): React.JSX.Element {
+export function FixedTaskScreen({ today, onSaved, onBack, onSwitchToFlexible }: FixedTaskScreenProps): React.JSX.Element {
   const { activities, series } = useServices();
   const [name, setName] = useState('');
   const [date, setDate] = useState(today);
@@ -98,7 +101,7 @@ export function FixedTaskScreen({ today, onSaved, onBack }: FixedTaskScreenProps
   if (review && series) {
     const on = review.filter((d) => !d.skipped).length;
     return (
-      <ScrollView contentContainerStyle={S.scroll}>
+      <ScrollView key="review" contentContainerStyle={S.scroll}>
         <BackButton onPress={() => setReview(null)} label="Back to the class" />
         <Text accessibilityRole="header" style={S.h1}>Check the weeks</Text>
         <Text style={S.body}>{`${name.trim()}, every ${weekdayName(review[0].date)} ${startTime.trim()}–${endTime.trim()}.`}</Text>
@@ -144,7 +147,8 @@ export function FixedTaskScreen({ today, onSaved, onBack }: FixedTaskScreenProps
   return (
     <ScrollView contentContainerStyle={S.scroll} keyboardShouldPersistTaps="handled">
       <BackButton onPress={onBack} />
-      <Text accessibilityRole="header" style={S.h1}>Add a set-time class</Text>
+      <Text accessibilityRole="header" style={S.h1}>{onSwitchToFlexible ? 'Add a task' : 'Add a set-time class'}</Text>
+      {onSwitchToFlexible && <AddTypeTabs value="fixed" onChange={onSwitchToFlexible} />}
       <Text style={S.muted}>A class keeps its time. Plan my day never puts other work over it.</Text>
       <TextField label="Class name" value={name} onChangeText={setName} error={errors.name}
         autoComplete="off" autoCapitalize="sentences" editable={!saving} />

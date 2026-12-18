@@ -1,4 +1,4 @@
-// Track B: More options, the set-time/series form, the scope chooser and series session details.
+// Track B: the Fixed / Flexible tabs, the set-time/series form, the scope chooser and series session details.
 import {
   describe, expect, it, jest,
 } from '@jest/globals';
@@ -34,28 +34,29 @@ function fakeSeries(overrides: Partial<SeriesService> = {}): SeriesService {
 
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
 
-describe('AddTaskScreen More options', () => {
-  it('is hidden when series are off', async () => {
+describe('AddTaskScreen Fixed / Flexible tabs', () => {
+  it('are hidden when series are off', async () => {
     await render(
       <ServiceProvider services={createFakeServices()}>
         <AddTaskScreen today={TODAY} onSaved={() => undefined} onBack={() => undefined} />
       </ServiceProvider>,
     );
-    expect(screen.queryByRole('button', { name: 'More options' })).toBeNull();
+    expect(screen.queryByRole('tab')).toBeNull();
+    expect(screen.getByRole('header', { name: 'Quick add' })).toBeOnTheScreen();
   });
 
-  it('shows the two add types only after More options', async () => {
+  it('starts on Flexible and switches to Fixed', async () => {
     const onAddFixed = jest.fn();
     await render(
       <ServiceProvider services={createFakeServices()}>
         <AddTaskScreen today={TODAY} onSaved={() => undefined} onBack={() => undefined} onAddFixed={onAddFixed} onAddFlexible={() => undefined} />
       </ServiceProvider>,
     );
-    expect(screen.queryByRole('button', { name: 'Add a set-time class' })).toBeNull();
-    await press('More options');
-    await press('Add a set-time class');
+    expect(screen.queryByRole('button', { name: 'More options' })).toBeNull();
+    const flexible = screen.getByRole('tab', { name: /^Flexible/ });
+    expect(flexible.props.accessibilityState).toMatchObject({ selected: true });
+    await fireEvent.press(screen.getByRole('tab', { name: /^Fixed/ }));
     expect(onAddFixed).toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Add flexible work' })).toBeOnTheScreen();
   });
 });
 
