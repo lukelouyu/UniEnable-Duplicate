@@ -8,6 +8,7 @@ import { ApiRequestError } from '../apiErrors';
 import { changeErrorMessage } from '../changeErrors';
 import { DateField, NumberField, TimeField } from '../components/DateTimeField';
 import { TabSwitch } from '../components/TabSwitch';
+import { SEMESTER_PARTS, semesterDates, semesterLabel, upcomingSemesters, type SemesterPart } from '../academicCalendar';
 import { AddTypeTabs } from '../components/AddTypeTabs';
 import { BackButton, TextField } from '../components/FormFields';
 import { Chip, InlineError, PrimaryButton } from '../components/UI';
@@ -17,7 +18,7 @@ import { addMinutes, dateShort, isTime, defaultTimes, endTimeProblem, minutesBet
 import { taskNameProblem } from '../newTask';
 import {
   buildFixedTask, buildSeries, dateProblem, DEFAULT_RATING, reviewSummary, teachingDates, timesProblem,
-  CUSTOM_LENGTHS, DEFAULT_WEEKS, MAX_WEEKS, REPEAT_LENGTHS, repeatKey, SEMESTER_LENGTHS, untilProblem, weekdayName, weeksUntil, type ReviewDate,
+  CUSTOM_LENGTHS, DEFAULT_WEEKS, MAX_WEEKS, REPEAT_LENGTHS, repeatKey, untilProblem, weekdayName, weeksUntil, type ReviewDate,
 } from '../seriesForm';
 import { useServices } from '../services/ServiceContext';
 import { C, S } from '../theme';
@@ -56,6 +57,10 @@ export function FixedTaskScreen({ today, onSaved, onBack, onSwitchToFlexible }: 
   const [plan, setPlan] = useState<'custom' | 'semester'>('custom');
   const [length, setLength] = useState(repeatKey(CUSTOM_LENGTHS[0]));
   const [weekCount, setWeekCount] = useState(DEFAULT_WEEKS);
+  const semesters = upcomingSemesters(today);
+  const [semesterId, setSemesterId] = useState(semesters[0]?.id ?? '');
+  const [part, setPart] = useState<SemesterPart>('whole');
+  const [semesterError, setSemesterError] = useState<string | null>(null);
   const [lastDate, setLastDate] = useState(() => addDays(today, 7 * 7));
   const [untilError, setUntilError] = useState<string | null>(null);
   const [review, setReview] = useState<ReviewDate[] | null>(null);
@@ -99,6 +104,13 @@ export function FixedTaskScreen({ today, onSaved, onBack, onSwitchToFlexible }: 
       void save(async () => ({ first: await activities.create(buildFixedTask(answers())), count: 1 }));
       return;
     }
+    if (plan === 'semester') {
+      const sem = semesters.find((x) => x.id === semesterId);
+      const dates = sem ? semesterDates(sem, part, date.trim(), today) : [];
+      if (!dates.length) { setSemesterError('No teaching weeks are left in that part. Pick another.'); return; }
+      setReview(dates);
+      return;
+    }
     const choice = REPEAT_LENGTHS.find((r) => repeatKey(r) === length) ?? CUSTOM_LENGTHS[0];
     if (choice.id === 'weeks') {
       setReview(teachingDates(date.trim(), weekCount));
@@ -109,9 +121,7 @@ export function FixedTaskScreen({ today, onSaved, onBack, onSwitchToFlexible }: 
       setUntilError(problem);
       if (problem) return;
       setReview(teachingDates(date.trim(), weeksUntil(date.trim(), lastDate)));
-      return;
     }
-    setReview(teachingDates(date.trim(), choice.weeks, choice.id === 'semester' && choice.skipRecess));
   }
 
   function toggle(index: number): void {
@@ -127,15 +137,13 @@ export function FixedTaskScreen({ today, onSaved, onBack, onSwitchToFlexible }: 
       <ScrollView key="review" contentContainerStyle={S.scroll}>
         <BackButton onPress={() => setReview(null)} label="Back to the class" />
         <Text accessibilityRole="header" style={S.h1}>Check the weeks</Text>
-        <Text style={S.body}>{`${name.trim()}, every ${weekdayName(review[0].date)} ${startTime}–${endTime}, ${dateShort(review[0].date)} to ${dateShort(review[review.length - 1].date)}.`}</Text>
         <Text style={S.h3} accessibilityLiveRegion="polite">{reviewSummary(review)}</Text>
-        <Text style={S.muted}>Turn off any week with no class, such as a public holiday.</Text>
         <View style={{ gap: 8 }}>
           {review.map((d, i) => (
             <Pressable
               key={d.date}
               accessibilityRole="checkbox"
-              accessibilityLabel={`Week ${d.week}, ${dayLabel(d.date, today)}${d.reason ? `, ${d.reason}` : ''}`}
+              accessibilityLabel={`${d.week ? `Week ${d.week}` : 'Recess'}, ${dayLabel(d.date, today)}${d.reason ? `, ${d.reason}` : ''}`}
               accessibilityState={{ checked: !d.skipped, disabled: saving }}
               disabled={saving}
               onPress={() => toggle(i)}
@@ -145,7 +153,7 @@ export function FixedTaskScreen({ today, onSaved, onBack, onSwitchToFlexible }: 
             >
               <Text style={S.h3}>{d.skipped ? '☐' : '☑'}</Text>
               <View style={{ flex: 1 }}>
-                <Text style={S.body}>{`Week ${d.week} · ${dayLabel(d.date, today)}`}</Text>
+                <Text style={S.body}>{`${d.week ? `Week ${d.week}` : 'Recess'} · ${dayLabel(d.date, today)}`}</Text>
                 {d.reason && <Text style={S.muted}>{d.reason}</Text>}
               </View>
               <Text style={[S.muted, { color: d.skipped ? C.ink : C.primary }]}>{d.skipped ? 'Skipped' : 'Class on'}</Text>
@@ -227,24 +235,43 @@ export function FixedTaskScreen({ today, onSaved, onBack, onSwitchToFlexible }: 
                 { id: 'semester', label: 'School semester', hint: 'teaching weeks, with recess week skipped' },
               ]} onChange={(next) => {
                 setPlan(next);
-                setLength(repeatKey(next === 'custom' ? CUSTOM_LENGTHS[0] : SEMESTER_LENGTHS[0]));
                 setUntilError(null);
+                setSemesterError(null);
               }} />
-              <View style={S.wrap}>
-                {(plan === 'custom' ? CUSTOM_LENGTHS : SEMESTER_LENGTHS).map((o) => {
+              {plan === 'semester' && (
+                <>
+                  {semesters.length === 0 && <Text style={S.body}>No semester dates yet. Use Custom for now.</Text>}
+                  <View style={S.wrap}>
+                    {semesters.map((x) => (
+                      <Chip key={x.id} title={x.id === semesterId ? `✓ ${semesterLabel(x)}` : semesterLabel(x)}
+                        label={`Semester: ${semesterLabel(x)}`} selected={x.id === semesterId} disabled={saving}
+                        onPress={() => { setSemesterId(x.id); setSemesterError(null); }} />
+                    ))}
+                  </View>
+                  <View style={S.wrap}>
+                    {SEMESTER_PARTS.map((o) => (
+                      <Chip key={o.id} title={o.id === part ? `✓ ${o.label}` : o.label} label={`For how long: ${o.label}`}
+                        selected={o.id === part} disabled={saving} onPress={() => { setPart(o.id); setSemesterError(null); }} />
+                    ))}
+                  </View>
+                  {semesterError && <InlineError>{semesterError}</InlineError>}
+                </>
+              )}
+              {plan === 'custom' && <View style={S.wrap}>
+                {CUSTOM_LENGTHS.map((o) => {
                   const key = repeatKey(o);
                   return (
                     <Chip key={key} title={key === length ? `✓ ${o.label}` : o.label} label={`For how long: ${o.label}`}
                       selected={key === length} onPress={() => { setLength(key); setUntilError(null); }} disabled={saving} />
                   );
                 })}
-              </View>
-              {length === 'weeks' && (
+              </View>}
+              {plan === 'custom' && length === 'weeks' && (
                 <NumberField label="Number of weeks" unit="weeks" value={weekCount} onChange={setWeekCount}
                   min={1} max={MAX_WEEKS} disabled={saving} />
               )}
-              {length === 'until' && (
-                <DateField label="Last date" value={lastDate} today={date} error={untilError} disabled={saving}
+              {plan === 'custom' && length === 'until' && (
+                <DateField label="Last date" value={lastDate} today={date} quickPicks={false} error={untilError} disabled={saving}
                   onChange={(d) => { setLastDate(d); setUntilError(null); }} />
               )}
             </>

@@ -44,6 +44,8 @@ export interface DateFieldProps extends FieldBase {
   onChange: (iso: string) => void;
   /** Today (YYYY-MM-DD): shows Today / Tomorrow and is the earliest date allowed. */
   today?: string;
+  /** Show the Today / Tomorrow buttons (default true when `today` is given). */
+  quickPicks?: boolean;
 }
 
 /** Props of TimeField. */
@@ -157,7 +159,7 @@ function Shell({ label, hint, problem, fix, children }: {
  * A date as Day / Month / Year fields, with Today and Tomorrow chips.
  * @param props - See DateFieldProps.
  */
-export function DateField({ label, value, onChange, today, error, errorFix, disabled }: DateFieldProps): React.JSX.Element {
+export function DateField({ label, value, onChange, today, quickPicks = true, error, errorFix, disabled }: DateFieldProps): React.JSX.Element {
   const [parts, setPartsState] = useState<DateParts>(() => splitDate(value));
   // Handlers read the latest fields from here: keys typed quickly, and the blur that follows a
   // move to the next part, can arrive before React has drawn the last change.
@@ -231,7 +233,7 @@ export function DateField({ label, value, onChange, today, error, errorFix, disa
     : errorFix;
   return (
     <Shell label={label} problem={problem?.text ?? error} fix={fix}>
-      {today && tomorrow && (
+      {quickPicks && today && tomorrow && (
         <View style={S.wrap}>
           <Chip title={value === today ? '✓ Today' : 'Today'} label={`${label}: Today`} selected={value === today}
             onPress={() => commit(splitDate(today))} disabled={disabled} />

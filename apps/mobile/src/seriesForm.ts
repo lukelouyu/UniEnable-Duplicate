@@ -9,19 +9,13 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 /** Ratings a set-time class starts with: the middle value. The student may skip changing them. */
 export const DEFAULT_RATING = 3;
 
-/** A typical NUS semester: 6 teaching weeks, recess week, 7 teaching weeks. */
-export const TERM_WEEKS = 14;
-/** Week 7 (counting from 1) is recess week: no classes, so it starts skipped. */
-export const RECESS_WEEK = 7;
-
 /** The most weekly sessions one series may have (the server's limit). */
 export const MAX_WEEKS = 60;
 
 /** How long a weekly event repeats. */
 export type RepeatLength =
   | { id: 'weeks'; label: string }
-  | { id: 'until'; label: string }
-  | { id: 'semester'; weeks: number; label: string; skipRecess: boolean };
+  | { id: 'until'; label: string };
 
 /** Custom (the default): any weekly event, for a number of weeks (typed or − / +) or until a date. */
 export const DEFAULT_WEEKS = 8;
@@ -31,19 +25,12 @@ export const CUSTOM_LENGTHS: readonly RepeatLength[] = [
   { id: 'until', label: 'Until a date' },
 ];
 
-/** School semester: a 14-week term with recess in week 7. */
-export const SEMESTER_LENGTHS: readonly RepeatLength[] = [
-  { id: 'semester', weeks: TERM_WEEKS, label: 'Whole semester (13 teaching weeks)', skipRecess: true },
-  { id: 'semester', weeks: 6, label: 'First half (6 weeks)', skipRecess: false },
-  { id: 'semester', weeks: 7, label: 'Second half (7 weeks)', skipRecess: false },
-];
-
-/** Every choice, for looking one up by key. */
-export const REPEAT_LENGTHS: readonly RepeatLength[] = [...CUSTOM_LENGTHS, ...SEMESTER_LENGTHS];
+/** Every choice, for looking one up by key. School semester lengths live in academicCalendar.ts. */
+export const REPEAT_LENGTHS: readonly RepeatLength[] = CUSTOM_LENGTHS;
 
 /** A stable key for a REPEAT_LENGTHS choice. */
 export function repeatKey(r: RepeatLength): string {
-  return r.id === 'semester' ? `semester-${r.weeks}` : r.id;
+  return r.id;
 }
 
 /**
@@ -164,7 +151,7 @@ export function buildFlexibleTask(a: FlexibleAnswers): NewActivity {
 /** One week of a series being built, for the review screen. */
 export interface ReviewDate {
   date: string;
-  /** 1-based week number. */
+  /** 1-based week number; 0 for recess week. */
   week: number;
   /** Left out (holiday, recess or a date the student turned off). */
   skipped: boolean;
@@ -176,15 +163,11 @@ export interface ReviewDate {
  * The weekly dates of a new series.
  * @param firstDate - The first session (its weekday repeats).
  * @param weeks - How many weeks.
- * @param skipRecess - True for the university-semester shortcut: week 7 starts skipped as recess.
  */
-export function teachingDates(firstDate: string, weeks: number, skipRecess = false): ReviewDate[] {
+export function teachingDates(firstDate: string, weeks: number): ReviewDate[] {
   const result: ReviewDate[] = [];
   for (let week = 1; week <= weeks; week += 1) {
-    const recess = skipRecess && week === RECESS_WEEK;
-    result.push({
-      date: addDays(firstDate, (week - 1) * 7), week, skipped: recess, reason: recess ? 'Recess week' : null,
-    });
+    result.push({ date: addDays(firstDate, (week - 1) * 7), week, skipped: false, reason: null });
   }
   return result;
 }

@@ -146,7 +146,7 @@ describe('FixedTaskScreen', () => {
     expect(screen.getByText('5 classes.')).toBeOnTheScreen();
   });
 
-  it('School semester shows the weeks with recess skipped, then saves the series', async () => {
+  it('School semester uses the NUS calendar: recess and holidays skipped, then saves the series', async () => {
     const series = fakeSeries();
     const onSaved = jest.fn();
     await render(<ServiceProvider services={createFakeServices({ series })}><FixedTaskScreen today={TODAY} onSaved={onSaved} onBack={() => undefined} /></ServiceProvider>);
@@ -154,12 +154,16 @@ describe('FixedTaskScreen', () => {
     await press('Repeats: every week');
     await fireEvent.press(screen.getByRole('tab', { name: /^School semester/ }));
     await press('Next: check the weeks');
-    expect(screen.getByText('13 classes. 1 date skipped.')).toBeOnTheScreen();
-    expect(screen.getByRole('checkbox', { name: /Week 7.*Recess week/ })).not.toBeChecked();
-    await fireEvent.press(screen.getByRole('checkbox', { name: /^Week 2,/ }));
+    // Semester 2 Thursdays from the NUS calendar: recess week and NUS Well-Being Day (11 Mar) start skipped.
     expect(screen.getByText('12 classes. 2 dates skipped.')).toBeOnTheScreen();
-    await press('Save 12 classes');
-    expect((series.create as jest.Mock).mock.calls[0][0]).toMatchObject({ skipDates: ['2026-12-24', '2027-01-28'] });
+    expect(screen.getByRole('checkbox', { name: /^Recess,.*Recess week/ })).not.toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /NUS Well-Being Day/ })).not.toBeChecked();
+    await fireEvent.press(screen.getByRole('checkbox', { name: /^Week 2,/ }));
+    expect(screen.getByText('11 classes. 3 dates skipped.')).toBeOnTheScreen();
+    await press('Save 11 classes');
+    expect((series.create as jest.Mock).mock.calls[0][0]).toMatchObject({
+      firstDate: '2027-01-14', lastDate: '2027-04-15', skipDates: ['2027-01-21', '2027-02-25', '2027-03-11'],
+    });
     expect(onSaved).toHaveBeenCalledWith(session, 1);
   });
 
