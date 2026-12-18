@@ -6,7 +6,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ApiRequestError } from '../apiErrors';
 import { changeErrorMessage } from '../changeErrors';
 import { describeActivity } from '../activityText';
-import { DateField } from '../components/DateTimeField';
+import { DayPicker } from '../components/DayPicker';
 import { ManageList } from '../components/ManageList';
 import { dayLabel } from '../dates';
 import { isEnabled } from '../featureFlags';
@@ -86,7 +86,7 @@ export function ActivityListScreen({ today }: ActivityListScreenProps): React.JS
   return (
     <ManageList
       title="My activities"
-      picker={<DateField label="Day" value={day} today={today} onChange={(d) => { setDay(d); setNotice(null); }} />}
+      picker={<DayPicker label="Day" value={day} today={today} onChange={(d) => { setDay(d); setNotice(null); }} />}
       search={search}
       onSearch={setSearch}
       searchLabel="Search activities"

@@ -26,7 +26,9 @@ describe('ActivityListScreen', () => {
     await showActivities([fixedEvent, lab, later]);
     expect(await screen.findByText('Chemistry lab')).toBeOnTheScreen();
     expect(screen.queryByText('Essay draft')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Day: Thursday 17 December 2026. Change day' }));
     await fireEvent.press(screen.getByTestId('Day day up'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
     expect(await screen.findByText('Essay draft')).toBeOnTheScreen();
     expect(screen.queryByText('Chemistry lab')).toBeNull();
   });
