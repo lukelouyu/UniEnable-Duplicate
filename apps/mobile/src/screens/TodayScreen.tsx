@@ -4,18 +4,17 @@
 // on Today and Tomorrow, not on 7 days. Rules for the sections: docs/M1B_REQUIREMENTS_AND_TESTS.md (D1–D8).
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Pressable, ScrollView, Text, View,
+  ActivityIndicator, ScrollView, Text, View,
 } from 'react-native';
 import { todaySections } from '../activityOrder';
 import { describeActivity } from '../activityText';
 import { ApiRequestError } from '../apiErrors';
+import { AddButton } from '../components/AddButton';
 import { TaskCard } from '../components/TaskCard';
 import { Chip, InlineError, PrimaryButton } from '../components/UI';
 import { rangeFor, toIsoDate, type DateRangeId } from '../dates';
 import { useServices } from '../services/ServiceContext';
-import {
-  C, F, S, SIZE,
-} from '../theme';
+import { C, S } from '../theme';
 import type { Activity } from '../types';
 
 /** One range chip: its id, its word, the screen title, and the empty-state message. */
@@ -25,20 +24,6 @@ interface RangeDefinition {
   title: string;
   empty: string;
 }
-
-/**
- * The round "+" (UI plan B7). Drawn as tall as the title (S.h1 line height, owner 17 Dec);
- * an invisible touch margin (ADD_SLOP) keeps the area you can press at least SIZE.tapMin.
- */
-const ADD_SIZE = S.h1.lineHeight;
-const ADD_SLOP = Math.ceil((SIZE.tapMin - ADD_SIZE) / 2);
-const ADD_BUTTON = {
-  width: ADD_SIZE, height: ADD_SIZE, borderRadius: ADD_SIZE / 2,
-  alignItems: 'center', justifyContent: 'center', backgroundColor: C.primaryLight,
-  borderWidth: 1.5, borderColor: C.border,
-} as const;
-// The "+" is a symbol, not words: capped so it stays inside the circle at the largest text.
-const ADD_PLUS = { fontFamily: F.bold, fontSize: 26, lineHeight: 30, color: C.primary } as const;
 
 const RANGES: readonly RangeDefinition[] = [
   {
@@ -140,19 +125,7 @@ export function TodayScreen({
       {/* UI plan B7: a round light-blue "+" on the title row, so Plan my day stays the only solid button. */}
       <View testID="today-title-row" style={[S.row, { justifyContent: 'space-between', gap: 12 }]}>
         <Text accessibilityRole="header" style={[S.h1, { flexShrink: 1 }]}>{range.title}</Text>
-        {onAdd && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Add activity"
-            onPress={onAdd}
-            hitSlop={{
-              top: ADD_SLOP, bottom: ADD_SLOP, left: ADD_SLOP, right: ADD_SLOP,
-            }}
-            style={({ pressed }) => [ADD_BUTTON, { opacity: pressed ? 0.7 : 1 }]}
-          >
-            <Text style={ADD_PLUS} maxFontSizeMultiplier={1.2}>+</Text>
-          </Pressable>
-        )}
+        {onAdd && <AddButton onPress={onAdd} />}
       </View>
 
       <View style={S.wrap}>

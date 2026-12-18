@@ -46,7 +46,12 @@ export interface TodayFlowProps {
   /** Opens straight on this task's details (Home's "Details"). */
   initialTask?: Activity;
   /** Back from that first details screen: return where the student came from (Home). */
-  onExit?: () => void;
+  onExit?: (message?: string) => void;
+  /**
+   * Opens straight on Add a task (the "+" on My activities). Back, or a save, then leaves the
+   * flow through onExit, with what to tell the student.
+   */
+  startOnAdd?: boolean;
   /** Tasks being deleted elsewhere (their DELETE hasn't answered yet): hidden from the list. */
   hiddenIds?: readonly string[];
   /**
@@ -78,7 +83,7 @@ function rangeShowing(date: string, today: string): DateRangeId | null {
  * @returns The current Today screen.
  */
 export function TodayFlow({
-  today: givenToday, initialTask, onExit, hiddenIds: hiddenElsewhere = [], onLeaveDelete, refreshKey = 0,
+  today: givenToday, initialTask, onExit, startOnAdd = false, hiddenIds: hiddenElsewhere = [], onLeaveDelete, refreshKey = 0,
 }: TodayFlowProps = {}): React.JSX.Element {
   const [campusDay, setCampusDay] = useState(() => toIsoDate());
   const today = givenToday ?? campusDay;
@@ -106,7 +111,10 @@ export function TodayFlow({
   /** Track B is on: the flag, and a series service to talk to. */
   const seriesOn = isEnabled('seriesEnabled') && series !== undefined;
   const [view, setView] = useState<FlowView>(
-    initialTask ? { name: 'details', task: initialTask, fromHome: true } : { name: 'list' },
+    () => {
+      if (initialTask) return { name: 'details', task: initialTask, fromHome: true };
+      return startOnAdd ? { name: 'add' } : { name: 'list' };
+    },
   );
   const [range, setRange] = useState<DateRangeId>('today');
   const [notice, setNotice] = useState<{ tone: 'info' | 'warning'; text: string } | null>(null);
@@ -165,7 +173,16 @@ export function TodayFlow({
     setView({ name: 'list' });
   }
 
+  /** Started on Add (from My activities): leave the flow instead of showing Today's Plan. */
+  const leaveAfterAdd = startOnAdd && onExit ? onExit : null;
+  /** Back from the add screens. */
+  const backFromAdd = () => (leaveAfterAdd ? leaveAfterAdd() : setView({ name: 'list' }));
+
   function added(task: Activity): void {
+    if (leaveAfterAdd) {
+      leaveAfterAdd(`Added “${task.name}” for ${dayLabel(task.date, today)}.`);
+      return;
+    }
     const shownIn = rangeShowing(task.date, today);
     if (shownIn) setRange(shownIn);
     setNotice({
@@ -183,6 +200,10 @@ export function TodayFlow({
 
   /** After a series change (Track B): back to the list, read again, and say what happened. */
   function seriesChanged(text: string): void {
+    if (leaveAfterAdd) {
+      leaveAfterAdd(text);
+      return;
+    }
     setNotice({ tone: 'info', text });
     setReload((n) => n + 1);
     setView({ name: 'list' });
@@ -193,7 +214,7 @@ export function TodayFlow({
       <AddTaskScreen
         today={today}
         onSaved={added}
-        onBack={() => setView({ name: 'list' })}
+        onBack={backFromAdd}
         onAddFixed={seriesOn ? () => setView({ name: 'fixed' }) : undefined}
         onAddFlexible={seriesOn ? () => setView({ name: 'flexible' }) : undefined}
         onImportNusmods={nusmodsOn ? () => setView({ name: 'nusmods' }) : undefined}
@@ -204,7 +225,7 @@ export function TodayFlow({
     return (
       <FixedTaskScreen
         today={today}
-        onBack={() => setView({ name: 'list' })}
+        onBack={backFromAdd}
         onSwitchToFlexible={() => setView({ name: 'add' })}
         onSaved={(task, count) => {
           if (count === 1) {

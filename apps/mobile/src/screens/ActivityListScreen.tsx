@@ -19,6 +19,10 @@ import { TaskDetailsScreen } from './TaskDetailsScreen';
 export interface ActivityListScreenProps {
   /** Today's campus date (YYYY-MM-DD). */
   today: string;
+  /** The round "+": opens Add a task. Without it, the button isn't shown. */
+  onAdd?: () => void;
+  /** Said once when the list opens, e.g. after adding from the "+". */
+  initialNotice?: string | null;
 }
 
 type Load = { key: string; items: Activity[] | null; error: string | null };
@@ -27,12 +31,12 @@ type Load = { key: string; items: Activity[] | null; error: string | null };
  * The activity list with its details screen.
  * @param props - Today's date.
  */
-export function ActivityListScreen({ today }: ActivityListScreenProps): React.JSX.Element {
+export function ActivityListScreen({ today, onAdd, initialNotice = null }: ActivityListScreenProps): React.JSX.Element {
   const { activities, series } = useServices();
   const [day, setDay] = useState(today);
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState<{ task: Activity; deleting: boolean } | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(initialNotice);
   const [reload, setReload] = useState(0);
   const from = day;
   const to = day;
@@ -86,6 +90,7 @@ export function ActivityListScreen({ today }: ActivityListScreenProps): React.JS
   return (
     <ManageList
       title="My activities"
+      onAdd={onAdd}
       picker={<DayPicker label="Day" value={day} today={today} onChange={(d) => { setDay(d); setNotice(null); }} />}
       search={search}
       onSearch={setSearch}

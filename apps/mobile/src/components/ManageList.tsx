@@ -4,6 +4,7 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, TextInput, View } from 'react-native';
 import { C, S } from '../theme';
+import { AddButton } from './AddButton';
 import { ConfirmationDialog } from './ConfirmationDialog';
 import { Chip, InlineError, PrimaryButton } from './UI';
 
@@ -41,6 +42,8 @@ export interface ManageListProps<F extends string> {
   deleteLabel: string;
   /** A note shown above the list, e.g. "“Lab” deleted.". */
   notice?: string | null;
+  /** The round "+" on the title row (My activities). */
+  onAdd?: () => void;
   /** Extra buttons under the title, e.g. "+ My phrase". */
   actions?: React.ReactNode;
 }
@@ -51,13 +54,16 @@ export interface ManageListProps<F extends string> {
  */
 export function ManageList<F extends string>({
   title, filters, filter, onFilter, picker, search, onSearch, searchLabel, items, error, onRetry, empty,
-  onEdit, onDelete, deleteLabel, notice, actions,
+  onEdit, onDelete, deleteLabel, notice, actions, onAdd,
 }: ManageListProps<F>): React.JSX.Element {
   const [asking, setAsking] = useState<ManageItem | null>(null);
 
   return (
     <ScrollView contentContainerStyle={S.scroll} keyboardShouldPersistTaps="handled">
-      <Text accessibilityRole="header" style={S.h1}>{title}</Text>
+      <View style={[S.row, { justifyContent: 'space-between', gap: 12 }]}>
+        <Text accessibilityRole="header" style={[S.h1, { flexShrink: 1 }]}>{title}</Text>
+        {onAdd && <AddButton onPress={onAdd} />}
+      </View>
       {actions}
       {picker ?? (filters && onFilter && (
         <View style={S.wrap}>
