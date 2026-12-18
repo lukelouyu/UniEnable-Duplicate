@@ -90,7 +90,7 @@ export function FlexibleTaskScreen({ today, onSaved, onBack }: FlexibleTaskScree
       }} />
 
       <View style={{ gap: 8 }}>
-        <Text accessibilityRole="header" style={S.label}>How long it takes</Text>
+        <Text accessibilityRole="header" style={S.section}>How long it takes</Text>
         <View style={S.wrap}>
           {LENGTH_OPTIONS.map((o) => (
             <Chip key={o.minutes} title={o.minutes === minutes ? `✓ ${o.label}` : o.label} label={`How long: ${o.label}`}
@@ -100,7 +100,7 @@ export function FlexibleTaskScreen({ today, onSaved, onBack }: FlexibleTaskScree
       </View>
 
       <View style={{ gap: 8 }}>
-        <Text accessibilityRole="header" style={S.label}>Importance</Text>
+        <Text accessibilityRole="header" style={S.section}>Importance</Text>
         <View style={S.wrap}>
           {IMPORTANCE.map((o) => (
             <Chip key={o.value} title={o.value === importance ? `✓ ${o.label}` : o.label} label={`Importance: ${o.label}`}

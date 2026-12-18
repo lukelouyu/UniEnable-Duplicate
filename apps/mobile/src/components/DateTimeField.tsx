@@ -128,7 +128,7 @@ function Shell({ label, hint, problem, fix, children }: {
 }): React.JSX.Element {
   return (
     <View style={{ gap: 8 }}>
-      <Text accessibilityRole="header" style={S.label}>{label}</Text>
+      <Text accessibilityRole="header" style={S.section}>{label}</Text>
       {children}
       {hint && <Text style={S.muted}>{hint}</Text>}
       {problem && (
@@ -230,8 +230,7 @@ export function DateField({ label, value, onChange, today, error, errorFix, disa
     ? { label: problem.fix.label, onPress: () => commit(splitDate(problem.fix?.value ?? value)) }
     : errorFix;
   return (
-    <Shell label={label} problem={problem?.text ?? error} fix={fix}
-      hint="Type the numbers, or use − and +. Month can be 12 or Dec.">
+    <Shell label={label} problem={problem?.text ?? error} fix={fix}>
       {today && tomorrow && (
         <View style={S.wrap}>
           <Chip title={value === today ? '✓ Today' : 'Today'} label={`${label}: Today`} selected={value === today}
@@ -324,8 +323,7 @@ export function TimeField({ label, value, onChange, error, errorFix, disabled }:
     ? { label: problem.fix.label, onPress: () => commit(splitTime(problem.fix?.value ?? value)) }
     : errorFix;
   return (
-    <Shell label={label} problem={problem?.text ?? error} fix={fix}
-      hint="24-hour time, like 14:00. Type it, or use − and +. You can also type 2pm.">
+    <Shell label={label} problem={problem?.text ?? error} fix={fix}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <Segment name="Hour" spokenName={`${stem} hour`} text={parts.hour} spokenValue={parts.hour}
           onChangeText={(t) => typed('hour', t)} onBlur={() => left('hour')} onStep={(d) => step('hour', d)} onNext={() => minuteRef.current?.focus()}

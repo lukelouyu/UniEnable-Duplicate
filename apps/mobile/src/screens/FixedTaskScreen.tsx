@@ -201,8 +201,7 @@ export function FixedTaskScreen({ today, onSaved, onBack, onSwitchToFlexible }: 
       )}
 
       <View style={{ gap: 8 }}>
-        <Text accessibilityRole="header" style={S.label}>Importance</Text>
-        <Text style={S.muted}>You can skip this. It starts at Should do.</Text>
+        <Text accessibilityRole="header" style={S.section}>Importance</Text>
         <View style={S.wrap}>
           {IMPORTANCE.map((o) => (
             <Chip key={o.value} title={o.value === importance ? `✓ ${o.label}` : o.label} label={`Importance: ${o.label}`}
@@ -213,7 +212,7 @@ export function FixedTaskScreen({ today, onSaved, onBack, onSwitchToFlexible }: 
 
       {series && (
         <View style={{ gap: 8 }}>
-          <Text accessibilityRole="header" style={S.label}>Repeats</Text>
+          <Text accessibilityRole="header" style={S.section}>Repeats</Text>
           <View style={S.wrap}>
             <Chip title={repeats ? 'Once' : '✓ Once'} label="Repeats: once" selected={!repeats}
               onPress={() => setRepeats(false)} disabled={saving} />
@@ -222,7 +221,7 @@ export function FixedTaskScreen({ today, onSaved, onBack, onSwitchToFlexible }: 
           </View>
           {repeats && (
             <>
-              <Text style={S.label}>For how long</Text>
+              <Text accessibilityRole="header" style={S.section}>For how long</Text>
               <TabSwitch disabled={saving} value={plan} options={[
                 { id: 'custom', label: 'Custom', hint: 'a number of weeks, or until a date' },
                 { id: 'semester', label: 'School semester', hint: 'teaching weeks, with recess week skipped' },
@@ -242,7 +241,7 @@ export function FixedTaskScreen({ today, onSaved, onBack, onSwitchToFlexible }: 
               </View>
               {length === 'weeks' && (
                 <NumberField label="Number of weeks" unit="weeks" value={weekCount} onChange={setWeekCount}
-                  min={1} max={MAX_WEEKS} disabled={saving} hint={`Type a number, or use − and +. Up to ${MAX_WEEKS}.`} />
+                  min={1} max={MAX_WEEKS} disabled={saving} />
               )}
               {length === 'until' && (
                 <DateField label="Last date" value={lastDate} today={date} error={untilError} disabled={saving}
