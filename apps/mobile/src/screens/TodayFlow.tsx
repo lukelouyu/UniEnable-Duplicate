@@ -20,7 +20,10 @@ import {
 import { useServices } from '../services/ServiceContext';
 import { S } from '../theme';
 import type { Activity } from '../types';
+import { isEnabled } from '../featureFlags';
 import { AddTaskScreen } from './AddTaskScreen';
+import { FixedTaskScreen } from './FixedTaskScreen';
+import { FlexibleTaskScreen } from './FlexibleTaskScreen';
 import { PlanDayScreen } from './PlanDayScreen';
 import { TaskDetailsScreen } from './TaskDetailsScreen';
 import { TodayScreen } from './TodayScreen';
@@ -29,6 +32,8 @@ import { TodayScreen } from './TodayScreen';
 type FlowView =
   | { name: 'list' }
   | { name: 'add' }
+  | { name: 'fixed' }
+  | { name: 'flexible' }
   | { name: 'details'; task: Activity; fromHome?: boolean }
   | { name: 'plan'; date: string };
 
@@ -93,7 +98,9 @@ export function TodayFlow({
     });
     return () => { clearTimeout(timer); subscription.remove(); };
   }, [givenToday]);
-  const { activities } = useServices();
+  const { activities, series } = useServices();
+  /** Track B is on: the flag, and a series service to talk to. */
+  const seriesOn = isEnabled('seriesEnabled') && series !== undefined;
   const [view, setView] = useState<FlowView>(
     initialTask ? { name: 'details', task: initialTask, fromHome: true } : { name: 'list' },
   );
@@ -170,12 +177,55 @@ export function TodayFlow({
     setView({ name: 'plan', date });
   }
 
+  /** After a series change (Track B): back to the list, read again, and say what happened. */
+  function seriesChanged(text: string): void {
+    setNotice({ tone: 'info', text });
+    setReload((n) => n + 1);
+    setView({ name: 'list' });
+  }
+
   if (view.name === 'add') {
-    return <AddTaskScreen today={today} onSaved={added} onBack={() => setView({ name: 'list' })} />;
+    return (
+      <AddTaskScreen
+        today={today}
+        onSaved={added}
+        onBack={() => setView({ name: 'list' })}
+        onAddFixed={seriesOn ? () => setView({ name: 'fixed' }) : undefined}
+        onAddFlexible={seriesOn ? () => setView({ name: 'flexible' }) : undefined}
+      />
+    );
+  }
+  if (view.name === 'fixed') {
+    return (
+      <FixedTaskScreen
+        today={today}
+        onBack={() => setView({ name: 'add' })}
+        onSaved={(task, count) => {
+          if (count === 1) {
+            added(task);
+            return;
+          }
+          const shownIn = rangeShowing(task.date, today);
+          if (shownIn) setRange(shownIn);
+          seriesChanged(`Added ${count} classes of “${task.name}”, every week from ${dayLabel(task.date, today)}.`);
+        }}
+      />
+    );
+  }
+  if (view.name === 'flexible') {
+    return <FlexibleTaskScreen today={today} onSaved={added} onBack={() => setView({ name: 'add' })} />;
   }
   if (view.name === 'details') {
     const back = view.fromHome && onExit ? onExit : () => setView({ name: 'list' });
-    return <TaskDetailsScreen task={view.task} today={today} onBack={back} onDelete={deleted} />;
+    return (
+      <TaskDetailsScreen
+        task={view.task}
+        today={today}
+        onBack={back}
+        onDelete={deleted}
+        onSeriesChanged={seriesOn ? seriesChanged : undefined}
+      />
+    );
   }
   if (view.name === 'plan') {
     return <PlanDayScreen date={view.date} today={today} onBack={() => setView({ name: 'list' })} />;

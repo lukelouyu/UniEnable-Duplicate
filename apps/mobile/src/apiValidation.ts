@@ -9,7 +9,7 @@
 import type { AuthSessionResponse } from './api';
 import type { Account } from './authTypes';
 import type {
-  Activity, Demand, Phrase, Plan, PlanItem, PlanMissed, PlanRound,
+  Activity, Demand, Phrase, Plan, PlanItem, PlanMissed, PlanRound, Series,
 } from './types';
 
 type JsonObject = Record<string, unknown>;
@@ -94,6 +94,12 @@ export function readActivity(value: unknown): Activity | null {
   const sensory = optional(value, 'sensory', isRating);
   const plannedStart = optional(value, 'plannedStart', isTime);
   const plannedEnd = optional(value, 'plannedEnd', isTime);
+  const seriesId = optional(value, 'seriesId', isNonEmptyString);
+  const occurrenceIndex = optional(value, 'occurrenceIndex', (v): v is number => isInteger(v) && v >= 0);
+  const seriesOverride = optional(value, 'seriesOverride', (v): v is boolean => typeof v === 'boolean');
+  if (!seriesId.ok || !occurrenceIndex.ok || !seriesOverride.ok) {
+    return null;
+  }
   if (!durationMin.ok || !energy.ok || !sensory.ok || !plannedStart.ok || !plannedEnd.ok) {
     return null;
   }
@@ -120,6 +126,11 @@ export function readActivity(value: unknown): Activity | null {
   if (plannedStart.value !== undefined && plannedEnd.value !== undefined) {
     activity.plannedStart = plannedStart.value;
     activity.plannedEnd = plannedEnd.value;
+  }
+  if (seriesId.value !== undefined) {
+    activity.seriesId = seriesId.value;
+    if (occurrenceIndex.value !== undefined) activity.occurrenceIndex = occurrenceIndex.value;
+    if (seriesOverride.value !== undefined) activity.seriesOverride = seriesOverride.value;
   }
   return activity;
 }
@@ -281,4 +292,36 @@ export function readAuthSession(body: unknown): AuthSessionResponse | null {
 /** Reads `{ "revoked": true }`, the answer of signing out. */
 export function readRevoked(body: unknown): boolean {
   return isJsonObject(body) && body.revoked === true;
+}
+
+// ---------- Weekly series (Track B) ----------
+
+/**
+ * Reads `{ "series": {...} }`, the answer of the series endpoints.
+ * @returns The series, or null if invalid.
+ */
+export function readSeriesBody(body: unknown): Series | null {
+  if (!isJsonObject(body)) return null;
+  const value = body.series;
+  if (!isJsonObject(value)) return null;
+  const {
+    id, name, startTime, endTime, recurrence, firstDate, lastDate, demand,
+  } = value;
+  if (!isNonEmptyString(id) || !isString(name) || !isTime(startTime) || !isTime(endTime)) return null;
+  if (recurrence !== 'WEEKLY' || !isDate(firstDate) || !isDate(lastDate) || !isDemand(demand)) return null;
+  const importance = requiredRating(value, 'importance');
+  const urgency = requiredRating(value, 'urgency');
+  const commitment = requiredRating(value, 'commitment');
+  if (importance === undefined || urgency === undefined || commitment === undefined) return null;
+  const sessions = readList(value.sessions, readActivity);
+  if (!sessions) return null;
+  const series: Series = {
+    id, name, startTime, endTime, recurrence, firstDate, lastDate, demand, importance, urgency, commitment, sessions,
+  };
+  if ('skippedDates' in value) {
+    const skipped = readList(value.skippedDates, (d) => (isDate(d) ? d : null));
+    if (!skipped) return null;
+    series.skippedDates = skipped;
+  }
+  return series;
 }

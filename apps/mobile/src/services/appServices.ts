@@ -16,6 +16,7 @@ import { createRemotePlanningService } from './remotePlanningService';
 import { createMemoryChatService } from './memoryChatService';
 import { createMockAuthService } from './mockAuthService';
 import { createRemoteAuthService } from './remoteAuthService';
+import { createRemoteSeriesService } from './remoteSeriesService';
 import { appSession } from '../auth/session';
 import { createTokenStorage } from '../auth/tokenStorage';
 import { isEnabled } from '../featureFlags';
@@ -29,7 +30,19 @@ import { throwsNotReady } from './notReady';
  */
 /** The parts of the api.ts client the app's services use. */
 export type AppClient = Pick<ApiClient, 'phrases' | 'activities' | 'createActivity' | 'updateCompleted' | 'deleteActivity' | 'plan' | 'adoptPlan'>
-  & Partial<Pick<ApiClient, 'register' | 'login' | 'refreshSession' | 'logout'>>;
+  & Partial<Pick<ApiClient, 'register' | 'login' | 'refreshSession' | 'logout'>>
+  & Partial<Pick<ApiClient, 'createSeries' | 'getSeries' | 'updateSeries' | 'deleteSeries'>>;
+
+/** The series service when seriesEnabled is on and the client has the series calls (Track B). */
+function chooseSeries(client: AppClient) {
+  const {
+    createSeries, getSeries, updateSeries, deleteSeries,
+  } = client;
+  if (!isEnabled('seriesEnabled') || !createSeries || !getSeries || !updateSeries || !deleteSeries) return undefined;
+  return createRemoteSeriesService({
+    createSeries, getSeries, updateSeries, deleteSeries,
+  });
+}
 
 /**
  * The sign-in service: real when accountsEnabled is on and the client can sign in, else the mock.
@@ -60,5 +73,6 @@ export function createAppServices(client: AppClient = api, auth?: AuthService): 
     },
     planning: createRemotePlanningService(client), // M10
     auth: chooseAuth(client, auth), // Track A behind accountsEnabled
+    series: chooseSeries(client), // Track B behind seriesEnabled
   };
 }

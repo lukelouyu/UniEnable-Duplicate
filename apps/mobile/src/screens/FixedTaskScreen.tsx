@@ -1,0 +1,197 @@
+// Track B (Figma 11, 13, 14): add a set-time class. One-off, or repeating every week.
+// Step 1 asks for the class. If it repeats, step 2 lists every week with recess already skipped,
+// so the student can turn off holidays before anything is saved. A clash with another set-time
+// task is shown on the same screen, with what to change.
+import React, { useRef, useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ApiRequestError } from '../apiErrors';
+import { changeErrorMessage } from '../changeErrors';
+import { BackButton, TextField } from '../components/FormFields';
+import { Chip, InlineError, PrimaryButton } from '../components/UI';
+import { dayLabel } from '../dates';
+import { taskNameProblem } from '../newTask';
+import {
+  buildFixedTask, buildSeries, dateProblem, DEFAULT_RATING, reviewSummary, teachingDates, timesProblem,
+  WEEK_OPTIONS, weekdayName, type ReviewDate,
+} from '../seriesForm';
+import { useServices } from '../services/ServiceContext';
+import { C, S } from '../theme';
+import type { Activity } from '../types';
+
+/** Props of FixedTaskScreen. */
+export interface FixedTaskScreenProps {
+  today: string;
+  /** Called once with the first saved session (or the one-off task). */
+  onSaved: (task: Activity, sessions: number) => void;
+  onBack: () => void;
+}
+
+const IMPORTANCE = [
+  { value: 5, label: 'Must do' },
+  { value: DEFAULT_RATING, label: 'Should do' },
+  { value: 1, label: 'Nice to do' },
+];
+
+/**
+ * The set-time class form and its weekly review.
+ * @param props - See FixedTaskScreenProps.
+ */
+export function FixedTaskScreen({ today, onSaved, onBack }: FixedTaskScreenProps): React.JSX.Element {
+  const { activities, series } = useServices();
+  const [name, setName] = useState('');
+  const [date, setDate] = useState(today);
+  const [startTime, setStartTime] = useState('');
+  const [endTime, setEndTime] = useState('');
+  const [importance, setImportance] = useState(DEFAULT_RATING);
+  const [repeats, setRepeats] = useState(false);
+  const [weeks, setWeeks] = useState(WEEK_OPTIONS[0].weeks);
+  const [review, setReview] = useState<ReviewDate[] | null>(null);
+  const [errors, setErrors] = useState<{ name?: string | null; date?: string | null; times?: string | null }>({});
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const busy = useRef(false);
+
+  const answers = () => ({
+    name, date, startTime, endTime, importance,
+  });
+
+  /** Checks step 1. Gives true when it is fine. */
+  function check(): boolean {
+    const next = { name: taskNameProblem(name), date: dateProblem(date), times: timesProblem(startTime, endTime) };
+    setErrors(next);
+    return !next.name && !next.date && !next.times;
+  }
+
+  async function save(send: () => Promise<{ first: Activity; count: number }>): Promise<void> {
+    if (busy.current) return;
+    busy.current = true;
+    setSaving(true);
+    setSaveError(null);
+    try {
+      const { first, count } = await send();
+      onSaved(first, count);
+    } catch (e) {
+      // A clash (409) comes with a message naming the other class: show it as it is.
+      setSaveError(e instanceof ApiRequestError && e.kind === 'conflict' ? e.message : changeErrorMessage('save the class', e));
+      busy.current = false;
+      setSaving(false);
+    }
+  }
+
+  function next(): void {
+    setSaveError(null);
+    if (!check()) return;
+    if (!repeats) {
+      void save(async () => ({ first: await activities.create(buildFixedTask(answers())), count: 1 }));
+      return;
+    }
+    setReview(teachingDates(date.trim(), weeks));
+  }
+
+  function toggle(index: number): void {
+    setReview((r) => r && r.map((d, i) => (i === index ? { ...d, skipped: !d.skipped } : d)));
+  }
+
+  let saveLabel = repeats ? 'Next: check the weeks' : 'Save class';
+  if (saving) saveLabel = 'Saving…';
+
+  if (review && series) {
+    const on = review.filter((d) => !d.skipped).length;
+    return (
+      <ScrollView contentContainerStyle={S.scroll}>
+        <BackButton onPress={() => setReview(null)} label="Back to the class" />
+        <Text accessibilityRole="header" style={S.h1}>Check the weeks</Text>
+        <Text style={S.body}>{`${name.trim()}, every ${weekdayName(review[0].date)} ${startTime.trim()}–${endTime.trim()}.`}</Text>
+        <Text style={S.h3} accessibilityLiveRegion="polite">{reviewSummary(review)}</Text>
+        <Text style={S.muted}>Turn off any week with no class, such as a public holiday.</Text>
+        <View style={{ gap: 8 }}>
+          {review.map((d, i) => (
+            <Pressable
+              key={d.date}
+              accessibilityRole="checkbox"
+              accessibilityLabel={`Week ${d.week}, ${dayLabel(d.date, today)}${d.reason ? `, ${d.reason}` : ''}`}
+              accessibilityState={{ checked: !d.skipped, disabled: saving }}
+              disabled={saving}
+              onPress={() => toggle(i)}
+              style={[S.card, {
+                minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, opacity: d.skipped ? 0.75 : 1,
+              }]}
+            >
+              <Text style={S.h3}>{d.skipped ? '☐' : '☑'}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={S.body}>{`Week ${d.week} · ${dayLabel(d.date, today)}`}</Text>
+                {d.reason && <Text style={S.muted}>{d.reason}</Text>}
+              </View>
+              <Text style={[S.muted, { color: d.skipped ? C.ink : C.primary }]}>{d.skipped ? 'Skipped' : 'Class on'}</Text>
+            </Pressable>
+          ))}
+        </View>
+        {saveError && <InlineError>{saveError}</InlineError>}
+        <PrimaryButton
+          title={saving ? 'Saving…' : `Save ${on} ${on === 1 ? 'class' : 'classes'}`}
+          disabled={saving || on === 0}
+          onPress={() => {
+            void save(async () => {
+              const made = await series.create(buildSeries(answers(), review));
+              return { first: made.sessions[0], count: made.sessions.length };
+            });
+          }}
+        />
+      </ScrollView>
+    );
+  }
+
+  return (
+    <ScrollView contentContainerStyle={S.scroll} keyboardShouldPersistTaps="handled">
+      <BackButton onPress={onBack} />
+      <Text accessibilityRole="header" style={S.h1}>Add a set-time class</Text>
+      <Text style={S.muted}>A class keeps its time. Plan my day never puts other work over it.</Text>
+      <TextField label="Class name" value={name} onChangeText={setName} error={errors.name}
+        autoComplete="off" autoCapitalize="sentences" editable={!saving} />
+      <TextField label={repeats ? 'First class date' : 'Date'} hint="Year-month-day, like 2027-01-11"
+        value={date} onChangeText={setDate} error={errors.date} autoComplete="off" editable={!saving} />
+      <TextField label="Start time" hint="Hours:minutes, like 14:00" value={startTime} onChangeText={setStartTime}
+        autoComplete="off" keyboardType="numbers-and-punctuation" editable={!saving} />
+      <TextField label="End time" hint="Hours:minutes, like 16:00" value={endTime} onChangeText={setEndTime}
+        error={errors.times} autoComplete="off" keyboardType="numbers-and-punctuation" editable={!saving} />
+
+      <View style={{ gap: 8 }}>
+        <Text accessibilityRole="header" style={S.label}>Importance</Text>
+        <Text style={S.muted}>You can skip this. It starts at Should do.</Text>
+        <View style={S.wrap}>
+          {IMPORTANCE.map((o) => (
+            <Chip key={o.value} title={o.value === importance ? `✓ ${o.label}` : o.label} label={`Importance: ${o.label}`}
+              selected={o.value === importance} onPress={() => setImportance(o.value)} disabled={saving} />
+          ))}
+        </View>
+      </View>
+
+      {series && (
+        <View style={{ gap: 8 }}>
+          <Text accessibilityRole="header" style={S.label}>Repeats</Text>
+          <View style={S.wrap}>
+            <Chip title={repeats ? 'Once' : '✓ Once'} label="Repeats: once" selected={!repeats}
+              onPress={() => setRepeats(false)} disabled={saving} />
+            <Chip title={repeats ? '✓ Every week' : 'Every week'} label="Repeats: every week" selected={repeats}
+              onPress={() => setRepeats(true)} disabled={saving} />
+          </View>
+          {repeats && (
+            <>
+              <Text style={S.label}>For how long</Text>
+              <View style={S.wrap}>
+                {WEEK_OPTIONS.map((o) => (
+                  <Chip key={o.weeks} title={o.weeks === weeks ? `✓ ${o.label}` : o.label} label={`For how long: ${o.label}`}
+                    selected={o.weeks === weeks} onPress={() => setWeeks(o.weeks)} disabled={saving} />
+                ))}
+              </View>
+            </>
+          )}
+        </View>
+      )}
+
+      {saveError && <InlineError>{saveError}</InlineError>}
+      <PrimaryButton title={saveLabel}
+        onPress={next} disabled={saving} />
+    </ScrollView>
+  );
+}

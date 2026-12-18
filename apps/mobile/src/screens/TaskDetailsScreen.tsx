@@ -9,12 +9,14 @@ import { describeActivity } from '../activityText';
 import { ApiRequestError } from '../apiErrors';
 import { changeErrorMessage } from '../changeErrors';
 import { ConfirmationDialog } from '../components/ConfirmationDialog';
-import { BackButton } from '../components/FormFields';
+import { BackButton, TextField } from '../components/FormFields';
+import { ScopeChooser } from '../components/ScopeChooser';
+import { timesProblem } from '../seriesForm';
 import { InfoBanner, InlineError, PrimaryButton } from '../components/UI';
 import { dayLabel } from '../dates';
 import { useServices } from '../services/ServiceContext';
 import { S } from '../theme';
-import type { Activity } from '../types';
+import type { Activity, SeriesScope } from '../types';
 
 /** Props of TaskDetailsScreen. */
 export interface TaskDetailsScreenProps {
@@ -26,6 +28,21 @@ export interface TaskDetailsScreenProps {
   onBack: () => void;
   /** Called after the student confirmed Delete. The flow does the deleting (with Undo). */
   onDelete: (task: Activity) => void;
+  /**
+   * Track B: given when series are on. A series session then gets the edit-scope chooser, and
+   * after a series edit or delete this is called with a sentence saying what changed.
+   */
+  onSeriesChanged?: (message: string) => void;
+}
+
+/** What the series part of the screen is doing. */
+type SeriesMode = 'idle' | 'edit' | 'delete';
+
+/** Words for how many sessions a scope touched, for the message after a change. */
+function scopeWords(scope: SeriesScope): string {
+  if (scope === 'one') return 'this session';
+  if (scope === 'future') return 'this and later sessions';
+  return 'the whole series';
 }
 
 /**
@@ -34,9 +51,14 @@ export interface TaskDetailsScreenProps {
  * @returns The screen.
  */
 export function TaskDetailsScreen({
-  task: given, today, onBack, onDelete,
+  task: given, today, onBack, onDelete, onSeriesChanged,
 }: TaskDetailsScreenProps): React.JSX.Element {
-  const { activities } = useServices();
+  const { activities, series } = useServices();
+  const [mode, setMode] = useState<SeriesMode>('idle');
+  const [scope, setScope] = useState<SeriesScope>('one');
+  const [newStart, setNewStart] = useState(given.startTime);
+  const [newEnd, setNewEnd] = useState(given.endTime);
+  const [timesError, setTimesError] = useState<string | null>(null);
   const [task, setTask] = useState(given);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -71,12 +93,86 @@ export function TaskDetailsScreen({
     );
   }
 
+  const inSeries = task.seriesId !== undefined;
+  const seriesTools = inSeries && series !== undefined && onSeriesChanged !== undefined;
+
+  /** Runs one series change, then hands back to the Today flow. */
+  async function changeSeries(run: () => Promise<unknown>, message: string): Promise<void> {
+    if (busy.current) return;
+    busy.current = true;
+    setSaving(true);
+    setError(null);
+    try {
+      await run();
+      onSeriesChanged?.(message);
+    } catch (e) {
+      setError(e instanceof ApiRequestError && e.kind === 'conflict' ? e.message : changeErrorMessage('change the class', e));
+      busy.current = false;
+      setSaving(false);
+    }
+  }
+
+  function saveTimes(): void {
+    const problem = timesProblem(newStart, newEnd);
+    setTimesError(problem);
+    if (problem || !series || !task.seriesId) return;
+    const id = task.seriesId;
+    void changeSeries(
+      () => series.update(id, scope, task.id, { startTime: newStart.trim(), endTime: newEnd.trim() }),
+      `Changed the time for ${scopeWords(scope)} of “${task.name}”.`,
+    );
+  }
+
+  function confirmDelete(): void {
+    if (!series || !task.seriesId) return;
+    const id = task.seriesId;
+    void changeSeries(() => series.remove(id, scope, task.id), `Deleted ${scopeWords(scope)} of “${task.name}”.`);
+  }
+
+  const seriesActionLabel = mode === 'edit' ? 'Save the new time' : `Delete ${scopeWords(scope)}`;
+
+  if (seriesTools && mode !== 'idle') {
+    return (
+      <ScrollView contentContainerStyle={S.scroll} keyboardShouldPersistTaps="handled">
+        <BackButton onPress={() => { setMode('idle'); setError(null); }} label="Back to the class" />
+        <Text accessibilityRole="header" style={S.h1}>{mode === 'edit' ? 'Change the time' : 'Delete class'}</Text>
+        <Text style={S.h3}>{task.name}</Text>
+        {mode === 'edit' && (
+          <>
+            <TextField label="Start time" hint="Hours:minutes, like 14:00" value={newStart} onChangeText={setNewStart}
+              autoComplete="off" keyboardType="numbers-and-punctuation" editable={!saving} />
+            <TextField label="End time" hint="Hours:minutes, like 16:00" value={newEnd} onChangeText={setNewEnd}
+              error={timesError} autoComplete="off" keyboardType="numbers-and-punctuation" editable={!saving} />
+          </>
+        )}
+        <ScopeChooser question={mode === 'edit' ? 'Change which sessions?' : 'Delete which sessions?'}
+          value={scope} onChange={setScope} disabled={saving} />
+        {mode === 'edit' && scope !== 'one' && (
+          <Text style={S.muted}>Sessions you changed on their own keep their own time.</Text>
+        )}
+        {mode === 'delete' && <Text style={S.muted}>This can’t be undone.</Text>}
+        {error && <InlineError>{error}</InlineError>}
+        <PrimaryButton
+          title={saving ? 'Saving…' : seriesActionLabel}
+          onPress={mode === 'edit' ? saveTimes : confirmDelete}
+          disabled={saving}
+        />
+      </ScrollView>
+    );
+  }
+
   const done = task.completed;
   return (
     <ScrollView contentContainerStyle={S.scroll}>
       <BackButton onPress={onBack} />
       <Text accessibilityRole="header" style={S.h1}>{done ? 'Activity complete' : task.name}</Text>
       {done && <Text style={S.h3}>{task.name}</Text>}
+      {inSeries && (
+        // A word and an icon, not colour alone.
+        <Text style={S.body} accessibilityLabel={`Part of a weekly series${task.seriesOverride ? '. This session was changed on its own' : ''}`}>
+          {`🔁 Part of a weekly series${task.seriesOverride ? ' · changed on its own' : ''}`}
+        </Text>
+      )}
 
       <View style={S.card} accessible accessibilityLabel={`${dayLabel(task.date, today)}. ${describeActivity(task, { today, showDay: false })}`}>
         <Text style={S.h3}>{dayLabel(task.date, today)}</Text>
@@ -100,7 +196,14 @@ export function TaskDetailsScreen({
       ) : (
         <PrimaryButton title={saving ? 'Saving…' : 'Mark done'} onPress={() => { void setCompleted(true); }} disabled={saving} />
       )}
-      <PrimaryButton title="Delete activity" variant="outline" onPress={() => setConfirming(true)} disabled={saving} />
+      {seriesTools ? (
+        <>
+          <PrimaryButton title="Change the time" variant="outline" onPress={() => setMode('edit')} disabled={saving} />
+          <PrimaryButton title="Delete class" variant="outline" onPress={() => setMode('delete')} disabled={saving} />
+        </>
+      ) : (
+        <PrimaryButton title="Delete activity" variant="outline" onPress={() => setConfirming(true)} disabled={saving} />
+      )}
 
       <ConfirmationDialog
         visible={confirming}
