@@ -42,24 +42,19 @@ describe('building what is sent', () => {
     expect(buildFlexibleTask({ ...CLASS, minutes: 60 }).durationMin).toBe(60);
   });
 
-  it('a whole semester is 14 weeks with recess week skipped', () => {
-    const weeks = teachingDates('2027-01-11', 14);
-    expect(weeks).toHaveLength(14);
-    expect(weeks[6]).toEqual({ date: '2027-02-22', week: 7, skipped: true, reason: 'Recess week' });
-    expect(weeks.filter((w) => w.skipped)).toHaveLength(1);
-    expect(reviewSummary(weeks)).toBe('13 classes. 1 date skipped.');
-  });
-
-  it('half terms have no recess week', () => {
-    expect(teachingDates('2027-01-11', 6).some((w) => w.skipped)).toBe(false);
+  it('weekly dates repeat the first date, with nothing skipped', () => {
+    const weeks = teachingDates('2027-01-11', 3);
+    expect(weeks.map((w) => w.date)).toEqual(['2027-01-11', '2027-01-18', '2027-01-25']);
+    expect(weeks.some((w) => w.skipped)).toBe(false);
   });
 
   it('the series sends first/last date and the skipped dates', () => {
-    const review = teachingDates('2027-01-11', 14).map((w) => (w.week === 3 ? { ...w, skipped: true } : w));
+    const review = teachingDates('2027-01-11', 4).map((w) => (w.week === 3 ? { ...w, skipped: true } : w));
     const series = buildSeries(CLASS, review);
     expect(series.firstDate).toBe('2027-01-11');
-    expect(series.lastDate).toBe('2027-04-12');
-    expect(series.skipDates).toEqual(['2027-01-25', '2027-02-22']);
+    expect(series.lastDate).toBe('2027-02-01');
+    expect(series.skipDates).toEqual(['2027-01-25']);
+    expect(reviewSummary(review)).toBe('3 classes. 1 date skipped.');
   });
 
   it('names the weekday', () => {

@@ -28,3 +28,4 @@ jest.mock('@react-native-async-storage/async-storage', () => jest.requireActual(
 // 3. Safe areas: the library's own mock gives fixed insets, so SafeAreaProvider renders at once.
 //    (That mock file puts everything under `default`.)
 jest.mock('react-native-safe-area-context', () => jest.requireActual<{ default: object }>('react-native-safe-area-context/jest/mock').default);
+

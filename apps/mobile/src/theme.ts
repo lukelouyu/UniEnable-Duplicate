@@ -64,6 +64,8 @@ export const S = StyleSheet.create({
   small: { fontFamily: F.regular, fontSize: 15, lineHeight: 20, color: C.muted },
   eyebrow: { fontFamily: F.bold, fontSize: 16, lineHeight: 20, color: C.primary },
   label: { fontFamily: F.bold, fontSize: 18, lineHeight: 24, color: C.ink },
+  // A form section's heading: the same gap above every section on the add screens.
+  section: { fontFamily: F.bold, fontSize: 18, lineHeight: 24, color: C.ink, marginTop: 16 },
   bigMessage: { fontFamily: F.bold, fontSize: 40, lineHeight: 48, color: C.ink }, // "I need assistance." full screen
 
   // Boxes

@@ -9,17 +9,46 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 /** Ratings a set-time class starts with: the middle value. The student may skip changing them. */
 export const DEFAULT_RATING = 3;
 
-/** A typical NUS semester: 6 teaching weeks, recess week, 7 teaching weeks. */
-export const TERM_WEEKS = 14;
-/** Week 7 (counting from 1) is recess week: no classes, so it starts skipped. */
-export const RECESS_WEEK = 7;
+/** The most weekly sessions one series may have (the server's limit). */
+export const MAX_WEEKS = 60;
 
-/** Choices for how many weeks a series runs (teaching weeks count, recess included in 14). */
-export const WEEK_OPTIONS: readonly { weeks: number; label: string }[] = [
-  { weeks: 14, label: 'Whole semester (13 teaching weeks)' },
-  { weeks: 6, label: 'First half (6 weeks)' },
-  { weeks: 7, label: 'Second half (7 weeks)' },
+/** How long a weekly event repeats. */
+export type RepeatLength =
+  | { id: 'weeks'; label: string }
+  | { id: 'until'; label: string };
+
+/** Custom (the default): any weekly event, for a number of weeks (typed or − / +) or until a date. */
+export const DEFAULT_WEEKS = 8;
+
+export const CUSTOM_LENGTHS: readonly RepeatLength[] = [
+  { id: 'weeks', label: 'Number of weeks' },
+  { id: 'until', label: 'Until a date' },
 ];
+
+/** Every choice, for looking one up by key. School semester lengths live in academicCalendar.ts. */
+export const REPEAT_LENGTHS: readonly RepeatLength[] = CUSTOM_LENGTHS;
+
+/** A stable key for a REPEAT_LENGTHS choice. */
+export function repeatKey(r: RepeatLength): string {
+  return r.id;
+}
+
+/**
+ * How many weekly sessions run from the first date up to and including the last date.
+ * @returns At least 1, at most MAX_WEEKS.
+ */
+export function weeksUntil(firstDate: string, lastDate: string): number {
+  const days = Math.round((Date.parse(`${lastDate}T00:00:00Z`) - Date.parse(`${firstDate}T00:00:00Z`)) / 86_400_000);
+  return Math.min(MAX_WEEKS, Math.max(1, Math.floor(days / 7) + 1));
+}
+
+/** A plain-words problem with an "until" date, or null. */
+export function untilProblem(firstDate: string, lastDate: string): string | null {
+  if (lastDate < firstDate) return 'The last date must be on or after the first date.';
+  const days = (Date.parse(`${lastDate}T00:00:00Z`) - Date.parse(`${firstDate}T00:00:00Z`)) / 86_400_000;
+  if (Math.floor(days / 7) + 1 > MAX_WEEKS) return `That is more than ${MAX_WEEKS} weeks. Pick an earlier last date.`;
+  return null;
+}
 
 /** Lengths offered for flexible work, in minutes. */
 export const LENGTH_OPTIONS: readonly { minutes: number; label: string }[] = [
@@ -122,7 +151,7 @@ export function buildFlexibleTask(a: FlexibleAnswers): NewActivity {
 /** One week of a series being built, for the review screen. */
 export interface ReviewDate {
   date: string;
-  /** 1-based week number. */
+  /** 1-based week number; 0 for recess week. */
   week: number;
   /** Left out (holiday, recess or a date the student turned off). */
   skipped: boolean;
@@ -131,17 +160,14 @@ export interface ReviewDate {
 }
 
 /**
- * The weekly dates of a new series, with recess week already skipped.
- * @param firstDate - The first class (its weekday repeats).
- * @param weeks - How many weeks (14 = a whole semester including recess week).
+ * The weekly dates of a new series.
+ * @param firstDate - The first session (its weekday repeats).
+ * @param weeks - How many weeks.
  */
 export function teachingDates(firstDate: string, weeks: number): ReviewDate[] {
   const result: ReviewDate[] = [];
   for (let week = 1; week <= weeks; week += 1) {
-    const recess = weeks === TERM_WEEKS && week === RECESS_WEEK;
-    result.push({
-      date: addDays(firstDate, (week - 1) * 7), week, skipped: recess, reason: recess ? 'Recess week' : null,
-    });
+    result.push({ date: addDays(firstDate, (week - 1) * 7), week, skipped: false, reason: null });
   }
   return result;
 }
