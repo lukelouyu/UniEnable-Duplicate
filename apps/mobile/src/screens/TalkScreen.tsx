@@ -21,6 +21,8 @@ export interface TalkScreenProps {
   onAddPhrase?: () => void;
   /** Opens the Me / Them conversation. */
   onOpenChat?: () => void;
+  /** The student's edits and deletes (Communicate tab list), applied to every card shown. */
+  adjust?: (list: readonly Phrase[]) => Phrase[];
 }
 
 type Load = { status: 'loading' } | { status: 'ready'; phrases: Phrase[] } | { status: 'error'; message: string };
@@ -41,7 +43,7 @@ function loadErrorMessage(error: unknown): string {
  * gone (or after a newer retry) is ignored.
  * @returns The load state and retry.
  */
-function usePhrases(): { load: Load; retry: () => void } {
+export function usePhrases(): { load: Load; retry: () => void } {
   const { phrases } = useServices();
   const [attempt, setAttempt] = useState(0);
   const [answer, setAnswer] = useState<{ attempt: number; load: Load } | null>(null);
@@ -69,12 +71,13 @@ function usePhrases(): { load: Load; retry: () => void } {
  * @returns The screen.
  */
 export function TalkScreen({
-  myPhrases = [], onShow = () => undefined, onAddPhrase, onOpenChat,
+  myPhrases: givenMine = [], onShow = () => undefined, onAddPhrase, onOpenChat, adjust = (l) => [...l],
 }: TalkScreenProps): React.JSX.Element {
   const { load, retry } = usePhrases();
+  const myPhrases = adjust(givenMine);
   const sections: [string, readonly Phrase[]][] = [
     ...(myPhrases.length > 0 ? [['My phrases', myPhrases] as [string, readonly Phrase[]]] : []),
-    ...(load.status === 'ready' ? groupPhrases(load.phrases) : []),
+    ...(load.status === 'ready' ? groupPhrases(adjust(load.phrases)) : []),
   ];
 
   return (

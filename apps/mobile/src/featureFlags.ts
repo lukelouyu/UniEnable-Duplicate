@@ -1,7 +1,7 @@
 // Feature flags for UniEnable v0.2.0.
 //
 // Each v0.2.0 track ships behind one flag. A flag that is off means the app behaves exactly
-// like v0.1.0. All six are off by default.
+// like v0.1.0. All seven are off by default.
 //
 // Turn one on for a build with an EXPO_PUBLIC_ variable in apps/mobile/.env.local (or the EAS
 // build's env), for example:  EXPO_PUBLIC_FLAG_VOICE=true
@@ -15,7 +15,8 @@ export type FeatureFlag =
   | 'remindersEnabled'
   | 'nusmodsEnabled'
   | 'voiceEnabled'
-  | 'focusEnabled';
+  | 'focusEnabled'
+  | 'listsEnabled';
 
 export type FeatureFlags = Readonly<Record<FeatureFlag, boolean>>;
 
@@ -34,6 +35,8 @@ export const featureFlags: FeatureFlags = Object.freeze({
   nusmodsEnabled: parseFlag(process.env.EXPO_PUBLIC_FLAG_NUSMODS),
   voiceEnabled: parseFlag(process.env.EXPO_PUBLIC_FLAG_VOICE),
   focusEnabled: parseFlag(process.env.EXPO_PUBLIC_FLAG_FOCUS),
+  // The Plan and Communicate tabs open the activity and phrase lists (filter, search, edit, delete).
+  listsEnabled: parseFlag(process.env.EXPO_PUBLIC_FLAG_LISTS),
 });
 
 /** True when the named track is switched on for this build. */

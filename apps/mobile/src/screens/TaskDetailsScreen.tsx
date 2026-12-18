@@ -35,6 +35,8 @@ export interface TaskDetailsScreenProps {
    * after a series edit or delete this is called with a sentence saying what changed.
    */
   onSeriesChanged?: (message: string) => void;
+  /** Opens a series session straight on its delete-scope choice (Delete from the activity list). */
+  startDeleting?: boolean;
 }
 
 /** What the series part of the screen is doing. */
@@ -53,10 +55,10 @@ function scopeWords(scope: SeriesScope): string {
  * @returns The screen.
  */
 export function TaskDetailsScreen({
-  task: given, today, onBack, onDelete, onSeriesChanged,
+  task: given, today, onBack, onDelete, onSeriesChanged, startDeleting = false,
 }: TaskDetailsScreenProps): React.JSX.Element {
   const { activities, series } = useServices();
-  const [mode, setMode] = useState<SeriesMode>('idle');
+  const [mode, setMode] = useState<SeriesMode>(startDeleting && given.seriesId ? 'delete' : 'idle');
   const [scope, setScope] = useState<SeriesScope>('one');
   const [newStart, setNewStart] = useState(given.startTime);
   const [newEnd, setNewEnd] = useState(given.endTime);
