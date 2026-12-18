@@ -89,7 +89,7 @@ describe('Reminder settings (Account)', () => {
     expect(await screen.findByText(PERMISSION_TEXT.granted)).toBeOnTheScreen();
     const toggle = screen.getByRole('switch', { name: 'Show task names on the lock screen' });
     expect(toggle).not.toBeChecked();
-    expect(screen.getByText('Off: the lock screen just says “Time for your task”.')).toBeOnTheScreen();
+    expect(screen.queryByText(/lock screen can read/)).toBeNull();
     await fireEvent(toggle, 'valueChange', true);
     expect(state.privacy).toBe('detailed');
     expect(screen.getByText('Anyone who sees your lock screen can read the task name.')).toBeOnTheScreen();

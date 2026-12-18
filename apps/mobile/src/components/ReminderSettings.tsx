@@ -59,11 +59,7 @@ export function ReminderSettings(): React.JSX.Element | null {
           }}
         />
       </View>
-      <Text style={S.muted}>
-        {detailed
-          ? 'Anyone who sees your lock screen can read the task name.'
-          : 'Off: the lock screen just says “Time for your task”.'}
-      </Text>
+      {detailed && <Text style={S.muted}>Anyone who sees your lock screen can read the task name.</Text>}
     </View>
   );
 }
