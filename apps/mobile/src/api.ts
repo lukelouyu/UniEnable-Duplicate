@@ -25,11 +25,12 @@ import {
   errorFromResponse,
 } from './apiErrors';
 import {
-  readAuthSession, readAccount, readDeleted, readItem, readItems, readActivity, readPhrase, readPlan, readRevoked,
+  readAuthSession, readAccount, readDeleted, readSeriesBody, readItem, readItems, readActivity, readPhrase, readPlan, readRevoked,
 } from './apiValidation';
 import type { Account } from './authTypes';
 import type {
-  Activity, ActivityChanges, ActivityQuery, NewActivity, Phrase, Plan, PlanPreferences,
+  Activity, ActivityChanges, ActivityQuery, NewActivity, NewSeries, Phrase, Plan, PlanPreferences, Series, SeriesChanges,
+  SeriesScope,
 } from './types';
 
 export {
@@ -260,6 +261,12 @@ export function createApiClient(options: ApiClientOptions) {
   }
 
   const taskPath = (id: string) => `/api/activities/${encodeURIComponent(id)}`;
+  const seriesPath = (id: string, scope?: SeriesScope, sessionId?: string | null) => {
+    const base = `/api/series/${encodeURIComponent(id)}`;
+    if (!scope) return base;
+    const session = scope !== 'all' && sessionId ? `&session=${encodeURIComponent(sessionId)}` : '';
+    return `${base}?scope=${scope}${session}`;
+  };
   const items = <T>(read: (entry: unknown) => T | null) => (body: unknown) => {
     const list = readItems(body, read);
     return list ? { items: list } : null;
@@ -345,6 +352,42 @@ export function createApiClient(options: ApiClientOptions) {
         },
       },
       items(readActivity),
+    ),
+
+    // ---------- Weekly series (Track B, need X-Device-Id) ----------
+
+    /**
+     * Makes a weekly series. POST /api/series. A clash with a set-time task is ApiError kind
+     * 'conflict' (409) whose message names the clash. Not safe to repeat: reload on an uncertain failure.
+     */
+    createSeries: (series: NewSeries): Promise<Series> => sendAndRead(
+      {
+        method: 'POST', path: '/api/series', access: 'scoped', body: series,
+      },
+      readSeriesBody,
+    ),
+
+    /** One series and its sessions. GET /api/series/:id. */
+    getSeries: (id: string): Promise<Series> => sendAndRead(
+      { method: 'GET', path: seriesPath(id), access: 'scoped' },
+      readSeriesBody,
+    ),
+
+    /**
+     * Changes a series. PATCH /api/series/:id?scope=…&session=…
+     * @param sessionId - Needed for 'one' and 'future': the session the student opened.
+     */
+    updateSeries: (id: string, scope: SeriesScope, sessionId: string | null, changes: SeriesChanges): Promise<Series> => sendAndRead(
+      {
+        method: 'PATCH', path: seriesPath(id, scope, sessionId), access: 'scoped', body: changes,
+      },
+      readSeriesBody,
+    ),
+
+    /** Deletes sessions of a series. DELETE /api/series/:id?scope=…&session=… */
+    deleteSeries: (id: string, scope: SeriesScope, sessionId: string | null): Promise<{ deleted: boolean }> => sendAndRead(
+      { method: 'DELETE', path: seriesPath(id, scope, sessionId), access: 'scoped' },
+      (body) => (readDeleted(body) ? { deleted: true } : null),
     ),
 
     // ---------- Accounts (Track A) ----------

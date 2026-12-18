@@ -46,7 +46,55 @@ export interface Activity {
   plannedStart?: string;
   /** HH:mm, set by "Use this plan". Comes as a pair with plannedStart, or not at all. */
   plannedEnd?: string;
+  /** Track B: the weekly series this session belongs to. Left out for a one-off task. */
+  seriesId?: string;
+  /** Track B: 0 for the series' first session. Present with seriesId. */
+  occurrenceIndex?: number;
+  /** Track B: this session was changed on its own, so whole-series edits leave it alone. */
+  seriesOverride?: boolean;
 }
+
+// ---------- Weekly series (Track B) ----------
+
+/** Which sessions a series edit or delete applies to. */
+export type SeriesScope = 'one' | 'future' | 'all';
+
+/** A weekly repeating class (GET/POST /api/series). */
+export interface Series {
+  id: string;
+  name: string;
+  startTime: string;
+  endTime: string;
+  recurrence: 'WEEKLY';
+  firstDate: string;
+  lastDate: string;
+  demand: Demand;
+  importance: number | null;
+  urgency: number | null;
+  commitment: number | null;
+  /** The sessions still on (skipped ones are left out), in order. */
+  sessions: Activity[];
+  /** Only in the answer to creating a series: the dates that were left out. */
+  skippedDates?: string[];
+}
+
+/** What you send to make a series. Weekly on firstDate's weekday up to lastDate, minus skipDates. */
+export interface NewSeries {
+  name: string;
+  startTime: string;
+  endTime: string;
+  demand: Demand;
+  importance?: number | null;
+  urgency?: number | null;
+  commitment?: number | null;
+  firstDate: string;
+  lastDate: string;
+  /** Holidays and other non-teaching days to leave out. */
+  skipDates?: string[];
+}
+
+/** Fields a series edit can change. */
+export type SeriesChanges = Partial<Pick<NewSeries, 'name' | 'startTime' | 'endTime' | 'demand' | 'importance' | 'urgency' | 'commitment'>>;
 
 /** What you send to add a task (POST /api/activities). Leave a field out, or send null, when the student didn't say. */
 export interface NewActivity {

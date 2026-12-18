@@ -12,6 +12,7 @@ import type {
 } from '../authTypes';
 import type {
   Activity, ActivityChanges, ActivityQuery, AdoptPlanRequest, NewActivity, Phrase, Plan, PlanRequest,
+  NewSeries, Series, SeriesChanges, SeriesScope,
 } from '../types';
 
 /**
@@ -146,6 +147,18 @@ export type PlanningMode = 'local-preview' | 'remote';
 export type AdoptPlanResult =
   | { persisted: true; items: Activity[] }
   | { persisted: false; reason: 'local-preview' };
+
+/**
+ * Weekly series (Track B). Sessions are normal tasks: they also come back from ActivityService.
+ * Rejects with api.ts errors; a clash is kind 'conflict' with a message that names it.
+ */
+export interface SeriesService {
+  create(input: NewSeries): Promise<Series>;
+  get(id: string): Promise<Series>;
+  /** @param sessionId - The opened session; needed for 'one' and 'future'. */
+  update(id: string, scope: SeriesScope, sessionId: string | null, changes: SeriesChanges): Promise<Series>;
+  remove(id: string, scope: SeriesScope, sessionId: string | null): Promise<void>;
+}
 
 /** Plan my day. */
 export interface PlanningService {

@@ -22,6 +22,10 @@ export interface AddTaskScreenProps {
   /** Called once with the task as the API saved it. */
   onSaved: (task: Activity) => void;
   onBack: () => void;
+  /** Track B: opens the set-time class form. Shown under More options only when given. */
+  onAddFixed?: () => void;
+  /** Track B: opens the flexible work form. Shown under More options only when given. */
+  onAddFlexible?: () => void;
 }
 
 /**
@@ -29,7 +33,10 @@ export interface AddTaskScreenProps {
  * @param props - Today's date and what Save and Back do.
  * @returns The screen.
  */
-export function AddTaskScreen({ today, onSaved, onBack }: AddTaskScreenProps): React.JSX.Element {
+export function AddTaskScreen({
+  today, onSaved, onBack, onAddFixed, onAddFlexible,
+}: AddTaskScreenProps): React.JSX.Element {
+  const [moreOpen, setMoreOpen] = useState(false);
   const { activities } = useServices();
   const [name, setName] = useState('');
   const [when, setWhen] = useState<When>('today');
@@ -95,6 +102,20 @@ export function AddTaskScreen({ today, onSaved, onBack }: AddTaskScreenProps): R
 
       {saveError && <InlineError>{saveError}</InlineError>}
       <PrimaryButton title={saving ? 'Saving…' : 'Save activity'} onPress={() => { void save(); }} disabled={saving} />
+
+      {(onAddFixed || onAddFlexible) && (
+        <View style={{ gap: 8 }}>
+          {/* Progressive disclosure: advanced add types stay behind one control. */}
+          <PrimaryButton title={moreOpen ? 'Fewer options' : 'More options'} variant="quiet"
+            onPress={() => setMoreOpen((o) => !o)} disabled={saving} />
+          {moreOpen && onAddFixed && (
+            <PrimaryButton title="Add a set-time class" variant="outline" onPress={onAddFixed} disabled={saving} />
+          )}
+          {moreOpen && onAddFlexible && (
+            <PrimaryButton title="Add flexible work" variant="outline" onPress={onAddFlexible} disabled={saving} />
+          )}
+        </View>
+      )}
     </ScrollView>
   );
 }
