@@ -39,6 +39,10 @@ export function createRemoteAuthService(client: AuthClient, storage: TokenStorag
     listeners.forEach((listener) => listener());
   }
 
+  function currentStatus(): AuthState['status'] {
+    return state.status;
+  }
+
   function signedInAccount(): Account | null {
     return state.status === 'authenticated' || state.status === 'refreshing' ? state.account : null;
   }
@@ -122,7 +126,8 @@ export function createRemoteAuthService(client: AuthClient, storage: TokenStorag
         refreshToken = saved;
         setState({ status: 'guest' });
       }
-      if (state.status === 'authenticating') setState({ status: 'guest' });
+      // Read through a function: TypeScript can't see that refreshNow() changed `state`.
+      if (currentStatus() === 'authenticating') setState({ status: 'guest' });
       return state;
     },
     signIn(credentials: Credentials) {
