@@ -6,6 +6,7 @@ import React, { createContext, useContext } from 'react';
 import type {
   ActivityService, AuthService, ChatService, NotificationService, NusmodsService, PhraseService, PlanningService, SeriesService, SpeechService,
 } from './contracts';
+import type { ReminderService } from './notificationScheduler';
 
 /** Every service a screen may use. (The device ID is only used inside api.ts, so it isn't here.) */
 export interface Services {
@@ -21,6 +22,8 @@ export interface Services {
   series?: SeriesService;
   /** NUSMods import (Track D). Optional: present only when nusmodsEnabled is on. */
   nusmods?: NusmodsService;
+  /** Task reminders (Track C). Optional: present only when remindersEnabled is on. */
+  reminders?: ReminderService;
 }
 
 const ServiceContext = createContext<Services | null>(null);

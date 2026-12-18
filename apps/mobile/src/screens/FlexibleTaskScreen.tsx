@@ -6,8 +6,9 @@ import { ScrollView, Text, View } from 'react-native';
 import { changeErrorMessage } from '../changeErrors';
 import { DateField, TimeField } from '../components/DateTimeField';
 import { BackButton, TextField } from '../components/FormFields';
+import { ReminderField } from '../components/ReminderField';
 import { Chip, InlineError, PrimaryButton } from '../components/UI';
-import { taskNameProblem } from '../newTask';
+import { taskNameProblem, withReminder } from '../newTask';
 import {
   buildFlexibleTask, dateProblem, DEFAULT_RATING, LENGTH_OPTIONS, lengthProblem, timesProblem,
 } from '../seriesForm';
@@ -40,6 +41,7 @@ export function FlexibleTaskScreen({ today, onSaved, onBack }: FlexibleTaskScree
   const [endTime, setEndTime] = useState('22:00');
   const [minutes, setMinutes] = useState(LENGTH_OPTIONS[1].minutes);
   const [importance, setImportance] = useState(DEFAULT_RATING);
+  const [reminder, setReminder] = useState<number | null>(null);
   const [errors, setErrors] = useState<{ name?: string | null; date?: string | null; times?: string | null }>({});
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -58,9 +60,9 @@ export function FlexibleTaskScreen({ today, onSaved, onBack }: FlexibleTaskScree
     busy.current = true;
     setSaving(true);
     try {
-      onSaved(await activities.create(buildFlexibleTask({
+      onSaved(await activities.create(withReminder(buildFlexibleTask({
         name, date, startTime, endTime, minutes, importance,
-      })));
+      }), reminder)));
     } catch (e) {
       setSaveError(changeErrorMessage('save the activity', e));
       busy.current = false;
@@ -108,6 +110,8 @@ export function FlexibleTaskScreen({ today, onSaved, onBack }: FlexibleTaskScree
           ))}
         </View>
       </View>
+
+      <ReminderField value={reminder} onChange={setReminder} disabled={saving} />
 
       {saveError && <InlineError>{saveError}</InlineError>}
       <PrimaryButton title={saving ? 'Saving…' : 'Save activity'} onPress={() => { void save(); }} disabled={saving} />

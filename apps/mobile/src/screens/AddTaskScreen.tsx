@@ -8,9 +8,10 @@ import { changeErrorMessage } from '../changeErrors';
 import { AddTypeTabs } from '../components/AddTypeTabs';
 import { BackButton, TextField } from '../components/FormFields';
 import { NusmodsButton } from '../components/NusmodsButtons';
+import { ReminderField } from '../components/ReminderField';
 import { Chip, InlineError, PrimaryButton } from '../components/UI';
 import {
-  buildNewTask, IMPORTANCE_OPTIONS, taskNameProblem, WHEN_OPTIONS,
+  buildNewTask, IMPORTANCE_OPTIONS, taskNameProblem, WHEN_OPTIONS, withReminder,
 } from '../newTask';
 import type { Importance, When } from '../quickAdd';
 import { useServices } from '../services/ServiceContext';
@@ -44,6 +45,7 @@ export function AddTaskScreen({
   const [name, setName] = useState('');
   const [when, setWhen] = useState<When>('today');
   const [importance, setImportance] = useState<Importance>('should');
+  const [reminder, setReminder] = useState<number | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -59,7 +61,7 @@ export function AddTaskScreen({
     busy.current = true;
     setSaving(true);
     try {
-      const saved = await activities.create(buildNewTask({ name, when, importance }, today));
+      const saved = await activities.create(withReminder(buildNewTask({ name, when, importance }, today), reminder));
       onSaved(saved);
     } catch (error) {
       setSaveError(changeErrorMessage('save the activity', error));
@@ -104,6 +106,7 @@ export function AddTaskScreen({
         </View>
       </View>
 
+      <ReminderField value={reminder} onChange={setReminder} disabled={saving} />
       {saveError && <InlineError>{saveError}</InlineError>}
       <PrimaryButton title={saving ? 'Saving…' : 'Save activity'} onPress={() => { void save(); }} disabled={saving} />
 

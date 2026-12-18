@@ -52,6 +52,8 @@ export interface Activity {
   occurrenceIndex?: number;
   /** Track B: this session was changed on its own, so whole-series edits leave it alone. */
   seriesOverride?: boolean;
+  /** Track C: remind this many minutes before the start (1–1440). Left out when there is no reminder. */
+  reminderMinutes?: number;
 }
 
 // ---------- Weekly series (Track B) ----------
@@ -185,6 +187,8 @@ export interface NewActivity {
   durationMin?: number | null;
   energy?: number | null;
   sensory?: number | null;
+  /** Track C: minutes before the start, or null/left out for no reminder. */
+  reminderMinutes?: number | null;
 }
 
 /**
@@ -204,6 +208,8 @@ export interface ActivityChanges {
   durationMin?: number | null;
   energy?: number | null;
   sensory?: number | null;
+  /** Track C: minutes before the start, or null to turn the reminder off. */
+  reminderMinutes?: number | null;
   /** Sets done (true) or not done (false). It is a set, not a toggle. */
   completed?: boolean;
 }

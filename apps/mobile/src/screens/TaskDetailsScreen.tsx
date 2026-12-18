@@ -15,6 +15,7 @@ import { BackButton, TextField } from '../components/FormFields';
 import { ScopeChooser } from '../components/ScopeChooser';
 import { timesProblem } from '../seriesForm';
 import { InfoBanner, InlineError, PrimaryButton } from '../components/UI';
+import { ReminderField } from '../components/ReminderField';
 import { dayLabel } from '../dates';
 import { useServices } from '../services/ServiceContext';
 import { S } from '../theme';
@@ -80,6 +81,23 @@ export function TaskDetailsScreen({
     } catch (e) {
       if (e instanceof ApiRequestError && e.kind === 'not-found') setGone(true);
       else setError(changeErrorMessage(completed ? 'mark it done' : 'reopen it', e));
+    } finally {
+      busy.current = false;
+      setSaving(false);
+    }
+  }
+
+  /** Track C: turns this task's reminder on, off or to another time. */
+  async function changeReminder(minutes: number | null): Promise<void> {
+    if (busy.current) return;
+    busy.current = true;
+    setSaving(true);
+    setError(null);
+    try {
+      setTask(await activities.update(task.id, { reminderMinutes: minutes }));
+    } catch (e) {
+      if (e instanceof ApiRequestError && e.kind === 'not-found') setGone(true);
+      else setError(changeErrorMessage('change the reminder', e));
     } finally {
       busy.current = false;
       setSaving(false);
@@ -198,6 +216,11 @@ export function TaskDetailsScreen({
         <InfoBanner tone="info">You finished this activity. Reopen it to put it back on your list.</InfoBanner>
       ) : (
         <Text style={S.body}>Status: to do</Text>
+      )}
+
+      {!done && (
+        <ReminderField value={task.reminderMinutes ?? null} disabled={saving}
+          onChange={(minutes) => { void changeReminder(minutes); }} />
       )}
 
       {error && <InlineError>{error}</InlineError>}

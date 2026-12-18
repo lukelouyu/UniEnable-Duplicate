@@ -59,7 +59,7 @@ export function createFakeActivityService(initial: readonly Activity[] = []): Fa
   }
 
   /** Sets an optional field on a task copy that is being built; null or undefined leaves it out. */
-  function setOptional(a: Activity, key: 'durationMin' | 'energy' | 'sensory', value: number | null | undefined): void {
+  function setOptional(a: Activity, key: 'durationMin' | 'energy' | 'sensory' | 'reminderMinutes', value: number | null | undefined): void {
     if (value === null || value === undefined) delete a[key];
     else a[key] = value;
   }
@@ -103,6 +103,7 @@ export function createFakeActivityService(initial: readonly Activity[] = []): Fa
       setOptional(activity, 'durationMin', input.durationMin);
       setOptional(activity, 'energy', input.energy);
       setOptional(activity, 'sensory', input.sensory);
+      setOptional(activity, 'reminderMinutes', input.reminderMinutes);
       tasks.set(activity.id, activity);
       return copy(activity);
     },
@@ -124,12 +125,13 @@ export function createFakeActivityService(initial: readonly Activity[] = []): Fa
       const current = tasks.get(id);
       if (!current) throw notFound();
       const {
-        durationMin, energy, sensory, ...rest
+        durationMin, energy, sensory, reminderMinutes, ...rest
       } = changes;
       const updated: Activity = { ...current, ...rest };
       if ('durationMin' in changes) setOptional(updated, 'durationMin', durationMin);
       if ('energy' in changes) setOptional(updated, 'energy', energy);
       if ('sensory' in changes) setOptional(updated, 'sensory', sensory);
+      if ('reminderMinutes' in changes) setOptional(updated, 'reminderMinutes', reminderMinutes);
       if (SCHEDULE_FIELDS.some((key) => key in changes)) {
         delete updated.plannedStart;
         delete updated.plannedEnd;

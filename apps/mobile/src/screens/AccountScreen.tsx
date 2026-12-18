@@ -5,6 +5,7 @@ import { ScrollView, Text } from 'react-native';
 import { useAuthState } from '../auth/useAuthState';
 import { BackButton } from '../components/FormFields';
 import { NusmodsButton } from '../components/NusmodsButtons';
+import { ReminderSettings } from '../components/ReminderSettings';
 import { PrimaryButton } from '../components/UI';
 import { useServices } from '../services/ServiceContext';
 import { NusmodsFlow } from './NusmodsFlow';
@@ -87,6 +88,7 @@ export function AccountScreen({ onBack, onSignIn, onRegister }: AccountScreenPro
       {nusmodsOn && (
         <NusmodsButton title="NUSMods imports" onPress={() => { setNote(null); setManaging(true); }} />
       )}
+      <ReminderSettings />
       <BackButton onPress={onBack} />
     </ScrollView>
   );

@@ -7,7 +7,7 @@
 // never block a tab.
 import React, { useEffect, useState } from 'react';
 import {
-  ActivityIndicator, BackHandler, StatusBar, View,
+  ActivityIndicator, AppState, BackHandler, StatusBar, View,
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { useFonts, AtkinsonHyperlegible_400Regular, AtkinsonHyperlegible_700Bold } from '@expo-google-fonts/atkinson-hyperlegible';
@@ -78,6 +78,18 @@ const VOICE_NOTE = 'Listening isn’t available yet. Type, or use Speak on a phr
 export function AppRoot({ services, now, venueOf }: AppProps): React.JSX.Element {
   const [fontsLoaded, fontError] = useFonts({ AtkinsonHyperlegible_400Regular, AtkinsonHyperlegible_700Bold });
   const [appServices] = useState(() => services ?? createAppServices());
+
+  // Track C: bring reminders up to date when the app opens and each time it comes back, so a
+  // change made while offline (or on another phone) is picked up with the next sync.
+  useEffect(() => {
+    const { reminders } = appServices;
+    if (!reminders) return undefined;
+    void reminders.refresh();
+    const sub = AppState.addEventListener('change', (next) => {
+      if (next === 'active') void reminders.refresh();
+    });
+    return () => sub.remove();
+  }, [appServices]);
 
   if (!fontsLoaded && !fontError) {
     return (
