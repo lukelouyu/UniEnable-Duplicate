@@ -43,7 +43,7 @@ describe('building what is sent', () => {
   });
 
   it('a whole semester is 14 weeks with recess week skipped', () => {
-    const weeks = teachingDates('2027-01-11', 14);
+    const weeks = teachingDates('2027-01-11', 14, true);
     expect(weeks).toHaveLength(14);
     expect(weeks[6]).toEqual({ date: '2027-02-22', week: 7, skipped: true, reason: 'Recess week' });
     expect(weeks.filter((w) => w.skipped)).toHaveLength(1);
@@ -55,7 +55,7 @@ describe('building what is sent', () => {
   });
 
   it('the series sends first/last date and the skipped dates', () => {
-    const review = teachingDates('2027-01-11', 14).map((w) => (w.week === 3 ? { ...w, skipped: true } : w));
+    const review = teachingDates('2027-01-11', 14, true).map((w) => (w.week === 3 ? { ...w, skipped: true } : w));
     const series = buildSeries(CLASS, review);
     expect(series.firstDate).toBe('2027-01-11');
     expect(series.lastDate).toBe('2027-04-12');

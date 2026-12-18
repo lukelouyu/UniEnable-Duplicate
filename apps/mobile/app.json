@@ -13,8 +13,7 @@
     },
     "plugins": [
       "expo-font",
-      "expo-secure-store",
-      "@react-native-community/datetimepicker"
+      "expo-secure-store"
     ]
   }
 }

@@ -6,16 +6,18 @@ import React, { useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { ApiRequestError } from '../apiErrors';
 import { changeErrorMessage } from '../changeErrors';
-import { DateField, TimeField } from '../components/DateTimeFields';
+import { DateField, NumberField, TimeField } from '../components/DateTimeField';
+import { TabSwitch } from '../components/TabSwitch';
 import { AddTypeTabs } from '../components/AddTypeTabs';
 import { BackButton, TextField } from '../components/FormFields';
 import { Chip, InlineError, PrimaryButton } from '../components/UI';
 import { dayLabel } from '../dates';
-import { addMinutes, dateShort, defaultTimes, endTimeProblem, minutesBetween, previousTimes, rememberTimes, timeShort } from '../dateTimeInput';
+import { addDays } from '../dates';
+import { addMinutes, dateShort, isTime, defaultTimes, endTimeProblem, minutesBetween, previousTimes, rememberTimes, timeShort } from '../dateTimeInput';
 import { taskNameProblem } from '../newTask';
 import {
   buildFixedTask, buildSeries, dateProblem, DEFAULT_RATING, reviewSummary, teachingDates, timesProblem,
-  WEEK_OPTIONS, weekdayName, type ReviewDate,
+  CUSTOM_LENGTHS, DEFAULT_WEEKS, MAX_WEEKS, REPEAT_LENGTHS, repeatKey, SEMESTER_LENGTHS, untilProblem, weekdayName, weeksUntil, type ReviewDate,
 } from '../seriesForm';
 import { useServices } from '../services/ServiceContext';
 import { C, S } from '../theme';
@@ -50,7 +52,12 @@ export function FixedTaskScreen({ today, onSaved, onBack, onSwitchToFlexible }: 
   const [endTime, setEndTime] = useState(() => defaultTimes().end);
   const [importance, setImportance] = useState(DEFAULT_RATING);
   const [repeats, setRepeats] = useState(false);
-  const [weeks, setWeeks] = useState(WEEK_OPTIONS[0].weeks);
+  // Custom (any weekly event) is the default; School semester is the shortcut for a term timetable.
+  const [plan, setPlan] = useState<'custom' | 'semester'>('custom');
+  const [length, setLength] = useState(repeatKey(CUSTOM_LENGTHS[0]));
+  const [weekCount, setWeekCount] = useState(DEFAULT_WEEKS);
+  const [lastDate, setLastDate] = useState(() => addDays(today, 7 * 7));
+  const [untilError, setUntilError] = useState<string | null>(null);
   const [review, setReview] = useState<ReviewDate[] | null>(null);
   const [errors, setErrors] = useState<{ name?: string | null; date?: string | null; times?: string | null }>({});
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -92,7 +99,19 @@ export function FixedTaskScreen({ today, onSaved, onBack, onSwitchToFlexible }: 
       void save(async () => ({ first: await activities.create(buildFixedTask(answers())), count: 1 }));
       return;
     }
-    setReview(teachingDates(date.trim(), weeks));
+    const choice = REPEAT_LENGTHS.find((r) => repeatKey(r) === length) ?? CUSTOM_LENGTHS[0];
+    if (choice.id === 'weeks') {
+      setReview(teachingDates(date.trim(), weekCount));
+      return;
+    }
+    if (choice.id === 'until') {
+      const problem = untilProblem(date.trim(), lastDate);
+      setUntilError(problem);
+      if (problem) return;
+      setReview(teachingDates(date.trim(), weeksUntil(date.trim(), lastDate)));
+      return;
+    }
+    setReview(teachingDates(date.trim(), choice.weeks, choice.id === 'semester' && choice.skipRecess));
   }
 
   function toggle(index: number): void {
@@ -160,13 +179,18 @@ export function FixedTaskScreen({ today, onSaved, onBack, onSwitchToFlexible }: 
         error={errors.date} disabled={saving} />
       <TimeField label="Start time" value={startTime} disabled={saving} onChange={(t) => {
         // Moving the start keeps the class the same length.
-        const length = Math.max(minutesBetween(startTime, endTime), 60);
         setStartTime(t);
+        if (!isTime(t) || !isTime(endTime)) return;
+        const length = Math.max(minutesBetween(startTime, endTime) || 60, 15);
         const end = addMinutes(t, length);
         setEndTime(end);
         setErrors((e) => ({ ...e, times: endTimeProblem(t, end) }));
       }} />
-      <TimeField label="End time" value={endTime} error={errors.times} disabled={saving} onChange={(t) => {
+      <TimeField label="End time" value={endTime} error={errors.times} disabled={saving}
+        errorFix={isTime(startTime) && endTimeProblem(startTime, endTime)
+          ? { label: `Use ${addMinutes(startTime, 60)}`, onPress: () => { setEndTime(addMinutes(startTime, 60)); setErrors((e) => ({ ...e, times: null })); } }
+          : undefined}
+        onChange={(t) => {
         setEndTime(t);
         setErrors((e) => ({ ...e, times: endTimeProblem(startTime, t) }));
       }} />
@@ -199,12 +223,31 @@ export function FixedTaskScreen({ today, onSaved, onBack, onSwitchToFlexible }: 
           {repeats && (
             <>
               <Text style={S.label}>For how long</Text>
+              <TabSwitch disabled={saving} value={plan} options={[
+                { id: 'custom', label: 'Custom', hint: 'a number of weeks, or until a date' },
+                { id: 'semester', label: 'School semester', hint: 'teaching weeks, with recess week skipped' },
+              ]} onChange={(next) => {
+                setPlan(next);
+                setLength(repeatKey(next === 'custom' ? CUSTOM_LENGTHS[0] : SEMESTER_LENGTHS[0]));
+                setUntilError(null);
+              }} />
               <View style={S.wrap}>
-                {WEEK_OPTIONS.map((o) => (
-                  <Chip key={o.weeks} title={o.weeks === weeks ? `✓ ${o.label}` : o.label} label={`For how long: ${o.label}`}
-                    selected={o.weeks === weeks} onPress={() => setWeeks(o.weeks)} disabled={saving} />
-                ))}
+                {(plan === 'custom' ? CUSTOM_LENGTHS : SEMESTER_LENGTHS).map((o) => {
+                  const key = repeatKey(o);
+                  return (
+                    <Chip key={key} title={key === length ? `✓ ${o.label}` : o.label} label={`For how long: ${o.label}`}
+                      selected={key === length} onPress={() => { setLength(key); setUntilError(null); }} disabled={saving} />
+                  );
+                })}
               </View>
+              {length === 'weeks' && (
+                <NumberField label="Number of weeks" unit="weeks" value={weekCount} onChange={setWeekCount}
+                  min={1} max={MAX_WEEKS} disabled={saving} hint={`Type a number, or use − and +. Up to ${MAX_WEEKS}.`} />
+              )}
+              {length === 'until' && (
+                <DateField label="Last date" value={lastDate} today={date} error={untilError} disabled={saving}
+                  onChange={(d) => { setLastDate(d); setUntilError(null); }} />
+              )}
             </>
           )}
         </View>

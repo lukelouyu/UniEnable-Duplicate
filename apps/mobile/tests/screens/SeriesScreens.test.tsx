@@ -14,7 +14,6 @@ import { ServiceProvider } from '../../src/services/ServiceContext';
 import type { Activity, Series } from '../../src/types';
 import { fixedEvent } from '../fixtures/activities';
 import { createFakeServices } from '../mocks/fakeServices';
-import { pickTime } from '../mocks/datetimepicker';
 
 const TODAY = '2026-12-17';
 const session: Activity = { ...fixedEvent, seriesId: '7', occurrenceIndex: 2 };
@@ -31,6 +30,16 @@ function fakeSeries(overrides: Partial<SeriesService> = {}): SeriesService {
     remove: jest.fn(async () => undefined),
     ...overrides,
   };
+}
+
+/** Types a 24-hour time into a TimeField's hour and minute fields. */
+async function pickTime(label: string, time: string): Promise<void> {
+  const [h, m] = time.split(':');
+  for (const [part, text] of [['hour', h], ['minute', m]] as const) {
+    const input = screen.getByTestId(`${label} ${part}`);
+    await fireEvent.changeText(input, text);
+    await fireEvent(input, 'blur');
+  }
 }
 
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
@@ -90,12 +99,60 @@ describe('FixedTaskScreen', () => {
     expect(onSaved).toHaveBeenCalled();
   });
 
-  it('a weekly class shows the weeks with recess skipped, then saves the series', async () => {
+  it('a weekly event defaults to Custom, 8 weeks, with nothing skipped', async () => {
+    await render(<ServiceProvider services={createFakeServices({ series: fakeSeries() })}><FixedTaskScreen today={TODAY} onSaved={() => undefined} onBack={() => undefined} /></ServiceProvider>);
+    await fill();
+    await press('Repeats: every week');
+    expect(screen.getByRole('tab', { name: /^Custom/ }).props.accessibilityState).toMatchObject({ selected: true });
+    await press('Next: check the weeks');
+    expect(screen.getByText('8 classes.')).toBeOnTheScreen();
+  });
+
+  it('Number of weeks can be typed or set with + and −', async () => {
+    await render(<ServiceProvider services={createFakeServices({ series: fakeSeries() })}><FixedTaskScreen today={TODAY} onSaved={() => undefined} onBack={() => undefined} /></ServiceProvider>);
+    await fill();
+    await press('Repeats: every week');
+    const weeks = screen.getByTestId('Number of weeks');
+    await fireEvent.changeText(weeks, '3');
+    await fireEvent(weeks, 'blur');
+    await fireEvent.press(screen.getByTestId('Number of weeks up'));
+    expect(screen.getByRole('adjustable', { name: 'Number of weeks' }).props.accessibilityValue).toEqual({ text: '4 weeks' });
+    await press('Next: check the weeks');
+    expect(screen.getByText('4 classes.')).toBeOnTheScreen();
+  });
+
+  it('Number of weeks refuses 0 with a plain message', async () => {
+    await render(<ServiceProvider services={createFakeServices({ series: fakeSeries() })}><FixedTaskScreen today={TODAY} onSaved={() => undefined} onBack={() => undefined} /></ServiceProvider>);
+    await fill();
+    await press('Repeats: every week');
+    const weeks = screen.getByTestId('Number of weeks');
+    await fireEvent.changeText(weeks, '0');
+    await fireEvent(weeks, 'blur');
+    expect(screen.getByRole('alert')).toHaveTextContent('Enter a number from 1 to 60.');
+  });
+
+  it('Until a date counts the weeks up to the last date', async () => {
+    await render(<ServiceProvider services={createFakeServices({ series: fakeSeries() })}><FixedTaskScreen today={TODAY} onSaved={() => undefined} onBack={() => undefined} /></ServiceProvider>);
+    await fill();
+    await press('Repeats: every week');
+    await press('For how long: Until a date');
+    // Thursday 17 Dec 2026 to Thursday 14 Jan 2027: 17, 24, 31 Dec, 7, 14 Jan.
+    for (const [part, text] of [['year', '2027'], ['month', '01'], ['day', '14']] as const) {
+      const input = screen.getByTestId(`Last date ${part}`);
+      await fireEvent.changeText(input, text);
+      await fireEvent(input, 'blur');
+    }
+    await press('Next: check the weeks');
+    expect(screen.getByText('5 classes.')).toBeOnTheScreen();
+  });
+
+  it('School semester shows the weeks with recess skipped, then saves the series', async () => {
     const series = fakeSeries();
     const onSaved = jest.fn();
     await render(<ServiceProvider services={createFakeServices({ series })}><FixedTaskScreen today={TODAY} onSaved={onSaved} onBack={() => undefined} /></ServiceProvider>);
     await fill();
     await press('Repeats: every week');
+    await fireEvent.press(screen.getByRole('tab', { name: /^School semester/ }));
     await press('Next: check the weeks');
     expect(screen.getByText('13 classes. 1 date skipped.')).toBeOnTheScreen();
     expect(screen.getByRole('checkbox', { name: /Week 7.*Recess week/ })).not.toBeChecked();
@@ -112,7 +169,7 @@ describe('FixedTaskScreen', () => {
     await fill();
     await press('Repeats: every week');
     await press('Next: check the weeks');
-    await press('Save 13 classes');
+    await press('Save 8 classes');
     expect(screen.getByText('This clashes with "Lab".')).toBeOnTheScreen();
   });
 

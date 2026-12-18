@@ -4,13 +4,13 @@
 // "Edit activity" (08.2) is not in the MVP. Delete asks first (M9), then hands over to the Today
 // flow, which keeps Undo open until the student leaves the Today screen.
 import React, { useRef, useState } from 'react';
-import { addMinutes, endTimeProblem, minutesBetween } from '../dateTimeInput';
+import { addMinutes, endTimeProblem, isTime, minutesBetween } from '../dateTimeInput';
 import { ScrollView, Text, View } from 'react-native';
 import { describeActivity } from '../activityText';
 import { ApiRequestError } from '../apiErrors';
 import { changeErrorMessage } from '../changeErrors';
 import { ConfirmationDialog } from '../components/ConfirmationDialog';
-import { DateField, TimeField } from '../components/DateTimeFields';
+import { DateField, TimeField } from '../components/DateTimeField';
 import { BackButton, TextField } from '../components/FormFields';
 import { ScopeChooser } from '../components/ScopeChooser';
 import { timesProblem } from '../seriesForm';
@@ -142,12 +142,17 @@ export function TaskDetailsScreen({
         {mode === 'edit' && (
           <>
             <TimeField label="Start time" value={newStart} disabled={saving} onChange={(t) => {
-              const end = addMinutes(t, Math.max(minutesBetween(newStart, newEnd), 30));
               setNewStart(t);
+              if (!isTime(t) || !isTime(newEnd)) return;
+              const end = addMinutes(t, Math.max(minutesBetween(newStart, newEnd) || 60, 15));
               setNewEnd(end);
               setTimesError(endTimeProblem(t, end));
             }} />
-            <TimeField label="End time" value={newEnd} error={timesError} disabled={saving} onChange={(t) => {
+            <TimeField label="End time" value={newEnd} error={timesError} disabled={saving}
+              errorFix={isTime(newStart) && endTimeProblem(newStart, newEnd)
+                ? { label: `Use ${addMinutes(newStart, 60)}`, onPress: () => { setNewEnd(addMinutes(newStart, 60)); setTimesError(null); } }
+                : undefined}
+              onChange={(t) => {
               setNewEnd(t);
               setTimesError(endTimeProblem(newStart, t));
             }} />

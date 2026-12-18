@@ -1,10 +1,10 @@
 // Track B (Figma 12): add flexible work. A time window and how long it takes; Plan my day finds
 // the best time inside the window and keeps it clear of set-time classes.
 import React, { useRef, useState } from 'react';
-import { endTimeProblem } from '../dateTimeInput';
+import { addMinutes, endTimeProblem, isTime } from '../dateTimeInput';
 import { ScrollView, Text, View } from 'react-native';
 import { changeErrorMessage } from '../changeErrors';
-import { DateField, TimeField } from '../components/DateTimeFields';
+import { DateField, TimeField } from '../components/DateTimeField';
 import { BackButton, TextField } from '../components/FormFields';
 import { Chip, InlineError, PrimaryButton } from '../components/UI';
 import { taskNameProblem } from '../newTask';
@@ -80,7 +80,11 @@ export function FlexibleTaskScreen({ today, onSaved, onBack }: FlexibleTaskScree
         setStartTime(t);
         setErrors((e) => ({ ...e, times: endTimeProblem(t, endTime) }));
       }} />
-      <TimeField label="Finish by" value={endTime} error={errors.times} disabled={saving} onChange={(t) => {
+      <TimeField label="Finish by" value={endTime} error={errors.times} disabled={saving}
+        errorFix={isTime(startTime) && endTimeProblem(startTime, endTime)
+          ? { label: `Use ${addMinutes(startTime, 60)}`, onPress: () => { setEndTime(addMinutes(startTime, 60)); setErrors((e) => ({ ...e, times: null })); } }
+          : undefined}
+        onChange={(t) => {
         setEndTime(t);
         setErrors((e) => ({ ...e, times: endTimeProblem(startTime, t) }));
       }} />
