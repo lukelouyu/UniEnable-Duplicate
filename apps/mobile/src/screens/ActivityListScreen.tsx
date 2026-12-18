@@ -8,6 +8,7 @@ import { changeErrorMessage } from '../changeErrors';
 import { describeActivity } from '../activityText';
 import { DayPicker } from '../components/DayPicker';
 import { ManageList } from '../components/ManageList';
+import { NusmodsRoundButton } from '../components/NusmodsButtons';
 import { dayLabel } from '../dates';
 import { isEnabled } from '../featureFlags';
 import { matchesSearch } from '../lists/listFilters';
@@ -21,6 +22,8 @@ export interface ActivityListScreenProps {
   today: string;
   /** The round "+": opens Add a task. Without it, the button isn't shown. */
   onAdd?: () => void;
+  /** The orange NUSMods button: import, update or remove a timetable. Without it, not shown. */
+  onNusmods?: () => void;
   /** Said once when the list opens, e.g. after adding from the "+". */
   initialNotice?: string | null;
 }
@@ -31,7 +34,7 @@ type Load = { key: string; items: Activity[] | null; error: string | null };
  * The activity list with its details screen.
  * @param props - Today's date.
  */
-export function ActivityListScreen({ today, onAdd, initialNotice = null }: ActivityListScreenProps): React.JSX.Element {
+export function ActivityListScreen({ today, onAdd, onNusmods, initialNotice = null }: ActivityListScreenProps): React.JSX.Element {
   const { activities, series } = useServices();
   const [day, setDay] = useState(today);
   const [search, setSearch] = useState('');
@@ -91,6 +94,7 @@ export function ActivityListScreen({ today, onAdd, initialNotice = null }: Activ
     <ManageList
       title="My activities"
       onAdd={onAdd}
+      titleButtons={onNusmods ? <NusmodsRoundButton onPress={onNusmods} /> : undefined}
       picker={<DayPicker label="Day" value={day} today={today} onChange={(d) => { setDay(d); setNotice(null); }} />}
       search={search}
       onSearch={setSearch}

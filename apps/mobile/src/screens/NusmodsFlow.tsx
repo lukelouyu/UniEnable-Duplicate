@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { changeErrorMessage } from '../changeErrors';
 import { BackButton, TextField } from '../components/FormFields';
+import { NusmodsButton } from '../components/NusmodsButtons';
 import { InfoBanner, InlineError, PrimaryButton } from '../components/UI';
 import { useServices } from '../services/ServiceContext';
 import { C, S } from '../theme';
@@ -451,7 +452,7 @@ function ManageScreen({
           </View>
         ))}
       </View>
-      <PrimaryButton title="Import a timetable" onPress={() => { void commit(); onImportNew(); }} />
+      <NusmodsButton title="Import a timetable" onPress={() => { void commit(); onImportNew(); }} />
     </ScrollView>
   );
 }

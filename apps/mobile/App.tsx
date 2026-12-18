@@ -23,6 +23,7 @@ import { applyChanges, NO_CHANGES, type PhraseChanges } from './src/lists/phrase
 import { HomeScreen } from './src/screens/HomeScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { RegisterScreen } from './src/screens/RegisterScreen';
+import { NusmodsFlow } from './src/screens/NusmodsFlow';
 import { TodayFlow } from './src/screens/TodayFlow';
 import { TalkFlow } from './src/screens/TalkFlow';
 import { UnavailableScreen } from './src/screens/UnavailableScreen';
@@ -103,7 +104,7 @@ export function AppRoot({ services, now, venueOf }: AppProps): React.JSX.Element
 }
 
 /** A Home shortcut into a flow: Back from its first screen returns to Home. */
-type Shortcut = { kind: 'details'; task: Activity } | { kind: 'chat' } | { kind: 'add' };
+type Shortcut = { kind: 'details'; task: Activity } | { kind: 'chat' } | { kind: 'add' } | { kind: 'nusmods' };
 
 /**
  * The tabs, header and the screens shown over them. Restores the sign-in state once at start;
@@ -112,7 +113,7 @@ type Shortcut = { kind: 'details'; task: Activity } | { kind: 'chat' } | { kind:
  * @returns The frame.
  */
 function AppFrame({ now, venueOf }: Pick<AppProps, 'now' | 'venueOf'>): React.JSX.Element {
-  const { auth } = useServices();
+  const { auth, nusmods } = useServices();
   const authState = useAuthState();
   const [tab, setTab] = useState<TabId>('home');
   /** Sign in or Create an account, shown over the Account tab, or null. */
@@ -131,6 +132,8 @@ function AppFrame({ now, venueOf }: Pick<AppProps, 'now' | 'venueOf'>): React.JS
    */
   const [viaCard, setViaCard] = useState(false);
   const listsOn = isEnabled('listsEnabled');
+  /** Track D is on: the flag, and a NUSMods service to talk to. */
+  const nusmodsOn = isEnabled('nusmodsEnabled') && nusmods !== undefined;
   /** Said once by My activities when it opens again after the "+" (e.g. "Added …"). */
   const [listNotice, setListNotice] = useState<string | null>(null);
   /** The email typed so far, kept between Sign in and Create an account (WCAG 3.3.7). */
@@ -176,7 +179,7 @@ function AppFrame({ now, venueOf }: Pick<AppProps, 'now' | 'venueOf'>): React.JS
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (!covered && shortcut?.kind === 'add') {
+      if (!covered && (shortcut?.kind === 'add' || shortcut?.kind === 'nusmods')) {
         backToList(); // Android Back from Add a task goes back to My activities, like its own Back
         return true;
       }
@@ -230,9 +233,13 @@ function AppFrame({ now, venueOf }: Pick<AppProps, 'now' | 'venueOf'>): React.JS
             today={toIsoDate(now)}
             initialNotice={listNotice}
             onAdd={() => { setListNotice(null); openShortcut({ kind: 'add' }); }}
+            onNusmods={nusmodsOn ? () => { setListNotice(null); openShortcut({ kind: 'nusmods' }); } : undefined}
           />
         )}
-        {!covered && tab === 'plan' && (!listsOn || viaCard) && (
+        {!covered && tab === 'plan' && shortcut?.kind === 'nusmods' && (
+          <NusmodsFlow start="manage" onBack={() => backToList()} onDone={backToList} />
+        )}
+        {!covered && tab === 'plan' && (!listsOn || viaCard) && shortcut?.kind !== 'nusmods' && (
           // A new key when a shortcut opens or closes, so the flow starts again on the right screen.
           <TodayFlow
             key={shortcut?.kind === 'details' ? `home-${shortcut.task.id}` : shortcut?.kind ?? 'tab'}
