@@ -1,11 +1,10 @@
-// A compact day choice: Today / Tomorrow chips and a button showing the chosen date. The button
+// A compact day choice: a button showing the chosen date. The button
 // opens a pop-up with the Day / Month / Year selector; Done applies it, Cancel keeps the old day.
 import React, { useState } from 'react';
 import { Modal, View } from 'react-native';
-import { addDays } from '../dates';
 import { S } from '../theme';
 import { DateField } from './DateTimeField';
-import { Chip, PrimaryButton } from './UI';
+import { PrimaryButton } from './UI';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -31,13 +30,8 @@ export interface DayPickerProps {
  */
 export function DayPicker({ label, value, today, onChange }: DayPickerProps): React.JSX.Element {
   const [draft, setDraft] = useState<string | null>(null);
-  const tomorrow = addDays(today, 1);
   return (
     <View style={{ gap: 10 }}>
-      <View style={S.wrap}>
-        <Chip title={value === today ? '✓ Today' : 'Today'} label={`${label}: Today`} selected={value === today} onPress={() => onChange(today)} />
-        <Chip title={value === tomorrow ? '✓ Tomorrow' : 'Tomorrow'} label={`${label}: Tomorrow`} selected={value === tomorrow} onPress={() => onChange(tomorrow)} />
-      </View>
       <PrimaryButton title={`📅 ${longDate(value)}`} label={`${label}: ${longDate(value)}. Change day`} variant="outline" onPress={() => setDraft(value)} />
       <Modal visible={draft !== null} transparent animationType="fade" onRequestClose={() => setDraft(null)}>
         <View style={{ flex: 1, justifyContent: 'center', padding: 20, backgroundColor: 'rgba(16, 35, 63, 0.55)' }}>
