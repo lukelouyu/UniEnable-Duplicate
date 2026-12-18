@@ -391,6 +391,7 @@ function ManageScreen({
     setPending(null);
     try {
       await nusmods.remove(batch.id);
+      setItems((now) => now && now.filter((b) => b.id !== batch.id)); // gone now, not after the re-read
       setNotice(`Removed the ${batch.semesterName} import. Your own tasks were not touched.`);
     } catch (e) {
       setNotice(changeErrorMessage('remove this import', e));
