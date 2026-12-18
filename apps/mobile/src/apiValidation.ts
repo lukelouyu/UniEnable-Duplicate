@@ -6,6 +6,8 @@
 //
 // One deliberate leniency: the API leaves an empty optional field out (durationMin, energy,
 // sensory, plannedStart/plannedEnd). If one arrives as null instead, it is treated as left out.
+import type { AuthSessionResponse } from './api';
+import type { Account } from './authTypes';
 import type {
   Activity, Demand, Phrase, Plan, PlanItem, PlanMissed, PlanRound,
 } from './types';
@@ -247,4 +249,36 @@ export function readPlan(body: unknown): Plan | null {
   return {
     date, energyBudget, energy, overBudget, sensoryClose, items, missed, rounds,
   };
+}
+
+// ---------- Accounts (Track A) ----------
+
+/**
+ * Reads `{ "id": "...", "email": "..." }`, an account.
+ * @returns The account, or null if invalid.
+ */
+export function readAccount(value: unknown): Account | null {
+  if (!isJsonObject(value)) return null;
+  const { id, email } = value;
+  return isNonEmptyString(id) && isNonEmptyString(email) ? { id, email } : null;
+}
+
+/**
+ * Reads the answer of register, login and refresh: `{ account, accessToken, refreshToken }`.
+ * @returns The session, or null if invalid.
+ */
+export function readAuthSession(body: unknown): AuthSessionResponse | null {
+  if (!isJsonObject(body)) return null;
+  const account = readAccount(body.account);
+  const { accessToken, refreshToken, claimedTasks } = body;
+  if (!account || !isNonEmptyString(accessToken) || !isNonEmptyString(refreshToken)) return null;
+  const claimed = typeof claimedTasks === 'number' && Number.isInteger(claimedTasks) && claimedTasks >= 0 ? claimedTasks : 0;
+  return {
+    account, accessToken, refreshToken, claimedTasks: claimed,
+  };
+}
+
+/** Reads `{ "revoked": true }`, the answer of signing out. */
+export function readRevoked(body: unknown): boolean {
+  return isJsonObject(body) && body.revoked === true;
 }

@@ -4,7 +4,7 @@
 
 - **Online link:** https://unienabler-api.onrender.com. The app uses it by default.
 - **Try every endpoint in your browser:** https://unienabler-api.onrender.com/api/docs
-- **No login yet. Fake data only:** no real names, phone numbers or student details.
+- **Accounts are optional (v0.2.0).** Guests keep working with just a device ID; see [Accounts](#accounts-v020). Fake data only in fixtures.
 
 ## Endpoints
 
@@ -16,6 +16,11 @@
 | `PATCH` | `/api/activities/:id` | Change a task. Mark done or not done: `{ "completed": true }`. Edit: send only the fields that change, e.g. `{ "name": "Essay draft", "durationMin": 45 }`. Gives back `{ "item": … }` |
 | `DELETE` | `/api/activities/:id` | Delete a task. Gives `{ "deleted": true }` |
 | `GET` | `/api/phrases` | The 9 Talk phrase cards |
+| `POST` | `/api/auth/register` | Make an account and sign in (see Accounts) |
+| `POST` | `/api/auth/login` | Sign in |
+| `POST` | `/api/auth/refresh` | New token pair; the old refresh token stops working |
+| `POST` | `/api/auth/logout` | Sign out (needs `Authorization`) |
+| `GET` | `/api/auth/me` | The signed-in account (needs `Authorization`) |
 
 | `POST` | `/api/plan` | **Plan my day.** Suggested times for one day, with a reason for each. **Nothing is saved** |
 | `POST` | `/api/plan/adopt` | **Use this plan.** Saves the plan's times onto the tasks |
@@ -89,11 +94,30 @@ For a `409`, show the message and offer to make a new plan.
 
 ## Which phone? (`X-Device-Id`)
 
-There's no login yet, so on first launch the app makes a random **device ID** and sends it as the `X-Device-Id` header with every request. Each phone only sees and changes **its own** tasks. `api.ts` does this for you (see `deviceId.ts`), so screens don't need to think about it.
+On first launch the app makes a random **device ID** and sends it as the `X-Device-Id` header with every request. Each phone only sees and changes **its own** tasks. `api.ts` does this for you (see `deviceId.ts`), so screens don't need to think about it.
 
 - Task endpoints without the header give `400`.
 - Another phone's task gives `404`, as if it didn't exist.
 - Phrases are the same for everyone.
+- When signed in, tasks belong to the **account**, not the phone (see below).
+
+## Accounts (v0.2.0)
+
+Signing in is optional. All errors use `{ "error": "…" }`.
+
+| Request | Body | Answer |
+|---|---|---|
+| `POST /api/auth/register` | `{ "email", "password" }` (8–128 characters, no other rules) | `201 { "account": { "id", "email" }, "accessToken", "refreshToken", "claimedTasks" }`. Email already used: `409` with `"code": "account-exists"` |
+| `POST /api/auth/login` | `{ "email", "password" }` | `200`, same shape. Wrong email **or** wrong password: the same `401` |
+| `POST /api/auth/refresh` | `{ "refreshToken" }` | `200`, same shape, with a **new** refresh token. Unknown, expired, already used or signed-out token: `401` |
+| `POST /api/auth/logout` | `Authorization: Bearer <access>`, `{ "refreshToken" }` | `200 { "revoked": true }` |
+| `GET /api/auth/me` | `Authorization: Bearer <access>` | `200 { "id", "email" }` |
+
+- **Access token:** sent as `Authorization: Bearer …` on task and plan requests. Lasts 30 minutes. The app keeps it in memory only.
+- **Refresh token:** lasts 30 days and is replaced on every refresh. Using an old one again signs that account out everywhere. The app keeps it in the phone's secure storage.
+- **Whose tasks:** with a valid `Authorization`, task and plan endpoints use the account's tasks from any phone. Without it, they use this phone's guest tasks. A bad or expired token gives `401` (the app refreshes once and tries again).
+- **Moving guest tasks:** register and login move this phone's guest tasks (from `X-Device-Id`) into the account. `claimedTasks` says how many. After signing out, the phone is a guest again and doesn't see the account's tasks.
+- **Limits:** login and refresh 10 a minute per IP, register 5 a minute; 5 wrong passwords for one email lock it for 15 minutes (`429`).
 
 ## A task
 

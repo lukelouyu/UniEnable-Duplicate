@@ -7,7 +7,11 @@ import { BackButton } from '../components/FormFields';
 import { PrimaryButton } from '../components/UI';
 import { useServices } from '../services/ServiceContext';
 import type { AuthState } from '../authTypes';
+import { isEnabled } from '../featureFlags';
 import { S } from '../theme';
+
+/** Said once after signing in moved this phone's guest tasks into the account (Track A). */
+export const CLAIM_MESSAGE = 'Your tasks from this phone are now in your account.';
 
 /**
  * Plain words for the sign-in state. Never shows tokens; shows the email only when signed in.
@@ -54,13 +58,18 @@ export function AccountScreen({ onBack, onSignIn, onRegister }: AccountScreenPro
     <ScrollView contentContainerStyle={S.scroll}>
       <Text accessibilityRole="header" style={S.h1}>Account</Text>
       <Text style={S.body} accessibilityLiveRegion="polite">{describeAuthState(state)}</Text>
+      {state.status === 'authenticated' && state.claimedTasks ? (
+        <Text style={S.body} accessibilityLiveRegion="polite">{CLAIM_MESSAGE}</Text>
+      ) : null}
       {note && <Text style={S.body} accessibilityLiveRegion="polite">{note}</Text>}
       {signedIn ? (
         <PrimaryButton title="Sign out" variant="outline" onPress={() => { void signOut(); }} />
       ) : (
         <>
           <Text style={S.body}>{"You don't need an account. Today, Talk and Plan my day all work without one."}</Text>
-          <Text style={S.muted}>For now, accounts are kept only until you close the app.</Text>
+          {!isEnabled('accountsEnabled') && (
+            <Text style={S.muted}>For now, accounts are kept only until you close the app.</Text>
+          )}
           <PrimaryButton title="Sign in" onPress={() => { setNote(null); onSignIn(); }} disabled={busy} />
           <PrimaryButton title="Create an account" variant="outline" onPress={() => { setNote(null); onRegister(); }} disabled={busy} />
         </>

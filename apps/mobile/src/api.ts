@@ -8,21 +8,26 @@
 // - X-Device-Id is added here, and only for task and plan requests. Phrases don't need it.
 //   If the device ID isn't available, the request is NOT sent (ApiIdentityError).
 // - Every answer is checked against types.ts at runtime (apiValidation.ts).
-// - Nothing is retried automatically. Adding, changing, deleting and adopting a plan are not
-//   safe to send twice; the caller decides what to do (see the error's `kind`).
+// - Nothing is retried automatically, with one exception (Track A): when signed in, a task or plan
+//   request that gets a 401 asks the session for a new access token ONCE and is sent again
+//   (creates keep the same Idempotency-Key, so the server can't make a second task).
+// - When signed in, task and plan requests carry `Authorization: Bearer <access token>`.
 import { appDeviceIdentity, appGenerateDeviceId } from './services/appDeviceIdentity';
+import { appSession, type SessionLink } from './auth/session';
 import { generateRandomDeviceId } from './services/deviceIdentity';
 import { normalizeApiBaseUrl, resolveApiBaseUrl } from './apiConfig';
 import {
   API_MESSAGES,
   ApiIdentityError,
+  ApiRequestError,
   ApiResponseError,
   ApiUnavailableError,
   errorFromResponse,
 } from './apiErrors';
 import {
-  readDeleted, readItem, readItems, readActivity, readPhrase, readPlan,
+  readAuthSession, readAccount, readDeleted, readItem, readItems, readActivity, readPhrase, readPlan, readRevoked,
 } from './apiValidation';
+import type { Account } from './authTypes';
 import type {
   Activity, ActivityChanges, ActivityQuery, NewActivity, Phrase, Plan, PlanPreferences,
 } from './types';
@@ -77,15 +82,32 @@ export interface ApiClientOptions {
   timeoutMs?: number;
   /** Makes a random Idempotency-Key for each new task. Default: a random UUID from Web Crypto. */
   newIdempotencyKey?: () => string;
+  /** The sign-in session (Track A). Default: none, so every request is a guest request. */
+  session?: SessionLink;
+}
+
+/** What the sign-in endpoints give back. Only the auth service may hold the tokens. */
+export interface AuthSessionResponse {
+  account: Account;
+  accessToken: string;
+  refreshToken: string;
+  /** How many of this phone's guest tasks moved into the account (0 when none). */
+  claimedTasks: number;
 }
 
 type HttpMethod = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 
-/** One request. `scoped` requests carry X-Device-Id; `public` ones never do. */
+/**
+ * One request. `scoped` requests carry X-Device-Id (and the access token when signed in);
+ * `public` ones carry neither; `auth` ones are the sign-in endpoints (X-Device-Id when available,
+ * sign-in error messages, never retried).
+ */
 interface RequestSpec {
   method: HttpMethod;
   path: string;
-  access: 'public' | 'scoped';
+  access: 'public' | 'scoped' | 'auth';
+  /** For `auth` requests that need the signed-in account (logout, me). */
+  bearer?: string;
   body?: unknown;
   /** Sent as Idempotency-Key, so a resent create gives back the first task (DEF-004). */
   idempotencyKey?: string;
@@ -102,6 +124,7 @@ export function createApiClient(options: ApiClientOptions) {
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const doFetch: FetchLike = options.fetch ?? ((url, init) => globalThis.fetch(url, init));
   const makeKey = options.newIdempotencyKey ?? (() => generateRandomDeviceId());
+  const session = options.session;
 
   /** A fresh key for one save, or none if no secure random source is available (the save still goes). */
   function idempotencyKey(): string | undefined {
@@ -136,6 +159,21 @@ export function createApiClient(options: ApiClientOptions) {
    * @throws ApiIdentityError, ApiError, ApiUnavailableError or ApiResponseError (see apiErrors.ts).
    */
   async function send(spec: RequestSpec): Promise<unknown> {
+    const token = spec.access === 'scoped' ? session?.getAccessToken() ?? null : null;
+    try {
+      return await sendOnce(spec, token);
+    } catch (error) {
+      const unauthorized = error instanceof ApiRequestError && error.kind === 'unauthorized';
+      if (!unauthorized || token === null || !session) throw error;
+      // One refresh, shared with any other request that got a 401 at the same time, then one retry.
+      const refreshed = await session.refreshAfterUnauthorized();
+      if (!refreshed) throw error;
+      return sendOnce(spec, session.getAccessToken());
+    }
+  }
+
+  /** Sends one request once. See send(). */
+  async function sendOnce(spec: RequestSpec, accessToken: string | null): Promise<unknown> {
     if (!spec.path.startsWith('/api/') || spec.path.includes('//')) {
       throw new Error(`api.ts: bad path ${spec.path}`); // a programming mistake, not a user error
     }
@@ -143,6 +181,17 @@ export function createApiClient(options: ApiClientOptions) {
     const headers: Record<string, string> = { Accept: 'application/json' };
     if (spec.access === 'scoped') {
       headers['X-Device-Id'] = await deviceIdHeader();
+    }
+    if (spec.access === 'auth') {
+      try {
+        headers['X-Device-Id'] = await deviceIdHeader(); // lets sign-in move this phone's guest tasks
+      } catch {
+        // Signing in still works; this phone's guest tasks just aren't moved this time.
+      }
+    }
+    const bearer = spec.access === 'auth' ? spec.bearer : accessToken;
+    if (bearer) {
+      headers.Authorization = `Bearer ${bearer}`;
     }
     if (spec.idempotencyKey) {
       headers['Idempotency-Key'] = spec.idempotencyKey;
@@ -181,7 +230,12 @@ export function createApiClient(options: ApiClientOptions) {
       }
 
       if (!response.ok) {
-        throw errorFromResponse(response.status, isJson ? body : undefined, response.headers.get('Retry-After'));
+        throw errorFromResponse(
+          response.status,
+          isJson ? body : undefined,
+          response.headers.get('Retry-After'),
+          spec.access === 'auth' ? 'auth' : 'general',
+        );
       }
       if (!isJson || body === undefined) {
         throw new ApiResponseError('malformed-response', API_MESSAGES.malformed, { status: response.status });
@@ -293,6 +347,48 @@ export function createApiClient(options: ApiClientOptions) {
       items(readActivity),
     ),
 
+    // ---------- Accounts (Track A) ----------
+
+    /** Creates an account and signs in. POST /api/auth/register. 409 → ApiError kind 'account-exists'. */
+    register: (email: string, password: string): Promise<AuthSessionResponse> => sendAndRead(
+      {
+        method: 'POST', path: '/api/auth/register', access: 'auth', body: { email, password },
+      },
+      readAuthSession,
+    ),
+
+    /** Signs in. POST /api/auth/login. A wrong email or password is one 401 'unauthorized'. */
+    login: (email: string, password: string): Promise<AuthSessionResponse> => sendAndRead(
+      {
+        method: 'POST', path: '/api/auth/login', access: 'auth', body: { email, password },
+      },
+      readAuthSession,
+    ),
+
+    /** Swaps a refresh token for a new pair. POST /api/auth/refresh. The old token stops working. */
+    refreshSession: (refreshToken: string): Promise<AuthSessionResponse> => sendAndRead(
+      {
+        method: 'POST', path: '/api/auth/refresh', access: 'auth', body: { refreshToken },
+      },
+      readAuthSession,
+    ),
+
+    /** Signs out on the server. POST /api/auth/logout. */
+    logout: (accessToken: string, refreshToken: string | null): Promise<{ revoked: boolean }> => sendAndRead(
+      {
+        method: 'POST', path: '/api/auth/logout', access: 'auth', bearer: accessToken, body: { refreshToken },
+      },
+      (body) => (readRevoked(body) ? { revoked: true } : null),
+    ),
+
+    /** The signed-in account. GET /api/auth/me. */
+    me: (accessToken: string): Promise<Account> => sendAndRead(
+      {
+        method: 'GET', path: '/api/auth/me', access: 'auth', bearer: accessToken,
+      },
+      readAccount,
+    ),
+
     // ---------- Talk (public: no X-Device-Id) ----------
 
     /** The Talk phrase cards, in the API's order. GET /api/phrases. */
@@ -308,5 +404,8 @@ export type ApiClient = ReturnType<typeof createApiClient>;
  * fail-closed DeviceIdentityService (M6; same storage key as the old deviceId.ts).
  */
 export const api: ApiClient = createApiClient({
-  baseUrl: API_BASE, getDeviceId: () => appDeviceIdentity.getDeviceId(), newIdempotencyKey: appGenerateDeviceId,
+  baseUrl: API_BASE,
+  getDeviceId: () => appDeviceIdentity.getDeviceId(),
+  newIdempotencyKey: appGenerateDeviceId,
+  session: appSession,
 });
