@@ -19,13 +19,14 @@ import {
 } from '../dates';
 import { useServices } from '../services/ServiceContext';
 import { S } from '../theme';
-import type { Activity } from '../types';
+import type { Activity, PlanRound } from '../types';
 import { isEnabled } from '../featureFlags';
 import { AddTaskScreen } from './AddTaskScreen';
 import { FixedTaskScreen } from './FixedTaskScreen';
 import { FlexibleTaskScreen } from './FlexibleTaskScreen';
 import { NusmodsFlow } from './NusmodsFlow';
 import { PlanDayScreen } from './PlanDayScreen';
+import { FocusFlow } from './FocusFlow';
 import { TaskDetailsScreen } from './TaskDetailsScreen';
 import { TodayScreen } from './TodayScreen';
 
@@ -37,6 +38,7 @@ type FlowView =
   | { name: 'flexible' }
   | { name: 'nusmods' }
   | { name: 'details'; task: Activity; fromHome?: boolean }
+  | { name: 'focus'; date: string; rounds?: PlanRound[]; taskId?: string; back: FlowView }
   | { name: 'plan'; date: string };
 
 /** Props of TodayFlow. */
@@ -110,6 +112,8 @@ export function TodayFlow({
   const nusmodsOn = isEnabled('nusmodsEnabled') && nusmods !== undefined;
   /** Track B is on: the flag, and a series service to talk to. */
   const seriesOn = isEnabled('seriesEnabled') && series !== undefined;
+  /** Track F is on. */
+  const focusOn = isEnabled('focusEnabled');
   const [view, setView] = useState<FlowView>(
     () => {
       if (initialTask) return { name: 'details', task: initialTask, fromHome: true };
@@ -254,11 +258,24 @@ export function TodayFlow({
         onBack={back}
         onDelete={deleted}
         onSeriesChanged={seriesOn ? seriesChanged : undefined}
+        onFocus={focusOn ? () => setView({ name: 'focus', date: view.task.date, taskId: view.task.id, back: view }) : undefined}
       />
     );
   }
   if (view.name === 'plan') {
-    return <PlanDayScreen date={view.date} today={today} onBack={() => setView({ name: 'list' })} />;
+    const planView = view;
+    return (
+      <PlanDayScreen date={view.date} today={today} onBack={() => setView({ name: 'list' })}
+        onFocus={focusOn ? (plan) => setView({ name: 'focus', date: plan.date, rounds: plan.rounds, back: planView }) : undefined} />
+    );
+  }
+  if (view.name === 'focus') {
+    const { back } = view;
+    return (
+      <FocusFlow date={view.date} rounds={view.rounds} taskId={view.taskId}
+        onBack={() => setView(back.name === 'plan' ? { name: 'list' } : back)}
+        onNewPlan={() => setView({ name: 'plan', date: view.date })} />
+    );
   }
 
   const hidden = [...hiddenElsewhere, ...sending, ...(pending ? [pending.id] : [])];

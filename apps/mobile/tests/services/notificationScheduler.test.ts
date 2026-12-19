@@ -2,7 +2,7 @@
 // scheduled notifications in step with it, with a fake notification driver.
 import { describe, expect, it, jest } from '@jest/globals';
 import {
-  createNotificationScheduler, plannedReminders, PRIVATE_BODY, type PlannedReminder, type ReminderDriver,
+  createNotificationScheduler, plannedReminders, PRIVATE_BODY, PRIVATE_BREAK_BODY, type PlannedReminder, type ReminderDriver,
   type ReminderPermission,
 } from '../../src/services/notificationScheduler';
 import type { Activity } from '../../src/types';
@@ -164,5 +164,41 @@ describe('notification scheduler', () => {
     scheduled.set('something-else', { id: 'something-else', fireAt: NOW, title: '', body: '' });
     await scheduler.refresh();
     expect(driver.cancel).not.toHaveBeenCalledWith('something-else');
+  });
+});
+
+describe('break prompt (Track F)', () => {
+  const AT = new Date('2026-12-18T02:00:00Z');
+
+  it('T-FOC-30 private by default: no task name', async () => {
+    const { scheduler, scheduled } = setup();
+    expect(await scheduler.notifyBreakOver(AT, 'Essay draft')).toBe('scheduled');
+    const b = scheduled.get('focus:break');
+    expect(b?.body).toBe(PRIVATE_BREAK_BODY);
+    expect(`${b?.title} ${b?.body}`).not.toContain('Essay draft');
+  });
+
+  it('T-FOC-31 uses the same privacy setting as reminders', async () => {
+    const { scheduler, scheduled } = setup();
+    await scheduler.setPrivacy('detailed');
+    await scheduler.notifyBreakOver(AT, 'Essay draft');
+    expect(scheduled.get('focus:break')?.title).toBe('Essay draft');
+  });
+
+  it('T-FOC-32 only one at a time, cancelled on demand, and reminder refreshes leave it alone', async () => {
+    const { scheduler, scheduled } = setup();
+    await scheduler.notifyBreakOver(AT, 'A');
+    await scheduler.notifyBreakOver(new Date(AT.getTime() + 60_000), 'A');
+    await scheduler.refresh();
+    expect([...scheduled.keys()].filter((k) => k === 'focus:break')).toHaveLength(1);
+    await scheduler.cancelBreakOver();
+    expect(scheduled.has('focus:break')).toBe(false);
+  });
+
+  it('T-FOC-33 without permission nothing is scheduled and nothing is asked', async () => {
+    const { scheduler, scheduled, driver } = setup('undetermined');
+    expect(await scheduler.notifyBreakOver(AT, 'A')).toBe('no-permission');
+    expect(scheduled.size).toBe(0);
+    expect(driver.requestPermission).not.toHaveBeenCalled();
   });
 });

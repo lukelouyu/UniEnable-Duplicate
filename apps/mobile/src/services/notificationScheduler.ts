@@ -50,7 +50,19 @@ export interface ReminderService {
   setPrivacy(privacy: ReminderPrivacy): Promise<ReminderResult>;
   /** Reloads the tasks and makes the scheduled reminders match. Call after every data change. */
   refresh(): Promise<ReminderResult>;
+  /**
+   * Track F: one "your break is over" prompt at `at`, worded by the privacy setting. Never asks for
+   * permission; without it nothing is scheduled. Replaces any earlier break prompt.
+   * @param taskName - Shown only when the student chose to show task names.
+   */
+  notifyBreakOver(at: Date, taskName: string): Promise<ReminderResult>;
+  /** Track F: cancels the break prompt (skipped break, paused, or left the timer). */
+  cancelBreakOver(): Promise<void>;
 }
+
+/** The private break prompt: no task name. */
+export const PRIVATE_BREAK_BODY = 'Your break is over';
+const BREAK_ID = 'focus:break';
 
 /** The private lock-screen text: no task name. */
 export const PRIVATE_BODY = 'Time for your task';
@@ -157,5 +169,27 @@ export function createNotificationScheduler(deps: SchedulerDeps): ReminderServic
       return serial(sync);
     },
     refresh: () => serial(sync),
+    notifyBreakOver: (at, taskName) => serial(async () => {
+      try {
+        if (await deps.driver.getPermission() !== 'granted') return 'no-permission';
+        if ((await deps.driver.scheduledIds()).includes(BREAK_ID)) await deps.driver.cancel(BREAK_ID);
+        await deps.driver.schedule(privacy === 'detailed'
+          ? { id: BREAK_ID, fireAt: at, title: taskName, body: 'Break over. Start the next round when you’re ready.' }
+          : { id: BREAK_ID, fireAt: at, title: 'UniEnable', body: PRIVATE_BREAK_BODY });
+        return 'scheduled';
+      } catch {
+        return 'failed';
+      }
+    }),
+    cancelBreakOver: async () => {
+      await serial(async () => {
+        try {
+          if ((await deps.driver.scheduledIds()).includes(BREAK_ID)) await deps.driver.cancel(BREAK_ID);
+          return 'scheduled';
+        } catch {
+          return 'failed';
+        }
+      });
+    },
   };
 }

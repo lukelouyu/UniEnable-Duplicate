@@ -38,6 +38,8 @@ export interface TaskDetailsScreenProps {
   onSeriesChanged?: (message: string) => void;
   /** Opens a series session straight on its delete-scope choice (Delete from the activity list). */
   startDeleting?: boolean;
+  /** Track F: opens the focus timer on this task's rounds. Given only when focusEnabled is on. */
+  onFocus?: () => void;
 }
 
 /** What the series part of the screen is doing. */
@@ -56,7 +58,7 @@ function scopeWords(scope: SeriesScope): string {
  * @returns The screen.
  */
 export function TaskDetailsScreen({
-  task: given, today, onBack, onDelete, onSeriesChanged, startDeleting = false,
+  task: given, today, onBack, onDelete, onSeriesChanged, startDeleting = false, onFocus,
 }: TaskDetailsScreenProps): React.JSX.Element {
   const { activities, series } = useServices();
   const [mode, setMode] = useState<SeriesMode>(startDeleting && given.seriesId ? 'delete' : 'idle');
@@ -233,6 +235,9 @@ export function TaskDetailsScreen({
         </>
       ) : (
         <PrimaryButton title={saving ? 'Saving…' : 'Mark done'} onPress={() => { void setCompleted(true); }} disabled={saving} />
+      )}
+      {!done && onFocus && task.plannedStart && task.durationMin !== undefined && (
+        <PrimaryButton title="Start focus rounds" variant="outline" onPress={onFocus} disabled={saving} />
       )}
       {seriesTools ? (
         <>
