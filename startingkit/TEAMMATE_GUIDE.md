@@ -26,6 +26,7 @@ If you are stuck for more than 30 minutes on one step, message Luke with a scree
    - [3.2 Start the app](#32-start-the-app)
    - [3.3 Open it on your phone](#33-open-it-on-your-phone)
    - [3.4 Common problems](#34-common-problems)
+   - [3.5 On a Mac: the iOS Simulator and a real iPhone](#35-on-a-mac-the-ios-simulator-and-a-real-iphone)
 - [4. Learn how to code in React Native](#4-learn-how-to-code-in-react-native) *(week 1)*
    - [4.1 What React Native is, in one paragraph](#41-what-react-native-is-in-one-paragraph)
    - [4.2 How a screen file is built](#42-how-a-screen-file-is-built)
@@ -282,6 +283,10 @@ To stop everything, click the terminal and press **Ctrl + C**.
 | Phone says *"Could not connect"* | Same Wi-Fi? Try `npx expo start --tunnel` inside `apps/mobile` |
 | Expo Go says the **SDK version isn't supported** | Update Expo Go from the app store. If it still fails, tell Luke |
 | Something strange after pulling new code | Run `npm install`, then `npx expo start -c` (the `-c` clears Expo's cache) |
+
+### 3.5 On a Mac: the iOS Simulator and a real iPhone
+
+Have a MacBook? Follow **[MACBOOK_IOS_TESTING.md](MACBOOK_IOS_TESTING.md)**. It covers Expo Go in the Xcode Simulator, a development build (needed for Speak to type and reminders), and installing it on a real iPhone with VoiceOver.
 
 <sub>[↑ Back to contents](#contents)</sub>
 

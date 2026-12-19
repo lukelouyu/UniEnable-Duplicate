@@ -16,3 +16,7 @@ apps/mobile/.env.local
 # each is listed with its SHA-256 in docs/qa/EVIDENCE_MANIFEST.md.
 docs/qa/**/*.xml
 docs/superpowers/evidence/**/*.png
+
+# Native folders made by expo prebuild / expo run on each machine
+apps/mobile/ios/
+apps/mobile/android/
