@@ -33,6 +33,7 @@ export const C = {
   dangerLight: '#FCE1DE',
   logoBlue: '#215FC1',     // logo only
   logoTeal: '#5ED2B7',     // logo only
+  tomato: '#C62828',       // the focus timer's header box (white text on it passes AA)
   // Old names, kept so the old screens still work. They now point at Figma colours.
   blue: '#194BBD', blueLight: '#E1EBFF',
   purple: '#194BBD', purpleLight: '#E1EBFF',

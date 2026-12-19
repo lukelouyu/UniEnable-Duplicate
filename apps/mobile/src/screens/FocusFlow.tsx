@@ -4,9 +4,9 @@
 // The timer lives in memory only (like chat); nothing is saved or sent.
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  AccessibilityInfo, ScrollView, StyleSheet, Switch, Text, View,
+  AccessibilityInfo, ScrollView, StyleSheet, Switch, Text, View, useWindowDimensions,
 } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
+import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 import { BackButton } from '../components/FormFields';
 import { InlineError, PrimaryButton } from '../components/UI';
 import {
@@ -14,7 +14,7 @@ import {
   type FocusState,
 } from '../focus/focusTimer';
 import { useServices } from '../services/ServiceContext';
-import { C, F, S } from '../theme';
+import { C, F, S, SIZE } from '../theme';
 import type { PlanRound } from '../types';
 
 /** Props of FocusFlow. */
@@ -180,12 +180,11 @@ export function FocusFlow({
   if (state.status === 'on-break') {
     const long = r.breakMinutes > 5;
     return (
-      <Screen title={long ? 'Long break' : 'Break'} onBack={onBack}>
-        <Clock ms={left} />
+      <Screen onBack={onBack}>
         <Text style={[S.muted, styles.caption]} accessibilityLiveRegion="polite">
           {`Round ${state.index + 1} done. Take a ${r.breakMinutes}-minute break.`}
         </Text>
-        <Ring ms={left} totalMs={r.breakMinutes * 60000} label="Break time gone" />
+        <Ring ms={left} totalMs={r.breakMinutes * 60000} label={long ? 'Long break' : 'Break'} />
         <PrimaryButton title="End break now" onPress={() => setState(skipBreak(state))} />
         <PrimaryButton title="Time left" variant="outline" label="Say the break time left" onPress={announce} />
       </Screen>
@@ -193,10 +192,8 @@ export function FocusFlow({
   }
 
   return (
-    <Screen title={r.name} onBack={onBack}>
-      <Clock ms={left} />
-      <Text style={[S.muted, styles.caption]} accessibilityLiveRegion="polite">{`Focus · ${which}`}</Text>
-      <Ring ms={left} totalMs={r.minutes * 60000} label="Time gone" />
+    <Screen onBack={onBack}>
+      <Ring ms={left} totalMs={r.minutes * 60000} label={`Focus · ${which}`} />
       <PrimaryButton title="Pause" label={`Pause round ${state.index + 1}`} onPress={() => setState(pause(state, now()))} />
       <PrimaryButton title="Time left" variant="outline" label="Say the time left" onPress={announce} />
     </Screen>
@@ -207,13 +204,11 @@ function only(rounds: readonly PlanRound[], taskId?: string): PlanRound[] {
   return taskId ? rounds.filter((r) => r.id === taskId) : [...rounds];
 }
 
-/** A plain focus screen (slides 26, 27, 29): tomato, centred title, then the rest. */
-function Screen({ title, onBack, children }: { title: string; onBack: () => void; children: React.ReactNode }) {
+/** The running round and the break: just the ring and its buttons. The ring's label is the screen's header. */
+function Screen({ onBack, children }: { onBack: () => void; children: React.ReactNode }) {
   return (
     <ScrollView contentContainerStyle={S.scroll}>
       <BackButton onPress={onBack} />
-      <Tomato />
-      <Text accessibilityRole="header" style={[S.h2, styles.center]}>{title}</Text>
       {children}
     </ScrollView>
   );
@@ -226,7 +221,10 @@ function Prompt({
   return (
     <ScrollView contentContainerStyle={S.scroll}>
       <BackButton onPress={onBack} />
-      <Tomato />
+      <View style={styles.header}>
+        <Tomato />
+        <Text style={[S.h2, styles.headerText]}>Focus timer</Text>
+      </View>
       <View style={styles.card}>
         <Text style={[styles.tag, tone === 'warning' ? styles.tagWarning : styles.tagInfo]}>{tag}</Text>
         <Text accessibilityRole="header" style={S.h3}>{title}</Text>
@@ -236,11 +234,17 @@ function Prompt({
   );
 }
 
-/** Decorative: hidden from screen readers. */
+/** A white tomato, drawn to sit on the red header box. Decorative: hidden from screen readers. */
 function Tomato() {
   return (
-    <Text style={styles.tomato} accessible={false} importantForAccessibility="no-hide-descendants"
-      accessibilityElementsHidden>{'\u{1F345}'}</Text>
+    <View accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+      <Svg width={36} height={36} viewBox="0 0 56 56">
+        <Ellipse cx={28} cy={33} rx={23} ry={20} fill={C.paper} />
+        <Path d="M28 11 L31 17 L38 15 L34 20 L40 24 L31 23 L28 28 L25 23 L16 24 L22 20 L18 15 L25 17 Z"
+          fill={C.paper} stroke={C.tomato} strokeWidth={1.5} strokeLinejoin="round" />
+        <Rect x={26.5} y={4} width={3} height={9} rx={1.5} fill={C.paper} />
+      </Svg>
+    </View>
   );
 }
 
@@ -252,25 +256,32 @@ function Clock({ ms }: { ms: number }) {
   );
 }
 
-const RING = 170;
-const STROKE = 12;
+const STROKE = 16;
+/** Space between the ring and each side of the screen (radius 18 less than edge to edge). */
+const EDGE = 28;
 
-/** Below the big clock: a ring that fills as the time runs, with the time gone inside. Decorative. */
+/**
+ * The one clock (running round and break): a ring as wide as the screen that fills as the time
+ * runs, with the countdown inside. The ring is decorative; the countdown is read out as words.
+ */
 function Ring({ ms, totalMs, label }: { ms: number; totalMs: number; label: string }) {
-  const rad = (RING - STROKE) / 2;
+  const size = useWindowDimensions().width - EDGE * 2;
+  const rad = (size - STROKE) / 2;
   const len = 2 * Math.PI * rad;
   const done = totalMs > 0 ? Math.min(1, Math.max(0, 1 - ms / totalMs)) : 0;
   return (
-    <View style={styles.ring} accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-      <Svg width={RING} height={RING}>
-        <Circle cx={RING / 2} cy={RING / 2} r={rad} stroke={C.primaryLight} strokeWidth={STROKE} fill={C.paper} />
-        <Circle cx={RING / 2} cy={RING / 2} r={rad} stroke={C.primary} strokeWidth={STROKE} fill="none"
-          strokeLinecap="round" strokeDasharray={`${len * done} ${len}`}
-          transform={`rotate(-90 ${RING / 2} ${RING / 2})`} />
-      </Svg>
-      <View style={styles.ringInside}>
-        <Text style={styles.ringTime}>{clock(Math.max(0, totalMs - ms))}</Text>
-        <Text style={styles.ringLabel}>{label.toUpperCase()}</Text>
+    <View style={[styles.ring, { width: size, height: size }]}>
+      <View accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        <Svg width={size} height={size}>
+          <Circle cx={size / 2} cy={size / 2} r={rad} stroke={C.primaryLight} strokeWidth={STROKE} fill={C.paper} />
+          <Circle cx={size / 2} cy={size / 2} r={rad} stroke={C.primary} strokeWidth={STROKE} fill="none"
+            strokeLinecap="round" strokeDasharray={`${len * done} ${len}`}
+            transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+        </Svg>
+      </View>
+      <View style={[styles.ringInside, { paddingHorizontal: STROKE + size * 0.08 }]}>
+        <Clock ms={ms} />
+        <Text accessibilityRole="header" style={styles.ringLabel} accessibilityLiveRegion="polite">{label}</Text>
       </View>
     </View>
   );
@@ -278,19 +289,23 @@ function Ring({ ms, totalMs, label }: { ms: number; totalMs: number; label: stri
 
 const styles = StyleSheet.create({
   center: { textAlign: 'center' },
-  tomato: { fontSize: 44, lineHeight: 52, textAlign: 'center' },
+  // Like a Singpass button: one red bar, white icon and white words on one line, on a light background.
+  header: {
+    backgroundColor: C.tomato, borderRadius: 12, minHeight: 64, paddingVertical: 12, paddingHorizontal: 20,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12,
+  },
+  headerText: { color: C.paper, flexShrink: 1 },
   clock: {
     fontFamily: F.bold, fontSize: 140, lineHeight: 150, width: '100%', color: C.ink, textAlign: 'center',
     fontVariant: ['tabular-nums'],
   },
   caption: { textAlign: 'center' },
-  ring: { alignSelf: 'center', width: RING, height: RING },
+  // Wider than the screen padding: 10 px from each edge.
+  ring: { alignSelf: 'center', marginHorizontal: -(SIZE.screenPadding - EDGE), marginBottom: 24 },
   ringInside: {
     position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center',
-    paddingHorizontal: 28,
   },
-  ringTime: { fontFamily: F.bold, fontSize: 32, lineHeight: 40, color: C.ink, fontVariant: ['tabular-nums'] },
-  ringLabel: { fontFamily: F.bold, fontSize: 12, lineHeight: 16, color: C.muted, textAlign: 'center' },
+  ringLabel: { fontFamily: F.regular, fontSize: 18, lineHeight: 24, color: C.muted, textAlign: 'center' },
   card: { backgroundColor: C.paper, borderRadius: 20, padding: 16, gap: 14 },
   tag: {
     alignSelf: 'stretch', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6,
