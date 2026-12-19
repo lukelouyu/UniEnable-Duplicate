@@ -11,3 +11,17 @@ jest.mock('expo-crypto', () => ({
 }));
 
 jest.mock('@react-native-async-storage/async-storage', () => jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'));
+
+// Phone-only modules the app's services import (Track A secure storage, Track C notifications).
+// The acceptance checks run with every v0.2.0 flag off, so these are never called; they only
+// need to load in Node.
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: async () => null,
+  setItemAsync: async () => undefined,
+  deleteItemAsync: async () => undefined,
+}));
+jest.mock('expo-notifications', () => ({}));
+// The services touch React Native only for Platform; the rest of it can't load in plain Node.
+jest.mock('react-native', () => ({
+  Platform: { OS: 'android', select: (o: Record<string, unknown>) => o.android ?? o.default },
+}));

@@ -4,7 +4,6 @@
 // loaded lazily: when the module is missing (Expo Go, web, tests) the app gets the no-op service
 // and Voice conversation stays a typed chat. Nothing heard is recorded, saved or sent by the app;
 // we ask the phone to recognise on the device whenever it can.
-import { requireOptionalNativeModule } from 'expo-modules-core';
 import type { MicPermission, SpeechRecognitionHandlers, SpeechRecognitionService } from './contracts';
 
 /** Shown when the phone can't turn speech into text here. */
@@ -47,8 +46,11 @@ export function createNoopSpeechRecognition(): SpeechRecognitionService {
  */
 export function loadRecognitionEngine(): RecognitionEngine | null {
   try {
-    // Ask first, so the package (which throws on import without its native half) is never loaded in Expo Go.
-    if (!requireOptionalNativeModule('ExpoSpeechRecognition')) return null;
+    // Ask first, so the package (which throws on import without its native half) is never loaded in
+    // Expo Go. Loaded here, not at the top, so plain Node (the acceptance suite) never loads it either.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- see above
+    const core = require('expo-modules-core') as { requireOptionalNativeModule(name: string): unknown };
+    if (!core.requireOptionalNativeModule('ExpoSpeechRecognition')) return null;
     // eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy: the module throws on import in Expo Go
     const mod = require('expo-speech-recognition') as { ExpoSpeechRecognitionModule: RecognitionEngine };
     return mod.ExpoSpeechRecognitionModule ?? null;
