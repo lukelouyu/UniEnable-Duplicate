@@ -10,7 +10,7 @@
 import type { Services } from './ServiceContext';
 import { createExpoSpeechService } from './expoSpeechService';
 import { createSpeechRecognitionService } from './speechRecognitionService';
-import { createAudioPreferences } from '../voice/spokenHints';
+import { createAudioPreferences } from '../voice/audioPreferences';
 import { api, type ApiClient } from '../api';
 import { createRemoteActivityService } from './remoteActivityService';
 import { createRemotePhraseService } from './remotePhraseService';

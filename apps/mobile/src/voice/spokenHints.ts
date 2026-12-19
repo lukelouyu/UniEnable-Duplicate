@@ -8,14 +8,7 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import type { AudioPreferences, SpeechService } from '../services/contracts';
 
-/** Makes the audio settings for this session (kept in memory, like chat). */
-export function createAudioPreferences(): AudioPreferences {
-  let hints = false;
-  return {
-    spokenHints: () => hints,
-    setSpokenHints: (on) => { hints = on; },
-  };
-}
+export { createAudioPreferences } from './audioPreferences';
 
 /**
  * Whether a hint should be spoken.
