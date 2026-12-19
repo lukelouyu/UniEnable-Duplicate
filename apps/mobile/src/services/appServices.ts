@@ -9,6 +9,8 @@
 // - everything else: not-ready stand-ins, replaced by the milestone that builds each one.
 import type { Services } from './ServiceContext';
 import { createExpoSpeechService } from './expoSpeechService';
+import { createSpeechRecognitionService } from './speechRecognitionService';
+import { createAudioPreferences } from '../voice/spokenHints';
 import { api, type ApiClient } from '../api';
 import { createRemoteActivityService } from './remoteActivityService';
 import { createRemotePhraseService } from './remotePhraseService';
@@ -104,5 +106,9 @@ function createBaseServices(client: AppClient, auth?: AuthService): Services {
     auth: chooseAuth(client, auth), // Track A behind accountsEnabled
     series: chooseSeries(client), // Track B behind seriesEnabled
     nusmods: chooseNusmods(client), // Track D behind nusmodsEnabled
+    // Track E behind voiceEnabled: with the flag off nothing loads and no mic permission is asked.
+    ...(isEnabled('voiceEnabled')
+      ? { voice: { recognition: createSpeechRecognitionService(), preferences: createAudioPreferences() } }
+      : {}),
   };
 }

@@ -14,7 +14,14 @@
     "plugins": [
       "expo-font",
       "expo-secure-store",
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "UniEnable uses the microphone only while you press Speak to type, to turn your words into text.",
+          "speechRecognitionPermission": "UniEnable turns your speech into text on this phone. Nothing is recorded or saved."
+        }
+      ]
     ]
   }
 }

@@ -27,6 +27,8 @@ import { NusmodsFlow } from './src/screens/NusmodsFlow';
 import { TodayFlow } from './src/screens/TodayFlow';
 import { TalkFlow } from './src/screens/TalkFlow';
 import { UnavailableScreen } from './src/screens/UnavailableScreen';
+import { AudioHelpScreen } from './src/screens/AudioHelpScreen';
+import { RECOGNITION_UNAVAILABLE } from './src/services/speechRecognitionService';
 import type { Activity, Phrase } from './src/types';
 import { createAppServices } from './src/services/appServices';
 import { ServiceProvider, type Services, useServices } from './src/services/ServiceContext';
@@ -67,6 +69,12 @@ export function decideBack(state: { overlay: boolean; tab: TabId; shortcut: bool
 
 /** Quick-start note on the chat opened by Home's Voice conversation. */
 const VOICE_NOTE = 'Listening isn’t available yet. Type, or use Speak on a phrase.';
+
+/** The note for Voice conversation: v0.1.0's, or (Track E) none when this phone can listen. */
+function voiceNote(voice: Services['voice']): string {
+  if (!voice) return VOICE_NOTE;
+  return voice.recognition.isAvailable ? '' : RECOGNITION_UNAVAILABLE;
+}
 
 /**
  * The root of the app, with services that tests can replace.
@@ -125,7 +133,7 @@ type Shortcut = { kind: 'details'; task: Activity } | { kind: 'chat' } | { kind:
  * @returns The frame.
  */
 function AppFrame({ now, venueOf }: Pick<AppProps, 'now' | 'venueOf'>): React.JSX.Element {
-  const { auth, nusmods } = useServices();
+  const { auth, nusmods, voice } = useServices();
   const authState = useAuthState();
   const [tab, setTab] = useState<TabId>('home');
   /** Sign in or Create an account, shown over the Account tab, or null. */
@@ -223,7 +231,12 @@ function AppFrame({ now, venueOf }: Pick<AppProps, 'now' | 'venueOf'>): React.JS
           <RegisterScreen initialEmail={email} onDone={() => goTo('account', '')}
             onSignIn={(typed) => goTo('login', typed)} onBack={() => goTo('account')} />
         )}
-        {!shown && notYet !== null && <UnavailableScreen feature={notYet} onBack={() => setUnavailable(null)} />}
+        {!shown && notYet === 'Audio help' && voice && (
+          <AudioHelpScreen preferences={voice.preferences} onDone={() => setUnavailable(null)} />
+        )}
+        {!shown && notYet !== null && !(notYet === 'Audio help' && voice) && (
+          <UnavailableScreen feature={notYet} onBack={() => setUnavailable(null)} />
+        )}
         {!covered && tab === 'home' && (
           <HomeScreen
             now={now}
@@ -274,7 +287,7 @@ function AppFrame({ now, venueOf }: Pick<AppProps, 'now' | 'venueOf'>): React.JS
             myPhrases={myPhrases}
             onAddMyPhrase={addMyPhrase}
             adjust={(list) => applyChanges(list, phraseChanges)}
-            initialChatNote={shortcut?.kind === 'chat' ? VOICE_NOTE : undefined}
+            initialChatNote={shortcut?.kind === 'chat' ? voiceNote(voice) : undefined}
             onExit={goHome}
           />
         )}
