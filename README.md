@@ -46,6 +46,8 @@ cd apps/mobile; npx expo start --dev-client
 
 Open the UniEnable dev app on your phone and pick the server. Rebuild only when a native package is added; normal code changes reload as before.
 
+**On a MacBook?** [startingkit/MACBOOK_IOS_TESTING.md](startingkit/MACBOOK_IOS_TESTING.md) shows how to run the app in the Xcode iOS Simulator and on a real iPhone, with or without an Apple developer account.
+
 ### Feature flags
 
 Each v0.2.0 feature is off until its flag is on. The flags live in `apps/mobile/src/featureFlags.ts`. To turn one on, add a line to `apps/mobile/.env.local` and restart with `npx expo start -c`:

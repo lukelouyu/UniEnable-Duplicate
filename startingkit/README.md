@@ -9,6 +9,7 @@ Everything you need to start working on UniEnabler 2.0 is in this folder. **Read
 | 3 | [M1_FIRST_STEP.md](M1_FIRST_STEP.md) | Your first milestone, step by step with all the code: the Today screen and the tab bar | 1 day |
 | 4 | [design/README.md](design/README.md) | How to turn the Figma design into the app: colours, fonts, icons, logo, and a picture of every screen | when you build a screen |
 | 5 | [PLANNER_ALGORITHM.md](PLANNER_ALGORITHM.md) | How "Plan my day" works, and how to change it safely with tests | when you work on M10 |
+| 6 | [MACBOOK_IOS_TESTING.md](MACBOOK_IOS_TESTING.md) | On a Mac: run the app in the Xcode iOS Simulator and on a real iPhone (development build, VoiceOver, notifications, microphone) | when you test on iOS |
 
 ## What else is here
 
@@ -19,6 +20,7 @@ startingkit/
   WORKFLOW.md              ← 2. the build order
   M1_FIRST_STEP.md         ← 3. your first milestone
   PLANNER_ALGORITHM.md     ← 5. the planner
+  MACBOOK_IOS_TESTING.md   ← 6. testing on a Mac and an iPhone
   images/                  ← pictures used in the guides
   design/
     README.md              ← 4. the design guide
