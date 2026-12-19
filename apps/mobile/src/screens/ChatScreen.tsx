@@ -1,15 +1,18 @@
 // Conversation (M5, Figma "Talk · shared conversation"): a typed Me / Them chat on one phone.
 // Pick who is writing, type, Send. Clear asks first. Kept in memory only (ChatService).
-// Voice (listen, record, play) is not part of M5.
-import React, { useRef, useState } from 'react';
+// Track E (voiceEnabled): a microphone button turns speech into text in the message box, as a
+// draft the student checks and edits before Send. Without a microphone the chat works as before.
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Keyboard, KeyboardAvoidingView, ScrollView, Text, TextInput, View,
 } from 'react-native';
 import { BackButton } from '../components/FormFields';
-import { Chip, InfoBanner, PrimaryButton } from '../components/UI';
+import { Chip, InfoBanner, InlineError, PrimaryButton } from '../components/UI';
 import type { ChatMessage, Speaker } from '../services/contracts';
 import { CHAT_MESSAGE_MAX } from '../services/memoryChatService';
 import { useServices } from '../services/ServiceContext';
+import { MIC_DENIED } from '../services/speechRecognitionService';
+import { useSpokenHint } from '../voice/spokenHints';
 import { C, S, SIZE } from '../theme';
 
 /** Who is shown as the writer of a message (glossary: Me / Them). */
@@ -53,7 +56,14 @@ function Bubble({ message }: { message: ChatMessage }): React.JSX.Element {
  * @returns The screen.
  */
 export function ChatScreen({ onBack, note }: ChatScreenProps): React.JSX.Element {
-  const { chat } = useServices();
+  const { chat, voice, speech } = useServices();
+  const hint = useSpokenHint(voice?.preferences, speech);
+  // Track E: 'off' after "Continue without a mic" (or when this phone can't listen).
+  const [mic, setMic] = useState<'idle' | 'listening' | 'denied' | 'off'>(voice?.recognition.isAvailable ? 'idle' : 'off');
+  const [heard, setHeard] = useState(false);
+  const [micError, setMicError] = useState<string | null>(null);
+  const draftBase = useRef('');
+  useEffect(() => () => { if (voice) voice.recognition.stop(); }, [voice]);
   const [messages, setMessages] = useState<readonly ChatMessage[]>(() => chat.list());
   const [speaker, setSpeaker] = useState<Speaker>('me');
   const [draft, setDraft] = useState('');
@@ -79,6 +89,37 @@ export function ChatScreen({ onBack, note }: ChatScreenProps): React.JSX.Element
     chat.clear();
     setMessages(chat.list());
     setConfirmClear(false);
+  }
+
+  async function listen(): Promise<void> {
+    if (!voice) return;
+    setMicError(null);
+    if (await voice.recognition.requestPermission() !== 'granted') { setMic('denied'); return; }
+    setSpeaker('me'); // what the student says is their own message
+    draftBase.current = draft.trim();
+    setHeard(false);
+    setMic('listening');
+    hint('Listening');
+    try {
+      await voice.recognition.start({
+        onText: (text) => {
+          const base = draftBase.current;
+          setDraft(base && text ? `${base} ${text}` : base || text);
+          if (text) setHeard(true);
+        },
+        onError: (message) => {
+          if (message === MIC_DENIED) setMic('denied');
+          setMicError(message === MIC_DENIED ? null : message);
+        },
+        onEnd: () => {
+          setMic((m) => (m === 'listening' ? 'idle' : m));
+          hint('Stopped listening');
+        },
+      });
+    } catch (e) {
+      setMic('idle');
+      setMicError(e instanceof Error ? e.message : 'Listening couldn’t start. Try again, or type instead.');
+    }
   }
 
   const canSend = draft.trim() !== '';
@@ -114,6 +155,12 @@ export function ChatScreen({ onBack, note }: ChatScreenProps): React.JSX.Element
           </View>
         )}
         <Text style={S.muted}>This conversation stays on this phone and is gone when you close the app.</Text>
+        {voice?.recognition.isAvailable && (
+          <Text style={S.muted}>
+            Speak to type turns your words into text on this phone. UniEnable doesn’t record or save what you say.
+            Ask before you listen to another person.
+          </Text>
+        )}
       </ScrollView>
       <View
         testID="chat-composer"
@@ -132,7 +179,29 @@ export function ChatScreen({ onBack, note }: ChatScreenProps): React.JSX.Element
           maxLength={CHAT_MESSAGE_MAX}
           style={S.field}
         />
+        {mic === 'listening' && (
+          <Text style={S.body} accessibilityLiveRegion="polite">Listening… speak now, then press Stop listening.</Text>
+        )}
+        {mic === 'idle' && heard && (
+          <Text style={S.muted} accessibilityLiveRegion="polite">Check the words, then press Send. You can edit them first.</Text>
+        )}
+        {micError && <InlineError>{micError}</InlineError>}
+        {mic === 'denied' && (
+          <View accessibilityRole="alert" style={[S.card, { gap: 12 }]}>
+            <Text style={S.h3}>Microphone unavailable</Text>
+            <Text style={S.body}>{MIC_DENIED}</Text>
+            <PrimaryButton title="Continue without a mic" variant="outline" onPress={() => setMic('off')} />
+          </View>
+        )}
         <PrimaryButton title="Send" onPress={send} disabled={!canSend} />
+        {(mic === 'idle' || mic === 'listening') && (
+          <PrimaryButton
+            title={mic === 'listening' ? 'Stop listening' : 'Speak to type'}
+            label={mic === 'listening' ? 'Stop listening' : 'Speak to type my message'}
+            variant="quiet"
+            onPress={() => { if (mic === 'listening') voice?.recognition.stop(); else void listen(); }}
+          />
+        )}
       </View>
     </KeyboardAvoidingView>
   );

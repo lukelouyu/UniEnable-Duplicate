@@ -75,6 +75,40 @@ export interface SpeechService {
   getStatus(): SpeechStatus;
 }
 
+/** The answer to the microphone permission question. */
+export type MicPermission = 'granted' | 'denied';
+
+/** What a listening session reports back (Track E). */
+export interface SpeechRecognitionHandlers {
+  /** The words heard so far; `final` is true for the last result of the session. */
+  onText(text: string, final: boolean): void;
+  /** A problem, in plain words. The session then ends. */
+  onError(message: string): void;
+  /** The session ended (after the last result, an error or stop()). */
+  onEnd(): void;
+}
+
+/**
+ * Speech to text on the phone (Track E, voiceEnabled). Nothing heard is saved or sent by the app.
+ * When the phone can't recognise speech, isAvailable is false and the chat stays typed only.
+ */
+export interface SpeechRecognitionService {
+  readonly isAvailable: boolean;
+  /** Asks for the microphone. The student can say no; the chat still works. */
+  requestPermission(): Promise<MicPermission>;
+  /** Starts one listening session. */
+  start(handlers: SpeechRecognitionHandlers): Promise<void>;
+  /** Stops listening; the last words heard are still reported. */
+  stop(): void;
+}
+
+/** Audio settings for this session only (Track E). Nothing is stored on the phone. */
+export interface AudioPreferences {
+  /** Spoken hints: short spoken cues such as "Listening". Off by default. */
+  spokenHints(): boolean;
+  setSpokenHints(on: boolean): void;
+}
+
 /** Who wrote a chat message: the student (Me) or the other person (Them). */
 export type Speaker = 'me' | 'them';
 

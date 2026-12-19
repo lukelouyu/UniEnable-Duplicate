@@ -4,7 +4,7 @@
 // api.ts, storage or the planner directly.
 import React, { createContext, useContext } from 'react';
 import type {
-  ActivityService, AuthService, ChatService, NotificationService, NusmodsService, PhraseService, PlanningService, SeriesService, SpeechService,
+  ActivityService, AudioPreferences, AuthService, ChatService, NotificationService, NusmodsService, PhraseService, PlanningService, SeriesService, SpeechRecognitionService, SpeechService,
 } from './contracts';
 import type { ReminderService } from './notificationScheduler';
 
@@ -24,6 +24,8 @@ export interface Services {
   nusmods?: NusmodsService;
   /** Task reminders (Track C). Optional: present only when remindersEnabled is on. */
   reminders?: ReminderService;
+  /** Voice (Track E). Optional: present only when voiceEnabled is on. */
+  voice?: { recognition: SpeechRecognitionService; preferences: AudioPreferences };
 }
 
 const ServiceContext = createContext<Services | null>(null);
