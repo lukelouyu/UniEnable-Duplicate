@@ -20,6 +20,8 @@ function fakeReminders(): ReminderService & { refresh: jest.Mock<() => Promise<'
     getPrivacy: () => 'private',
     setPrivacy: async () => 'scheduled',
     refresh: jest.fn(async () => 'scheduled' as const),
+    notifyBreakOver: jest.fn(async () => 'scheduled' as const),
+    cancelBreakOver: jest.fn(async () => undefined),
   };
 }
 

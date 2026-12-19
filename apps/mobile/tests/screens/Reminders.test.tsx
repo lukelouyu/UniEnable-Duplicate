@@ -22,6 +22,8 @@ function fakeReminders(start: ReminderPermission, afterAsk: ReminderPermission =
     getPrivacy: () => state.privacy,
     setPrivacy: jest.fn(async (p: ReminderPrivacy) => { state.privacy = p; return 'scheduled' as const; }),
     refresh: jest.fn(async () => 'scheduled' as const),
+    notifyBreakOver: jest.fn(async () => 'scheduled' as const),
+    cancelBreakOver: jest.fn(async () => undefined),
   };
   return { service, state };
 }

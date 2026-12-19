@@ -29,6 +29,8 @@ export interface PlanDayScreenProps {
   today: string;
   /** Back / Return to Today. */
   onBack: () => void;
+  /** Track F: opens the focus timer on the saved plan's rounds. Given only when focusEnabled is on. */
+  onFocus?: (plan: Plan) => void;
 }
 
 /** What the screen is doing. */
@@ -53,7 +55,7 @@ function planErrorMessage(error: unknown): string {
  * @param props - See PlanDayScreenProps.
  * @returns The screen.
  */
-export function PlanDayScreen({ date, today, onBack }: PlanDayScreenProps): React.JSX.Element {
+export function PlanDayScreen({ date, today, onBack, onFocus }: PlanDayScreenProps): React.JSX.Element {
   const { planning } = useServices();
   const [attempt, setAttempt] = useState(0);
   const [stage, setStage] = useState<Stage>({ name: 'loading' });
@@ -109,6 +111,9 @@ export function PlanDayScreen({ date, today, onBack }: PlanDayScreenProps): Reac
           <TaskCard key={item.id} title={`${item.start}  ${item.name}`} detail={`Planned ${item.start} – ${item.end}`} />
         ))}
         <PrimaryButton title="Return to Today" onPress={onBack} />
+        {onFocus && stage.plan.rounds.length > 0 && (
+          <PrimaryButton title="Start focus rounds" variant="outline" onPress={() => onFocus(stage.plan)} />
+        )}
       </ScrollView>
     );
   }
